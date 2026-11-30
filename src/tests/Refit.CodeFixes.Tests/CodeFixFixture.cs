@@ -113,14 +113,17 @@ internal static class CodeFixFixture
     /// <summary>Applies the forward-slash helper directly at the first occurrence of the marker.</summary>
     /// <param name="source">The source to update.</param>
     /// <param name="marker">The source marker used to create the diagnostic span.</param>
+    /// <param name="cancellationToken">A token to cancel the code fix and text read.</param>
     /// <returns>The updated source.</returns>
-    internal static async Task<string> UseForwardSlashesDirectly(string source, string marker)
+    internal static async Task<string> UseForwardSlashesDirectly(string source, string marker, CancellationToken cancellationToken)
     {
-        var document = CreateDocument(source);
+        using var workspace = new AdhocWorkspace();
+        var document = AddLibrary(workspace, "DirectCodeFixTest")
+            .AddDocument(DefaultTestFileName, SourceText.From(source));
         var diagnostic = CreateDiagnostic("RF003", source, marker);
         var changedDocument = await RefitInterfaceCodeFixProvider
-            .UseForwardSlashesAsync(document, diagnostic, CancellationToken.None);
-        return (await changedDocument.GetTextAsync()).ToString();
+            .UseForwardSlashesAsync(document, diagnostic, cancellationToken);
+        return (await changedDocument.GetTextAsync(cancellationToken)).ToString();
     }
 
     /// <summary>Applies the header-collection helper directly at the first occurrence of the marker.</summary>

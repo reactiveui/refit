@@ -37,9 +37,10 @@ public sealed partial class RefitInterfaceCodeFixProviderTests
     }
 
     /// <summary>Verifies RF003 leaves routes unchanged when no backslash is present.</summary>
+    /// <param name="cancellationToken">The test cancellation token.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task RouteBackslashFixLeavesForwardSlashRoutesUnchanged()
+    public async Task RouteBackslashFixLeavesForwardSlashRoutesUnchanged(CancellationToken cancellationToken)
     {
         const string Source =
             """
@@ -55,15 +56,16 @@ public sealed partial class RefitInterfaceCodeFixProviderTests
             }
             """;
 
-        var fixedSource = await CodeFixFixture.UseForwardSlashesDirectly(Source, "Get");
+        var fixedSource = await CodeFixFixture.UseForwardSlashesDirectly(Source, "Get", cancellationToken);
 
         await Assert.That(fixedSource).IsEqualTo(Source);
     }
 
     /// <summary>Verifies RF003 leaves source unchanged when the attribute has no string literal to rewrite.</summary>
+    /// <param name="cancellationToken">The test cancellation token.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task RouteBackslashFixLeavesAttributesWithoutStringLiteralUnchanged()
+    public async Task RouteBackslashFixLeavesAttributesWithoutStringLiteralUnchanged(CancellationToken cancellationToken)
     {
         const string Source =
             """
@@ -77,7 +79,50 @@ public sealed partial class RefitInterfaceCodeFixProviderTests
             }
             """;
 
-        var fixedSource = await CodeFixFixture.UseForwardSlashesDirectly(Source, "Obsolete");
+        var fixedSource = await CodeFixFixture.UseForwardSlashesDirectly(Source, "Obsolete", cancellationToken);
+
+        await Assert.That(fixedSource).IsEqualTo(Source);
+    }
+
+    /// <summary>Verifies a stale RF003 diagnostic does not edit a method whose route attribute was removed.</summary>
+    /// <param name="cancellationToken">The test cancellation token.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RouteBackslashFixLeavesNonAttributeSpansUnchanged(CancellationToken cancellationToken)
+    {
+        const string Source =
+            """
+            using System.Threading.Tasks;
+
+            public interface IGeneratedClient
+            {
+                Task<string> GetRoute();
+            }
+            """;
+
+        var fixedSource = await CodeFixFixture.UseForwardSlashesDirectly(Source, "GetRoute", cancellationToken);
+
+        await Assert.That(fixedSource).IsEqualTo(Source);
+    }
+
+    /// <summary>Verifies a stale RF003 diagnostic does not rewrite a route attribute that Roslyn cannot bind.</summary>
+    /// <param name="cancellationToken">The test cancellation token.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RouteBackslashFixLeavesUnboundAttributesUnchanged(CancellationToken cancellationToken)
+    {
+        const string Source =
+            """
+            using System.Threading.Tasks;
+
+            public interface IGeneratedClient
+            {
+                [Get("/bad\\route")]
+                Task<string> GetRoute();
+            }
+            """;
+
+        var fixedSource = await CodeFixFixture.UseForwardSlashesDirectly(Source, "Get", cancellationToken);
 
         await Assert.That(fixedSource).IsEqualTo(Source);
     }
