@@ -25,9 +25,5 @@ public interface IQueryConverter<in T>
     /// string. Prepend it to each key you write.</param>
     /// <param name="builder">The query-string builder to append pairs to (via <see cref="GeneratedQueryStringBuilder.Add"/>).</param>
     /// <param name="settings">The active Refit settings, exposing the configured formatters.</param>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Design",
-        "CA1045",
-        Justification = "Update the pooled mutable ref struct in place: copying loses the caller's length updates and can duplicate ownership of its rented buffer.")]
     void Flatten(T value, string keyPrefix, ref GeneratedQueryStringBuilder builder, RefitSettings settings);
 }
