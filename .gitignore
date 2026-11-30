@@ -458,11 +458,14 @@ test_results/
 # Claude Settings
 .claude/
 
-# Project specific
-Thumbs.db
-Desktop.ini
-sql
+# Operating system files
 .DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Project specific
+sql
 Refit-Tests/test-results
 /InterfaceStubGenerator.App/Properties/launchSettings.json
 /InterfaceStubGenerator.Core/Properties/launchSettings.json
