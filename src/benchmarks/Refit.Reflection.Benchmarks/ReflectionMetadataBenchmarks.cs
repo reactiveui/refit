@@ -6,8 +6,9 @@ using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
-namespace Refit.Benchmarks;
+namespace Refit.Reflection.Benchmarks;
 
 /// <summary>
 /// Allocation micro-benchmarks for the runtime reflection metadata helpers: <c>ReflectionPropertyHelpers</c> readable
@@ -62,13 +63,6 @@ public class ReflectionMetadataBenchmarks
     [BenchmarkCategory("Properties")]
     public int GetReadablePropertiesFiltered() =>
         ReflectionPropertyHelpers.GetReadablePublicInstanceProperties(_filteredType).Length;
-
-    /// <summary>Flattens the per-type attribute arrays into a single array.</summary>
-    /// <returns>The flattened attribute count.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [Benchmark]
-    [BenchmarkCategory("Attributes")]
-    public int FlattenAttributes() => GeneratedParameterAttributeProvider.FlattenAttributes(_attributes).Length;
 
     /// <summary>Flattens all attributes on first access through a fresh provider (uncached).</summary>
     /// <returns>The flattened attribute count.</returns>

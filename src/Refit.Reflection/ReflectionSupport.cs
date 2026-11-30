@@ -11,36 +11,19 @@ namespace Refit;
 public static class ReflectionSupport
 {
     /// <summary>
-    /// Registers the reflection-based flattening of nested form values with core Refit. It is safe to call more than
-    /// once, and every reflection entry point in the Refit.Reflection packages calls it. Call it yourself when a
-    /// generated client posts a nested or run-time-typed form body and nothing else loads this package.
+    /// Registers the reflection fallbacks with core Refit through <c>RestService.RegisterReflectionFallbacks</c>: run-time
+    /// <c>[EnumMember]</c> values, nested or run-time-typed form values, and reflection JSON for options without
+    /// metadata. The source generator already covers every value whose type it can see at compile time, so these
+    /// only serve values typed <c>object</c> or otherwise unknown until run time. It is safe to call more than once,
+    /// and every reflection entry point in the Refit.Reflection packages calls it. Call it yourself when a
+    /// generated client needs those fallbacks and nothing else loads this package.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void EnsureRegistered()
-    {
-        ReflectionHooks.FormObjectFlattener ??= new FormObjectFlattener();
-        ReflectionHooks.EnumMemberValueResolver ??= EnumMemberValues.GetEnumMemberValue;
-        ReflectionHooks.DefaultJsonResolverFactory ??= static () => new DefaultJsonTypeInfoResolver();
-        ReflectionHooks.ReflectionResolverTest ??= static resolver => resolver is DefaultJsonTypeInfoResolver;
-        ReflectionHooks.ModifierCarrier ??= CarryModifiers;
-    }
-
-    /// <summary>Applies the contract modifiers of reflection resolvers to another resolver, so registrations such as polymorphism survive.</summary>
-    /// <param name="resolver">The resolver that receives the modifiers.</param>
-    /// <param name="reflective">The reflection resolvers whose modifiers are carried over.</param>
-    /// <returns>The resolver with every modifier applied.</returns>
-    internal static IJsonTypeInfoResolver CarryModifiers(IJsonTypeInfoResolver resolver, List<IJsonTypeInfoResolver> reflective)
-    {
-        foreach (var reflectionResolver in reflective)
-        {
-            foreach (var modifier in ((DefaultJsonTypeInfoResolver)reflectionResolver).Modifiers)
-            {
-                resolver = resolver.WithAddedModifier(modifier);
-            }
-        }
-
-        return resolver;
-    }
+    public static void EnsureRegistered() =>
+        RestService.RegisterReflectionFallbacks(
+            EnumMemberValues.GetEnumMemberValue,
+            ReflectionHooks.Flatten,
+            static () => new DefaultJsonTypeInfoResolver());
 
     /// <summary>Creates a form map for a source object, registering the reflection support first.</summary>
     /// <param name="source">The source object or dictionary to convert into form entries.</param>

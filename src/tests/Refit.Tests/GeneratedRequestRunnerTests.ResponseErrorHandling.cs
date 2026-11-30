@@ -451,26 +451,4 @@ public partial class GeneratedRequestRunnerTests
 
         await Assert.That(thrown).IsSameReferenceAs(canceledException);
     }
-
-    /// <summary>Verifies <see cref="RestMethodInfoInternal.IsRouteCandidate"/> excludes non-route parameters and accepts route parameters.</summary>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    [Test]
-    public async Task RestMethodInfoInternalIsRouteCandidateExcludesNonRouteParameters()
-    {
-        static void Sample(
-            int id,
-            [Url] string url,
-            [Body] string body,
-            [HeaderCollection] IDictionary<string, string> headers,
-            [Property] string prop,
-            CancellationToken ct) =>
-            _ = (id, url, body, headers, prop, ct);
-
-        var parameters = ((Delegate)Sample).Method.GetParameters();
-        await Assert.That(RestMethodInfoInternal.IsRouteCandidate(parameters[0])).IsTrue();
-        for (var i = 1; i < parameters.Length; i++)
-        {
-            await Assert.That(RestMethodInfoInternal.IsRouteCandidate(parameters[i])).IsFalse();
-        }
-    }
 }

@@ -64,6 +64,25 @@ public class DefaultInterfaceMethodTests
         await Assert.That(plainText).IsEqualTo("OK");
     }
 
+    /// <summary>Verifies the reflection request builder accepts internal and default members next to Refit methods.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task ReflectionRequestBuilderServesInternalAndDefaultMembers()
+    {
+        var handler = new StubHttp
+        {
+            { Route.Get(HttpBinUrl), new StubResponse { Status = HttpStatusCode.OK, Text = "OK", ContentType = HtmlMediaType } },
+            { Route.Get(HttpBinUrl), new StubResponse { Status = HttpStatusCode.OK, Text = "OK", ContentType = HtmlMediaType } },
+        };
+        var settings = handler.ToSettings();
+        using var client = HttpClientTestFactory.Create(handler, new(HttpBinUrl));
+
+        var fixture = RestService.For(client, RequestBuilder.ForType<IHaveDims>(settings));
+
+        await Assert.That(await fixture.GetInternal()).IsEqualTo("OK");
+        await Assert.That(await fixture.GetDim()).IsEqualTo("OK");
+    }
+
     /// <summary>Verifies a static interface method can be invoked directly.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]

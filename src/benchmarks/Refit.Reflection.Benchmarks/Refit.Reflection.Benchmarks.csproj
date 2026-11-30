@@ -12,6 +12,11 @@
     <ProjectReference Include="..\..\Refit.Reflection\Refit.Reflection.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Refit.Benchmarks\User.cs" Link="Shared\User.cs" />
+    <Compile Include="..\Refit.Benchmarks\PartiallyReadableModel.cs" Link="Shared\PartiallyReadableModel.cs" />
+    <Compile Include="..\Refit.Benchmarks\QuerySort.cs" Link="Shared\QuerySort.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
   </ItemGroup>
 </Project>

@@ -8,7 +8,6 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 
 namespace Refit.Tests;
 
@@ -144,34 +143,6 @@ public class SerializedContentNewtonsoftTests
         await Assert.That(result).IsNull();
     }
 
-    /// <summary>Verifies that Refit resolves the JsonProperty name for a property with the Newtonsoft serializer.</summary>
-    /// <returns>A task that represents the asynchronous test operation.</returns>
-    [Test]
-    public async Task SerializerFieldNames_Newtonsoft_ReturnsJsonPropertyName()
-    {
-        var serializer = new NewtonsoftJsonContentSerializer();
-        var property = typeof(NewtonsoftFieldNameModel).GetProperty(
-            nameof(NewtonsoftFieldNameModel.Name));
-
-        var fieldName = SerializerFieldNames.Resolve(serializer, property!);
-
-        await Assert.That(fieldName).IsEqualTo("json_name");
-    }
-
-    /// <summary>Verifies that Refit resolves no name when no JsonProperty attribute exists.</summary>
-    /// <returns>A task that represents the asynchronous test operation.</returns>
-    [Test]
-    public async Task SerializerFieldNames_Newtonsoft_ReturnsNullWithoutJsonPropertyAttribute()
-    {
-        var serializer = new NewtonsoftJsonContentSerializer();
-        var property = typeof(NewtonsoftFieldNameModel).GetProperty(
-            nameof(NewtonsoftFieldNameModel.Unaliased));
-
-        var fieldName = SerializerFieldNames.Resolve(serializer, property!);
-
-        await Assert.That(fieldName).IsNull();
-    }
-
     /// <summary>Verifies quoted charsets are unwrapped before Newtonsoft deserialization resolves the encoding.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]
@@ -212,17 +183,6 @@ public class SerializedContentNewtonsoftTests
         var circuitBreakerTask = Task.Delay(TimeSpan.FromSeconds(circuitBreakerTimeoutSeconds));
         await Task.WhenAny(fixtureTask, circuitBreakerTask);
         return fixtureTask;
-    }
-
-    /// <summary>Model used to verify Newtonsoft field-name resolution.</summary>
-    private sealed class NewtonsoftFieldNameModel
-    {
-        /// <summary>Gets or sets the aliased name property.</summary>
-        [JsonProperty(PropertyName = "json_name")]
-        public string? Name { get; set; }
-
-        /// <summary>Gets or sets the unaliased property; present only so reflection can resolve a property without a JsonProperty attribute.</summary>
-        public string? Unaliased { get; set; } = string.Empty;
     }
 
     /// <summary>Mock handler that asserts on the streamed request content and returns a configurable response.</summary>

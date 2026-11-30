@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Refit.Tests.Shared\**\*.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="Test Files\Test.pdf" />
   </ItemGroup>
 

@@ -382,6 +382,16 @@ internal sealed class FormValueMultimap : IEnumerable<KeyValuePair<string?, stri
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Add(string? key, string? value) => _formEntries.Add(new(key, value));
 
+    /// <summary>Adds every entry of a sequence, copying a collection in one block.</summary>
+    /// <param name="entries">The entries to add, in order.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void AddRange(IEnumerable<KeyValuePair<string?, string?>> entries) => _formEntries.AddRange(entries);
+
+    /// <summary>Gets the collected entries as a collection another form map can copy in one block.</summary>
+    /// <returns>The collected entries, which the caller must not change.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal List<KeyValuePair<string?, string?>> AsCollection() => _formEntries;
+
     /// <summary>Returns each key from the collected form entries.</summary>
     /// <returns>The form keys.</returns>
     internal IEnumerable<string?> GetKeys()

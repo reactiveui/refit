@@ -54,13 +54,6 @@ public class EnumHandlingBenchmarks
     public int GetEnumMemberValueNoMember() =>
         (EnumHelpers.GetEnumMemberValue(_enumType, _valueWithoutMember) ?? string.Empty).Length;
 
-    /// <summary>Builds the uncached <c>[EnumMember]</c> value map for the enum type.</summary>
-    /// <returns>The map entry count.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [Benchmark]
-    [BenchmarkCategory("Build")]
-    public int CreateEnumMemberValueMap() => EnumMemberValues.CreateEnumMemberValueMap(_enumType).Count;
-
     /// <summary>Formats an undefined enum value through the numeric backing-type path.</summary>
     /// <returns>The formatted value length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -92,7 +92,7 @@ internal partial class RequestBuilderImplementation
                 // already-compiled callers can pass it. Treating it as Default would incorrectly
                 // send string bodies as raw text. It is matched by value rather than by name so
                 // this file never references the obsolete member.
-                if (GeneratedRequestRunner.IsObsoleteJsonSerializationMethod(restMethod.BodyParameterInfo.Item1))
+                if (RequestSerialization.IsObsoleteJsonSerializationMethod(restMethod.BodyParameterInfo.Item1))
                 {
                     AddSerializedBodyToRequest(restMethod, param, ret);
                 }

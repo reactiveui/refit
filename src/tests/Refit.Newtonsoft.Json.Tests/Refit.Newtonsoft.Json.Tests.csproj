@@ -13,18 +13,18 @@
   <ItemGroup Label="SharedFramework">
     <!-- Non-serializer-specific test framework files shared with Refit.Tests are linked below.
          The list is driven by the compiler: each shared type the Newtonsoft tests need is linked here. -->
-    <Compile Include="..\Refit.Tests\IGitHubApi.cs" Link="Shared\IGitHubApi.cs" />
-    <Compile Include="..\Refit.Tests\IGitHubApiDisposable.cs" Link="Shared\IGitHubApiDisposable.cs" />
-    <Compile Include="..\Refit.Tests\TestNested.cs" Link="Shared\TestNested.cs" />
-    <Compile Include="..\Refit.Tests\ObservableTestHelpers.cs" Link="Shared\ObservableTestHelpers.cs" />
-    <Compile Include="..\Refit.Tests\TestHttpMessageHandler.cs" Link="Shared\TestHttpMessageHandler.cs" />
-    <Compile Include="..\Refit.Tests\User.cs" Link="Shared\User.cs" />
-    <Compile Include="..\Refit.Tests\UserSearchResult.cs" Link="Shared\UserSearchResult.cs" />
+    <Compile Include="..\Refit.Tests.Shared\IGitHubApi.cs" Link="Shared\IGitHubApi.cs" />
+    <Compile Include="..\Refit.Tests.Shared\IGitHubApiDisposable.cs" Link="Shared\IGitHubApiDisposable.cs" />
+    <Compile Include="..\Refit.Tests.Shared\TestNested.cs" Link="Shared\TestNested.cs" />
+    <Compile Include="..\Refit.Tests.Shared\ObservableTestHelpers.cs" Link="Shared\ObservableTestHelpers.cs" />
+    <Compile Include="..\Refit.Tests.Shared\TestHttpMessageHandler.cs" Link="Shared\TestHttpMessageHandler.cs" />
+    <Compile Include="..\Refit.Tests.Shared\User.cs" Link="Shared\User.cs" />
+    <Compile Include="..\Refit.Tests.Shared\UserSearchResult.cs" Link="Shared\UserSearchResult.cs" />
     <Compile Include="..\Refit.Tests\ErrorResponse.cs" Link="Shared\ErrorResponse.cs" />
-    <Compile Include="..\Refit.Tests\IRunscopeApi.cs" Link="Shared\IRunscopeApi.cs" />
-    <Compile Include="..\Refit.Tests\ModelObject.cs" Link="Shared\ModelObject.cs" />
-    <Compile Include="..\Refit.Tests\AnotherModel.cs" Link="Shared\AnotherModel.cs" />
-    <Compile Include="..\Refit.Tests\AnEnum.cs" Link="Shared\AnEnum.cs" />
+    <Compile Include="..\Refit.Tests.Shared\IRunscopeApi.cs" Link="Shared\IRunscopeApi.cs" />
+    <Compile Include="..\Refit.Tests.Shared\ModelObject.cs" Link="Shared\ModelObject.cs" />
+    <Compile Include="..\Refit.Tests.Shared\AnotherModel.cs" Link="Shared\AnotherModel.cs" />
+    <Compile Include="..\Refit.Tests.Shared\AnEnum.cs" Link="Shared\AnEnum.cs" />
   </ItemGroup>
 
   <ItemGroup>

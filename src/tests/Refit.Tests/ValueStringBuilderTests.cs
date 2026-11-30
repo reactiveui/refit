@@ -148,28 +148,6 @@ public sealed class ValueStringBuilderTests
         await Assert.That(value.Equals(differentAuthorization)).IsFalse();
     }
 
-    /// <summary>Verifies closed generic method keys compare method definitions and type arguments.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task CloseGenericMethodKeyComparesMethodAndTypes()
-    {
-        var openMethod = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.GenericMethod))!;
-        var otherOpenMethod = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.OtherGenericMethod))!;
-        var value = new CloseGenericMethodKey(openMethod, [typeof(string), typeof(int)]);
-        var same = new CloseGenericMethodKey(openMethod, [typeof(string), typeof(int)]);
-        var differentMethod = new CloseGenericMethodKey(otherOpenMethod, [typeof(string), typeof(int)]);
-        var differentLength = new CloseGenericMethodKey(openMethod, [typeof(string)]);
-        var differentType = new CloseGenericMethodKey(openMethod, [typeof(string), typeof(long)]);
-
-        await Assert.That(value.Equals(same)).IsTrue();
-        await Assert.That(value.Equals((object)same)).IsTrue();
-        await Assert.That(value.Equals("not-key")).IsFalse();
-        await Assert.That(value.GetHashCode()).IsEqualTo(same.GetHashCode());
-        await Assert.That(value.Equals(differentMethod)).IsFalse();
-        await Assert.That(value.Equals(differentLength)).IsFalse();
-        await Assert.That(value.Equals(differentType)).IsFalse();
-    }
-
     /// <summary>Appends across two growths so the second growth returns the buffer rented by the first.</summary>
     /// <param name="totalLength">The total number of characters to append.</param>
     /// <returns>The built string.</returns>

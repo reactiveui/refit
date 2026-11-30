@@ -91,10 +91,9 @@ internal static class QueryParameterEmission
                 // A converter formats its own values, so the generated method needs no default-formatting branch.
                 { Converter: not null } => false,
                 { Shape: QueryParameterShape.Object or QueryParameterShape.IndexedCollection, ObjectProperties: { } properties } => ObjectPropertiesNeedFormattingLocal(properties),
-                { Dictionary: { } dictionary } =>
-                    dictionary.KeyFormat.Kind != InlineFormatKind.FormatterOnly
-                    || query.Rendering.ValueFormat.Kind != InlineFormatKind.FormatterOnly,
-                _ => query.Rendering.TreatAsString || query.Rendering.ValueFormat.Kind != InlineFormatKind.FormatterOnly
+
+                // A query value, dictionary key or dictionary value always has an inline rendering.
+                _ => true
             };
             if (needsLocal)
             {
@@ -113,22 +112,9 @@ internal static class QueryParameterEmission
     {
         foreach (var property in properties)
         {
-            if (property.Nested is { } nested)
-            {
-                if (ObjectPropertiesNeedFormattingLocal(nested))
-                {
-                    return true;
-                }
-
-                continue;
-            }
-
-            // A collection property branches on the local to pick the inline or double-pass rendering; a formatted or
-            // inline-renderable scalar (or a dictionary with an inline-renderable key) branches on the URL formatter.
-            if (property.Collection is not null
-                || property.PropertyFormat is not null
-                || property.ValueFormat.Kind != InlineFormatKind.FormatterOnly
-                || property.Dictionary is { KeyFormat.Kind: not InlineFormatKind.FormatterOnly })
+            // Every leaf property (a collection, a formatted or inline-renderable scalar, a dictionary) branches on the
+            // local; a nested object has leaves of its own.
+            if (property.Nested is not { } nested || ObjectPropertiesNeedFormattingLocal(nested))
             {
                 return true;
             }
@@ -148,12 +134,8 @@ internal static class QueryParameterEmission
             return true;
         }
 
-        if (parameter.Path.PathObjectBindings is not { } bindings)
-        {
-            return false;
-        }
-
-        foreach (var binding in bindings)
+        // A generated path parameter without a rendering strategy of its own is an object whose properties bind placeholders.
+        foreach (var binding in parameter.Path.PathObjectBindings!)
         {
             if (binding.ValueFormat.Kind != InlineFormatKind.FormatterOnly)
             {
@@ -185,7 +167,7 @@ internal static class QueryParameterEmission
             }
 
             // An unrolled form body reads its default-form-formatting branch when any field has a fast path.
-            if (parameter.Kind == RequestParameterKind.Body && BodyContentEmission.FormBodyHasFastPath(parameter))
+            if (parameter.Kind == RequestParameterKind.Body && FormBodyEmission.FormBodyHasFastPath(parameter))
             {
                 return true;
             }

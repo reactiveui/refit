@@ -20,12 +20,12 @@ public sealed class RestServiceGeneratedFactoryFallbackTests
         RestService.GeneratedSettingsFactory<IRestServiceFallbackApi>.Factory = null;
 
         using var client = HttpClientTestFactory.Create(new Uri("http://api/"));
-        var api = RestService.For<IRestServiceFallbackApi>(client, new RefitSettings());
+        var api = RestService.ForGenerated<IRestServiceFallbackApi>(client, new());
 
         await Assert.That(api).IsSameReferenceAs(stub);
 
         // The same fallback path defaults the settings when none are supplied.
-        var apiWithDefaultSettings = RestService.For<IRestServiceFallbackApi>(client, (RefitSettings?)null);
+        var apiWithDefaultSettings = RestService.ForGenerated<IRestServiceFallbackApi>(client);
 
         await Assert.That(apiWithDefaultSettings).IsSameReferenceAs(stub);
     }

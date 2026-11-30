@@ -9,9 +9,6 @@ namespace Refit;
 /// <summary>Explicit <see cref="JsonTypeInfo{T}"/> metadata for source-generated requests: a method parameter supplies the metadata for a call.</summary>
 public static partial class GeneratedRequestRunner
 {
-    /// <summary>The request-options key under which the metadata for the response body is stored.</summary>
-    private const string JsonTypeInfoOptionKey = "Refit.JsonTypeInfo";
-
     /// <summary>Stores the metadata that describes the response body, so the reply is read with it instead of the serializer's own lookup.</summary>
     /// <typeparam name="T">The type of the response body.</typeparam>
     /// <param name="request">The generated request message.</param>
@@ -20,7 +17,7 @@ public static partial class GeneratedRequestRunner
     {
         if (typeInfo is not null)
         {
-            request.Options.Set(new HttpRequestOptionsKey<JsonTypeInfo>(JsonTypeInfoOptionKey), typeInfo);
+            request.Options.Set(new HttpRequestOptionsKey<JsonTypeInfo>(RequestJsonTypeInfo.OptionKey), typeInfo);
         }
     }
 
@@ -58,18 +55,7 @@ public static partial class GeneratedRequestRunner
     /// <param name="request">The request message.</param>
     /// <returns>The metadata, or <see langword="null"/> when the caller supplied none for <typeparamref name="T"/>.</returns>
     internal static JsonTypeInfo<T>? GetRequestJsonTypeInfo<T>(HttpRequestMessage request) =>
-        request.Options.TryGetValue(new HttpRequestOptionsKey<JsonTypeInfo>(JsonTypeInfoOptionKey), out var typeInfo)
-            ? typeInfo as JsonTypeInfo<T>
-            : null;
-
-    /// <summary>Gets the serializer capability that reads and writes with explicit metadata.</summary>
-    /// <param name="settings">The Refit settings to use.</param>
-    /// <returns>The content serializer as an <see cref="IJsonTypeInfoContentSerializer"/>.</returns>
-    /// <exception cref="InvalidOperationException">The content serializer does not accept explicit metadata.</exception>
-    internal static IJsonTypeInfoContentSerializer RequireJsonTypeInfoSerializer(RefitSettings settings) =>
-        settings.ContentSerializer as IJsonTypeInfoContentSerializer
-        ?? throw new InvalidOperationException(
-            "A JsonTypeInfo parameter needs a content serializer that implements IJsonTypeInfoContentSerializer, such as SystemTextJsonContentSerializer.");
+        RequestJsonTypeInfo.Get<T>(request);
 
     /// <summary>Serializes a body value with explicit metadata through the configured content serializer.</summary>
     /// <typeparam name="TBody">The declared body type.</typeparam>
@@ -86,12 +72,12 @@ public static partial class GeneratedRequestRunner
         BodySerializationMethod serializationMethod)
     {
         if (serializationMethod is not (BodySerializationMethod.Default or BodySerializationMethod.Serialized)
-            && !IsObsoleteJsonSerializationMethod(serializationMethod))
+            && !RequestSerialization.IsObsoleteJsonSerializationMethod(serializationMethod))
         {
             throw new ArgumentOutOfRangeException(nameof(serializationMethod), serializationMethod, null);
         }
 
-        var serializer = RequireJsonTypeInfoSerializer(settings);
+        var serializer = RequestSerialization.RequireJsonTypeInfoSerializer(settings);
         if (settings.ContentSerializer is ISynchronousContentSerializer)
         {
             switch (settings.RequestBodySerialization)

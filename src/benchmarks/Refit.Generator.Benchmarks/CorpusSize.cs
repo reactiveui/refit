@@ -14,4 +14,7 @@ public enum CorpusSize
 
     /// <summary>Many interfaces with many methods each.</summary>
     Large = 2,
+
+    /// <summary>Form bodies with nested objects, collections, dictionaries and enums.</summary>
+    FormHeavy = 3,
 }

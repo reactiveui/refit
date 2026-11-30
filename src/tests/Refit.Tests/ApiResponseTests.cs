@@ -100,6 +100,18 @@ public sealed class ApiResponseTests
             .ThrowsExactly<InvalidOperationException>();
     }
 
+    /// <summary>Verifies a received response exposes the reason phrase of the HTTP response.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReceivedResponseExposesTheReasonPhrase()
+    {
+        using var responseMessage = CreateResponse(HttpStatusCode.OK, PayloadContent);
+        responseMessage.ReasonPhrase = "Fine";
+        using var response = new ApiResponse<string>(responseMessage, PayloadContent, new());
+
+        await Assert.That(response.ReasonPhrase).IsEqualTo("Fine");
+    }
+
     /// <summary>Verifies success wrappers expose response metadata and return themselves from ensure methods.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

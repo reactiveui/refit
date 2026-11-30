@@ -104,10 +104,10 @@ public partial class RestServiceIntegrationTests
     }
 #endif
 
-    /// <summary>Verifies a registered generated factory is used to construct the implementation.</summary>
+    /// <summary>Verifies the reflection package finds the generated implementation by its emitted name and never reads the registry.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task UsesRegisteredGeneratedFactory()
+    public async Task ReflectionForCreatesTheGeneratedTypeByNameInsteadOfReadingTheRegistry()
     {
         RestService.RegisterGeneratedFactory(
             typeof(IGeneratedFactoryApi),
@@ -116,10 +116,9 @@ public partial class RestServiceIntegrationTests
         using var client = HttpClientTestFactory.Create(new Uri(BaseUrl));
 
         var instance = RestService.For<IGeneratedFactoryApi>(client);
-        var generated = await Assert.That(instance).IsTypeOf<GeneratedFactoryApiClient>();
 
-        await Assert.That(generated!.Client).IsSameReferenceAs(client);
-        await Assert.That(generated.Builder).IsNotNull();
+        await Assert.That(instance).IsNotTypeOf<GeneratedFactoryApiClient>();
+        await Assert.That(instance.GetType().Name).Contains(nameof(IGeneratedFactoryApi));
     }
 
     /// <summary>Verifies the generated-only API creates clients without a reflection request builder.</summary>
@@ -243,10 +242,10 @@ public partial class RestServiceIntegrationTests
         var reflectionPath = RestService.For(typeof(IGeneratedFactoryApi), reflectionClient);
 
         var generatedOnlyClient = await Assert.That(generatedOnly).IsTypeOf<GeneratedSettingsFactoryApiClient>();
-        var reflectionClientInstance = await Assert.That(reflectionPath).IsTypeOf<GeneratedFactoryApiClient>();
 
         await Assert.That(generatedOnlyClient!.Client).IsSameReferenceAs(generatedClient);
-        await Assert.That(reflectionClientInstance!.Client).IsSameReferenceAs(reflectionClient);
+        await Assert.That(reflectionPath).IsNotTypeOf<GeneratedFactoryApiClient>();
+        await Assert.That(reflectionPath).IsAssignableTo<IGeneratedFactoryApi>();
     }
 
     /// <summary>Verifies typed generated request-builder factories can be invoked without dictionary registration.</summary>

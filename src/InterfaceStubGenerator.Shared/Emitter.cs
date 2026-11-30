@@ -23,9 +23,6 @@ internal static class Emitter
     /// <summary>The rendered length of the <c>", "</c> separator emitted between joined items.</summary>
     internal const int ListSeparatorLength = 2;
 
-    /// <summary>The radix used when rendering decimal integers.</summary>
-    internal const int DecimalRadix = 10;
-
     /// <summary>The generated literal for <see langword="true"/>.</summary>
     internal const string TrueLiteral = "true";
 

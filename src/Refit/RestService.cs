@@ -65,6 +65,30 @@ public static class RestService
         _generatedSettingsFactories[typeof(T)] = (client, settings) => factory(client, settings)!;
     }
 
+    /// <summary>Registers the reflection fallbacks Refit.Reflection supplies for values the source generator cannot see at compile time.</summary>
+    /// <param name="enumMemberValue">Reads the <c>[EnumMember]</c> value of a run-time-typed enum, or returns <see langword="null"/> when none is set.</param>
+    /// <param name="flattenFormObject">Flattens a nested or run-time-typed form object into key/value entries.</param>
+    /// <param name="createDefaultJsonResolver">Creates System.Text.Json's reflection resolver for options that carry no type metadata.</param>
+    /// <remarks>The first registration wins; later calls leave it unchanged. Application code does not call this.</remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void RegisterReflectionFallbacks(
+        Func<Type, object, string?> enumMemberValue,
+        Func<object, Type, RefitSettings, string?, string?, int, IEnumerable<KeyValuePair<string?, string?>>> flattenFormObject,
+        Func<System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver> createDefaultJsonResolver)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(enumMemberValue);
+        ArgumentExceptionHelper.ThrowIfNull(flattenFormObject);
+        ArgumentExceptionHelper.ThrowIfNull(createDefaultJsonResolver);
+
+        // Every reflection entry point calls this, so a call after the first must not allocate fallbacks it would discard.
+        if (ReflectionHooks.Current is not null)
+        {
+            return;
+        }
+
+        _ = ReflectionHooks.Register(new(enumMemberValue, flattenFormObject, createDefaultJsonResolver));
+    }
+
     /// <summary>Create a source-generated Refit implementation without falling back to reflection.</summary>
     /// <typeparam name="T">Interface to create the implementation for.</typeparam>
     /// <param name="client">The <see cref="HttpClient"/> the implementation will use to send requests.</param>
@@ -100,7 +124,7 @@ public static class RestService
             return instance;
         }
 
-        throw CreateMissingGeneratedFactoryException(typeof(T));
+        throw MissingGeneratedClient.CreateException(typeof(T));
     }
 
     /// <summary>Create a source-generated Refit implementation without falling back to reflection.</summary>
@@ -156,7 +180,7 @@ public static class RestService
             return instance;
         }
 
-        throw CreateMissingGeneratedFactoryException(refitInterfaceType);
+        throw MissingGeneratedClient.CreateException(refitInterfaceType);
     }
 
     /// <summary>Create a source-generated Refit implementation without falling back to reflection.</summary>
@@ -272,67 +296,6 @@ public static class RestService
         runRegistrations(refitInterfaceType);
 
         return TryCreateGeneratedClient(refitInterfaceType, client, settings, out instance);
-    }
-
-    /// <summary>Resolves a fully inline generated implementation, forcing the interface assembly's registrations on a miss.</summary>
-    /// <typeparam name="T">The Refit interface type.</typeparam>
-    /// <param name="client">The <see cref="HttpClient"/> the implementation will use to send requests.</param>
-    /// <param name="settings"><see cref="RefitSettings"/> to use to configure the generated client.</param>
-    /// <param name="runRegistrations">Runs the registrations declared by the interface's assembly.</param>
-    /// <param name="instance">The resolved implementation.</param>
-    /// <returns><see langword="true"/> when an inline generated implementation was resolved.</returns>
-    internal static bool TryResolveInlineClient<T>(
-        HttpClient client,
-        RefitSettings settings,
-        Action<Type> runRegistrations,
-        out T instance)
-    {
-        if (TryCreateInlineClient(client, settings, out instance))
-        {
-            return true;
-        }
-
-        runRegistrations(typeof(T));
-
-        return TryCreateInlineClient(client, settings, out instance);
-    }
-
-    /// <summary>Resolves a fully inline generated implementation, forcing the interface assembly's registrations on a miss.</summary>
-    /// <param name="refitInterfaceType">The Refit interface type.</param>
-    /// <param name="client">The <see cref="HttpClient"/> the implementation will use to send requests.</param>
-    /// <param name="settings"><see cref="RefitSettings"/> to use to configure the generated client.</param>
-    /// <param name="runRegistrations">Runs the registrations declared by the interface's assembly.</param>
-    /// <param name="instance">The resolved implementation.</param>
-    /// <returns><see langword="true"/> when an inline generated implementation was resolved.</returns>
-    internal static bool TryResolveInlineClient(
-        Type refitInterfaceType,
-        HttpClient client,
-        RefitSettings settings,
-        Action<Type> runRegistrations,
-        out object instance)
-    {
-        if (TryCreateInlineClient(refitInterfaceType, client, settings, out instance))
-        {
-            return true;
-        }
-
-        runRegistrations(refitInterfaceType);
-
-        return TryCreateInlineClient(refitInterfaceType, client, settings, out instance);
-    }
-
-    /// <summary>Creates the exception thrown when no source-generated implementation is available.</summary>
-    /// <param name="refitInterfaceType">The Refit interface type.</param>
-    /// <returns>The generated-client exception.</returns>
-    internal static InvalidOperationException CreateMissingGeneratedFactoryException(Type refitInterfaceType)
-    {
-        var message = string.Concat(
-            refitInterfaceType.Name,
-            " doesn't look like a Refit interface. Make sure it has at least one method with a Refit HTTP method attribute, ",
-            "the Refit source generator is installed in the project, and your build produced the generated client. ",
-            "For Native AOT or trimmed apps, prefer generated clients plus source-generated System.Text.Json metadata.");
-
-        return new(message);
     }
 
     /// <summary>Creates a generated implementation from the registered factories.</summary>

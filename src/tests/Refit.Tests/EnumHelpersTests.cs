@@ -132,7 +132,7 @@ public sealed class EnumHelpersTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task GetEnumMemberValueReturnsNullWithoutARegisteredResolver() =>
-        await Assert.That(EnumHelpers.GetEnumMemberValue(null, typeof(MemberEnum), MemberEnum.Custom)).IsNull();
+        await Assert.That(ReflectionHooks.GetEnumMemberValue(null, typeof(MemberEnum), MemberEnum.Custom)).IsNull();
 
     /// <summary>Verifies numeric enum helpers preserve every supported signed and unsigned backing type.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

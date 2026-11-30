@@ -661,14 +661,15 @@ public partial class SerializedContentTests
     private sealed class MockPushStreamContentHttpMessageHandler : HttpMessageHandler
     {
         /// <summary>Gets or sets the delegate that asserts on the request content and produces the response content.</summary>
-        public required Func<PushStreamContent, Task<HttpContent>> Asserts { get; set; }
+        public required Func<HttpContent, Task<HttpContent>> Asserts { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            var content = request.Content as PushStreamContent;
-            await Assert.That(content).IsTypeOf<PushStreamContent>();
+            var content = request.Content;
+            await Assert.That(content).IsNotNull();
+            await Assert.That(content!.GetType().Name).IsEqualTo("PushStreamContent");
             await Assert.That(Asserts).IsNotNull();
 
             var responseContent = await Asserts(content!).ConfigureAwait(false);

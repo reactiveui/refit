@@ -37,11 +37,7 @@ internal static class QueryValueEmission
 
         var fastExpression = query.Rendering.TreatAsString
             ? valueExpression + QueryParameterEmission.ToStringCall
-            : BuildFastFormatExpression(valueExpression, query.Rendering.ValueFormat, emission);
-        if (fastExpression is null)
-        {
-            return customExpression;
-        }
+            : BuildInlineFormatExpression(valueExpression, query.Rendering.ValueFormat, emission);
 
         // When the fast path is the value itself (strings), a null value already renders as null.
         if (canBeNullAtEvaluation && fastExpression != valueExpression)
@@ -160,6 +156,17 @@ internal static class QueryValueEmission
                && (valueFormat.IsUrlSafeSpanFormattable || valueFormat.IsSpanFormattableEscapable);
     }
 
+    /// <summary>Builds the reflection-free expression for one non-null value whose type always has an inline rendering.</summary>
+    /// <param name="valueExpression">The value expression, evaluated only when non-null.</param>
+    /// <param name="valueFormat">The rendering strategy of a query, form or dictionary value, which is never formatter-only.</param>
+    /// <param name="emission">The shared emission locals and helper state.</param>
+    /// <returns>The inline expression.</returns>
+    internal static string BuildInlineFormatExpression(
+        string valueExpression,
+        InlineValueFormatModel valueFormat,
+        in QueryParameterEmission.InlineValueEmission emission) =>
+        BuildFastFormatExpression(valueExpression, valueFormat, emission)!;
+
     /// <summary>Builds the reflection-free fast-path expression for one non-null value.</summary>
     /// <param name="valueExpression">The value expression, evaluated only when non-null.</param>
     /// <param name="valueFormat">The rendering strategy.</param>
@@ -170,7 +177,10 @@ internal static class QueryValueEmission
         InlineValueFormatModel valueFormat,
         in QueryParameterEmission.InlineValueEmission emission)
     {
-        var unwrapped = valueFormat.IsNullableValueType ? valueExpression + QueryParameterEmission.NullableValueAccess : valueExpression;
+        // A null-conditional chain such as a?.b?.c would bind .Value to the last link, so the chain is closed first.
+        var unwrapped = valueFormat.IsNullableValueType
+            ? (valueExpression.Contains("?.") ? $"({valueExpression})" : valueExpression) + QueryParameterEmission.NullableValueAccess
+            : valueExpression;
         return valueFormat.Kind switch
         {
             InlineFormatKind.String => unwrapped,

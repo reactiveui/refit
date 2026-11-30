@@ -116,10 +116,10 @@ public partial class GeneratedRequestBuildingTests
         await Assert.That(generated).DoesNotContain("global::IBaseApi.Helper");
     }
 
-    /// <summary>Verifies a URL-encoded form body emits reflection-free generated field descriptors.</summary>
+    /// <summary>Verifies a URL-encoded form body unrolls every field, including a collection, without descriptors.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task UrlEncodedFormBodyEmitsGeneratedFieldDescriptors()
+    public async Task UrlEncodedFormBodyUnrollsEveryFieldWithoutDescriptors()
     {
         const string source =
             """
@@ -144,6 +144,9 @@ public partial class GeneratedRequestBuildingTests
 
                 [Query(CollectionFormat.Multi)]
                 public List<string> Roles { get; set; }
+
+                [Query(CollectionFormat.Csv)]
+                public List<string> Scopes { get; set; }
             }
 
             public interface IGeneratedClient
@@ -157,13 +160,17 @@ public partial class GeneratedRequestBuildingTests
         var generated = result.GeneratedSources[GeneratedClientHintName];
 
         await Assert.That(result.CompilesWithoutErrors).IsTrue();
-        await Assert.That(generated).Contains(
-            "global::Refit.FormField<global::RefitGeneratorTest.LoginForm>[]");
-        await Assert.That(generated).Contains(
-            "static body => (object?)body.@UserName");
+        await Assert.That(generated).DoesNotContain(FormFieldDescriptor);
+        await Assert.That(generated).Contains("form.@UserName");
         await Assert.That(generated).Contains("\"user_name\"");
         await Assert.That(generated).Contains("\"pwd\"");
-        await Assert.That(generated).Contains("(global::Refit.CollectionFormat)");
+
+        // A repeated collection adds one entry per element in place; a joined one is finished by the runner.
+        await Assert.That(generated).Contains("foreach (var ______formItem in ______formValue2)");
+        await Assert.That(generated).Contains("AddFormCollection(______formEntries, ______formStart, ______formKey0, ______formValue3, null, (global::Refit.CollectionFormat)1, refitSettings);");
+        await Assert.That(generated).DoesNotContain("(global::Refit.CollectionFormat)5");
+
+        // The run-time form map only serves a serializer that does not report its name style.
         await Assert.That(generated).Contains(
             "global::Refit.GeneratedRequestRunner.CreateUrlEncodedBodyContent<global::RefitGeneratorTest.LoginForm>(");
     }
@@ -215,7 +222,7 @@ public partial class GeneratedRequestBuildingTests
 
         await Assert.That(generated).Contains(
             "global::Refit.GeneratedRequestRunner.CreateUrlEncodedBodyContent<string>(");
-        await Assert.That(generated).DoesNotContain("global::Refit.FormField<");
+        await Assert.That(generated).DoesNotContain(FormFieldDescriptor);
     }
 
     /// <summary>Verifies non-flattenable form body types keep the reflection-based content path.</summary>
@@ -239,7 +246,7 @@ public partial class GeneratedRequestBuildingTests
 
         await Assert.That(generated).Contains(
             "global::Refit.GeneratedRequestRunner.CreateUrlEncodedBodyContent<");
-        await Assert.That(generated).DoesNotContain("global::Refit.FormField<");
+        await Assert.That(generated).DoesNotContain(FormFieldDescriptor);
     }
 
     /// <summary>Verifies form field descriptors include inherited properties and apply the query prefix.</summary>

@@ -175,42 +175,6 @@ internal static class LiteralEmissionHelpers
             _ => null
         };
 
-    /// <summary>Computes the rendered length of a C# string literal or the <c>null</c> keyword.</summary>
-    /// <param name="value">The value to quote, or <see langword="null"/>.</param>
-    /// <returns>The number of characters the rendered expression occupies.</returns>
-    internal static int LiteralOrNullLength(
-        string? value)
-    {
-        if (value is null)
-        {
-            return Emitter.NullLiteral.Length;
-        }
-
-        var length = Emitter.StringLiteralQuoteLength;
-        foreach (var character in value)
-        {
-            length += EscapeSequence(character) is { Length: var escapeLength } ? escapeLength : 1;
-        }
-
-        return length;
-    }
-
-    /// <summary>Computes the rendered decimal length of a non-negative 32-bit integer.</summary>
-    /// <param name="value">The non-negative value to render (callers only pass <c>CollectionFormat</c> values).</param>
-    /// <returns>The number of characters the decimal rendering occupies.</returns>
-    internal static int Int32Length(
-        int value)
-    {
-        var length = 0;
-        do
-        {
-            length++;
-            value /= Emitter.DecimalRadix;
-        } while (value > 0);
-
-        return length;
-    }
-
     /// <summary>Strips an explicit interface prefix from a method name (e.g. <c>IFoo.Bar</c> becomes <c>Bar</c>).</summary>
     /// <param name="name">The method name to normalize.</param>
     /// <returns>The method name without any explicit interface prefix.</returns>

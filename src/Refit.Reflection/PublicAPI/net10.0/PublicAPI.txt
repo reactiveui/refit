@@ -1,8 +1,5 @@
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Benchmarks")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Newtonsoft.Json.Tests")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Reflection.Benchmarks")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Reflection.Tests")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Tests")]
 namespace Refit;
 
 public interface IReflectionFieldNameProvider

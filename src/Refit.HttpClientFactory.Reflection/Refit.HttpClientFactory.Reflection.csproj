@@ -14,15 +14,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Refit.Tests"/>
+    <Compile Include="..\Shared\AuthenticatedHttpClientHandler.cs" Link="Shared\AuthenticatedHttpClientHandler.cs"/>
+    <Compile Include="..\Refit.HttpClientFactory.Shared\**\*.cs" Link="Refit.HttpClientFactory.Shared\%(RecursiveDir)%(Filename)%(Extension)"/>
     <ProjectReference Include="..\Refit\Refit.csproj" PrivateAssets="Analyzers"/>
     <ProjectReference Include="..\Refit.Reflection\Refit.Reflection.csproj" PrivateAssets="Analyzers"/>
     <ProjectReference Include="..\Refit.HttpClientFactory\Refit.HttpClientFactory.csproj" PrivateAssets="Analyzers"/>
-  </ItemGroup>
-
-  <!-- This assembly is a friend of Refit and uses its internal polyfill shims directly. -->
-  <ItemGroup>
-    <Compile Remove="..\Polyfills\**\*.cs"/>
   </ItemGroup>
 
 </Project>

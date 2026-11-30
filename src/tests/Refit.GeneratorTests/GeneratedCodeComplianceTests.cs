@@ -96,10 +96,10 @@ public class GeneratedCodeComplianceTests
         await Assert.That(generated).Contains(" != null");
     }
 
-    /// <summary>Verifies the form-field descriptor path (collection body) compiles down to the C# 7.3 baseline.</summary>
+    /// <summary>Verifies an unrolled form body with a collection field and a nested object compiles down to the C# 7.3 baseline.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task GeneratedFormDescriptorCompilesWithCSharp73Baseline()
+    public async Task GeneratedNestedFormCompilesWithCSharp73Baseline()
     {
         const string source =
             """
@@ -109,7 +109,7 @@ public class GeneratedCodeComplianceTests
 
             namespace RefitGeneratorTest
             {
-                /// <summary>A form body with a collection field, which uses the descriptor path.</summary>
+                /// <summary>A form body with a collection field, a nested object and a dictionary.</summary>
                 public class RolesForm
                 {
                     /// <summary>Gets or sets the user name.</summary>
@@ -118,6 +118,22 @@ public class GeneratedCodeComplianceTests
                     /// <summary>Gets or sets the roles.</summary>
                     [Query(CollectionFormat.Multi)]
                     public List<string> Roles { get; set; }
+
+                    /// <summary>Gets or sets the groups.</summary>
+                    public List<string> Groups { get; set; }
+
+                    /// <summary>Gets or sets the address.</summary>
+                    public Address Home { get; set; }
+
+                    /// <summary>Gets or sets the tags.</summary>
+                    public Dictionary<string, int?> Tags { get; set; }
+                }
+
+                /// <summary>A nested form value.</summary>
+                public class Address
+                {
+                    /// <summary>Gets or sets the city.</summary>
+                    public string City { get; set; }
                 }
 
                 /// <summary>Generated client test interface.</summary>
@@ -133,15 +149,15 @@ public class GeneratedCodeComplianceTests
             """;
         var result = Fixture.RunGenerator(source, generatedRequestBuilding: true, LanguageVersion.CSharp7_3);
 
-        // The 'static' lambda (C# 9) and 'object?' cast (C# 8) in the descriptor getter must degrade at the 7.3 baseline.
+        // Nullable annotations (C# 8), target-typed new (C# 9) and pattern guards must not appear at the 7.3 baseline.
         await Assert.That(GetCompilerErrors(result.OutputCompilation)).IsEqualTo(string.Empty);
 
         var generated = result.GeneratedSources[GeneratedClientHintName];
         await Assert.That(generated).DoesNotContain(NullableDirective);
-        await Assert.That(generated).DoesNotContain("static body =>");
-        await Assert.That(generated).DoesNotContain("(object?)");
-        await Assert.That(generated).Contains("global::Refit.FormField<");
-        await Assert.That(generated).Contains("body => (object)body.@UserName");
+        await Assert.That(generated).DoesNotContain(".Add(new(");
+        await Assert.That(generated).DoesNotContain("global::Refit.FormField<");
+        await Assert.That(generated).Contains("global::Refit.GeneratedRequestRunner.AddFormCollection(");
+        await Assert.That(generated).Contains("foreach (var ");
     }
 
     /// <summary>Verifies generated source emits nullable annotations when the consumer language version supports them.</summary>

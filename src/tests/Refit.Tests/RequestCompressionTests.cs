@@ -214,6 +214,43 @@ public class RequestCompressionTests
     }
 #endif
 
+    /// <summary>Verifies the general wrapper compresses by level and announces the coding.</summary>
+    /// <param name="compression">The coding under test.</param>
+    /// <param name="expectedToken">The token the coding announces.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    [Arguments(RequestCompression.GZip, "gzip")]
+    [Arguments(RequestCompression.Brotli, "br")]
+    public async Task TheWrapperCompressesByLevel(RequestCompression compression, string expectedToken)
+    {
+        using var inner = new StringContent(BodyText);
+        using var compressed = new CompressedContent(inner, compression, CompressionLevel.SmallestSize);
+
+        var bytes = await compressed.ReadAsByteArrayAsync();
+
+        await Assert.That(compressed.Headers.ContentEncoding).IsEquivalentTo([expectedToken]);
+        await Assert.That(bytes.Length).IsLessThan(BodyText.Length);
+    }
+
+#if NET9_0_OR_GREATER
+    /// <summary>Verifies the general wrapper prefers the coding's own options over the level.</summary>
+    /// <param name="compression">The coding under test.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    [Arguments(RequestCompression.GZip)]
+    [Arguments(RequestCompression.Brotli)]
+    public async Task TheWrapperCompressesThroughTheCodingsOptions(RequestCompression compression)
+    {
+        RequestCompressionOptions options = new() { GZip = new() { CompressionLevel = MidQuality }, Brotli = new() { Quality = MidQuality } };
+        using var inner = new StringContent(BodyText);
+        using var compressed = new CompressedContent(inner, compression, CompressionLevel.NoCompression) { Options = options };
+
+        var bytes = await compressed.ReadAsByteArrayAsync();
+
+        await Assert.That(bytes.Length).IsLessThan(BodyText.Length);
+    }
+#endif
+
     /// <summary>Verifies the wrapper refuses a coding it has no compressor for.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]

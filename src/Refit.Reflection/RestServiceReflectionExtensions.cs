@@ -2,7 +2,6 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
@@ -11,9 +10,6 @@ namespace Refit;
 /// <summary>Adds the reflection-backed client creation methods to <see cref="RestService"/>.</summary>
 public static class RestServiceReflectionExtensions
 {
-    /// <summary>Caches the resolved generated implementation type per interface.</summary>
-    private static readonly ConcurrentDictionary<Type, Type> _typeMapping = new();
-
     /// <summary>Extension members of <see cref="RestService"/> that use reflection when a client cannot be generated inline.</summary>
     extension(RestService)
     {
@@ -40,7 +36,7 @@ public static class RestServiceReflectionExtensions
 
             // A generated settings factory means every method builds its request inline, so the reflection
             // request builder is never needed for this interface.
-            return RestService.TryResolveInlineClient<T>(client, resolvedSettings, RestService._generatedRegistrationRunner, out var instance)
+            return GeneratedTypeResolver.TryCreateInline<T>(client, resolvedSettings, out var instance)
                 ? instance
                 : RestService.For(client, RequestBuilder.ForType<T>(settings));
         }
@@ -87,14 +83,12 @@ public static class RestServiceReflectionExtensions
         /// <returns>An instance that implements <paramref name="refitInterfaceType"/>.</returns>
         public static object For(Type refitInterfaceType, HttpClient client, IRequestBuilder builder)
         {
-            if (RestService._generatedFactories.TryGetValue(refitInterfaceType, out var factory))
-            {
-                return factory(client, builder);
-            }
+            var (generatedType, activator) = GeneratedTypeResolver.ResolveBuilderClient(refitInterfaceType);
 
-            var generatedType = _typeMapping.GetOrAdd(refitInterfaceType, GeneratedTypeResolver.Resolve);
-
-            return Activator.CreateInstance(generatedType, client, builder)!;
+            // A type without the exact constructor keeps the late-bound search and the error it raises.
+            return activator is null
+                ? Activator.CreateInstance(generatedType, client, builder)!
+                : activator.Invoke(client, builder);
         }
 
         /// <summary>Generate a Refit implementation of the specified interface.</summary>
@@ -109,8 +103,8 @@ public static class RestServiceReflectionExtensions
 
             // A generated settings factory means every method builds its request inline, so the reflection
             // request builder is never needed for this interface.
-            return RestService.TryResolveInlineClient(refitInterfaceType, client, resolvedSettings, RestService._generatedRegistrationRunner, out var instance)
-                ? instance
+            return GeneratedTypeResolver.TryCreateInline(refitInterfaceType, client, resolvedSettings, out var instance)
+                ? instance!
                 : RestService.For(refitInterfaceType, client, RequestBuilder.ForType(refitInterfaceType, settings));
         }
 

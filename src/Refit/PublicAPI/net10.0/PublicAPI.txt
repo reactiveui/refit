@@ -1,6 +1,5 @@
 [assembly: System.Runtime.CompilerServices.DisableRuntimeMarshalling]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Benchmarks")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Reflection")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Tests")]
 namespace Refit;
 
@@ -296,6 +295,7 @@ public ref struct GeneratedQueryStringBuilder
 public static class GeneratedRequestRunner
 {
     public static void AddConfiguredRequestOptions(System.Net.Http.HttpRequestMessage request, Refit.RefitSettings settings, System.Type interfaceType) { }
+    public static void AddFormCollection(System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string?, string?>> entries, int start, string? key, object collection, string? format, Refit.CollectionFormat? explicitFormat, Refit.RefitSettings settings) { }
     public static void AddFormattedCollectionProperty(ref Refit.GeneratedQueryStringBuilder builder, Refit.RefitSettings settings, System.Collections.IEnumerable? values, string key, Refit.CollectionFormat collectionFormat, bool preEncoded, (System.Type ElementProviderType, Refit.IParameterAttributeProvider JoinedProvider, System.Type JoinedType) formatting) { }
     public static void AddHeaderCollection(System.Net.Http.HttpRequestMessage request, System.Collections.Generic.IDictionary<string, string>? headers, bool validateHeaders) { }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -911,6 +911,8 @@ public static class RestService
     public static void RegisterGeneratedFactory<T>(System.Func<System.Net.Http.HttpClient, Refit.IRequestBuilder, T> factory) { }
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void RegisterGeneratedSettingsFactory<T>(System.Func<System.Net.Http.HttpClient, Refit.RefitSettings, T> factory) { }
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static void RegisterReflectionFallbacks(System.Func<System.Type, object, string?> enumMemberValue, System.Func<object, System.Type, Refit.RefitSettings, string?, string?, int, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string?, string?>>> flattenFormObject, System.Func<System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver> createDefaultJsonResolver) { }
 }
 public static class RetryDelayProviders
 {

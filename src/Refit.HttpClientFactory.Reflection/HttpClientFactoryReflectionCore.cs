@@ -52,7 +52,7 @@ internal static class HttpClientFactoryReflectionCore
 
         // configure the primary handler from the supplied settings (or fall back to the default)
         _ = builder.ConfigurePrimaryHttpMessageHandler(serviceProvider =>
-            HttpClientFactoryCore.CreateInnerHandlerIfProvided(
+            HttpClientFactoryHandlers.CreateInnerHandlerIfProvided(
                 ((ISettingsFor)serviceProvider.GetRequiredService(settingsType)).Settings)
             ?? new HttpClientHandler());
 
@@ -103,7 +103,7 @@ internal static class HttpClientFactoryReflectionCore
 
         // configure the primary handler from the supplied settings (or fall back to the default)
         _ = builder.ConfigurePrimaryHttpMessageHandler(static serviceProvider =>
-            HttpClientFactoryCore.CreateInnerHandlerIfProvided(
+            HttpClientFactoryHandlers.CreateInnerHandlerIfProvided(
                 serviceProvider.GetRequiredService<SettingsFor<T>>().Settings)
             ?? new HttpClientHandler());
 
@@ -158,7 +158,7 @@ internal static class HttpClientFactoryReflectionCore
         var builder = services.AddHttpClient(httpClientName ?? UniqueName.ForType(refitInterfaceType, serviceKey));
 
         // configure primary and additional handlers from the keyed settings
-        HttpClientFactoryCore.ConfigureKeyedHandlers(
+        HttpClientFactoryHandlers.ConfigureKeyedHandlers(
             builder,
             serviceProvider => (ISettingsFor)serviceProvider.GetRequiredKeyedService(settingsType, serviceKey));
 
@@ -218,7 +218,7 @@ internal static class HttpClientFactoryReflectionCore
         var builder = services.AddHttpClient(httpClientName ?? UniqueName.ForType<T>(serviceKey));
 
         // configure primary and additional handlers from the keyed settings
-        HttpClientFactoryCore.ConfigureKeyedHandlers(
+        HttpClientFactoryHandlers.ConfigureKeyedHandlers(
             builder,
             serviceProvider => serviceProvider.GetRequiredKeyedService<SettingsFor<T>>(serviceKey));
 

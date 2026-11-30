@@ -113,14 +113,30 @@ public class InterfaceStubGeneratorV2 : IIncrementalGenerator
         var moduleInitializerSupport = context.CompilationProvider.Select(static (compilation, _) =>
             DetectModuleInitializerSupport(compilation));
         var needsDynamicDependencyPolyfill = context.CompilationProvider.Select(static (compilation, _) =>
-        {
-            var attribute = compilation.GetTypeByMetadataName("System.Diagnostics.CodeAnalysis.DynamicDependencyAttribute");
-            return attribute is null || !compilation.IsSymbolAccessibleWithin(attribute, compilation.Assembly);
-        });
+            NeedsDynamicDependencyPolyfill(compilation));
 
         context.RegisterImplementationSourceOutput(
             contextModel.Combine(moduleInitializerSupport).Combine(needsDynamicDependencyPolyfill),
             static (spc, combined) => Emitter.EmitSharedCode(combined.Left.Left, spc.AddSource, combined.Left.Right, combined.Right));
+    }
+
+    /// <summary>Determines whether the consumer framework lacks a usable <c>DynamicDependencyAttribute</c>.</summary>
+    /// <param name="compilation">The consumer compilation.</param>
+    /// <returns><see langword="true"/> when the attribute is missing or not visible to the compilation's assembly.</returns>
+    internal static bool NeedsDynamicDependencyPolyfill(Compilation compilation)
+    {
+        // GetTypeByMetadataName returns null when the name is defined more than once, for example when two assemblies
+        // that each hold an internal polyfill grant this one InternalsVisibleTo. Emitting another copy then would
+        // raise CS0436, so any visible definition, however many there are, means no polyfill is needed.
+        foreach (var attribute in compilation.GetTypesByMetadataName("System.Diagnostics.CodeAnalysis.DynamicDependencyAttribute"))
+        {
+            if (compilation.IsSymbolAccessibleWithin(attribute, compilation.Assembly))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Decides how the generated factory registration can be hooked to assembly load in a compilation.</summary>

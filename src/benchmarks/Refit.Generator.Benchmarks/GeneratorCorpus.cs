@@ -120,6 +120,85 @@ internal static class GeneratorCorpus
         }
         """;
 
+    /// <summary>Gets form-heavy sources exercising nested objects, collections, dictionaries and enums in URL-encoded bodies.</summary>
+    internal static string FormHeavy { get; } =
+        Preamble
+        + """
+        using System.Runtime.Serialization;
+
+        public enum FormMode
+        {
+            [EnumMember(Value = "mode-one")]
+            One,
+            Two,
+        }
+
+        public sealed class FormGeo
+        {
+            public double Lat { get; set; }
+            public double Lon { get; set; }
+        }
+
+        public sealed class FormAddress
+        {
+            public string? City { get; set; }
+            public string? Zip { get; set; }
+            public FormMode Mode { get; set; }
+            public FormGeo? Geo { get; set; }
+        }
+
+        public class FormPerson
+        {
+            public string? Name { get; set; }
+            public int Age { get; set; }
+        }
+
+        public sealed class FormOrder
+        {
+            [AliasAs("order_id")]
+            public int Id { get; set; }
+            public string? Note { get; set; }
+            public FormAddress? Shipping { get; set; }
+            [Query("-")]
+            public FormAddress? Billing { get; set; }
+            public FormPerson? Buyer { get; set; }
+            public List<int> Lines { get; } = new();
+            [Query(CollectionFormat.Multi)]
+            public List<FormMode> Modes { get; } = new();
+            public Dictionary<string, int> Counts { get; } = new();
+            public Dictionary<string, FormAddress> Depots { get; } = new();
+        }
+
+        public sealed class FormLogin
+        {
+            public string? User { get; set; }
+            public string? Password { get; set; }
+            public bool Remember { get; set; }
+            public FormMode Mode { get; set; }
+        }
+
+        public interface IFormHeavyApi
+        {
+            [Post("/login")]
+            Task<string> Login([Body(BodySerializationMethod.UrlEncoded)] FormLogin body);
+
+            [Post("/orders")]
+            Task<string> Create([Body(BodySerializationMethod.UrlEncoded)] FormOrder body);
+
+            [Put("/orders/{id}")]
+            Task<string> Update(int id, [Body(BodySerializationMethod.UrlEncoded)] FormOrder body);
+
+            [Post("/addresses")]
+            Task<string> Address([Body(BodySerializationMethod.UrlEncoded)] FormAddress body, FormMode mode);
+
+            [Post("/people")]
+            Task<string> Person([Body(BodySerializationMethod.UrlEncoded)] FormPerson body);
+
+            [Get("/modes/{mode}")]
+            Task<string> Mode(FormMode mode, [Query(CollectionFormat.Multi)] FormMode[] others);
+        }
+        """;
+
     /// <summary>Gets a multipart-heavy corpus exercising stream, byte-array, string, and typed multipart parts.</summary>
     internal static string MultipartHeavy { get; } =
         Preamble
@@ -153,6 +232,7 @@ internal static class GeneratorCorpus
     {
         CorpusSize.Small => Small,
         CorpusSize.Medium => Medium,
+        CorpusSize.FormHeavy => FormHeavy,
         _ => Large,
     };
 
