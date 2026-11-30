@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Verifies the reading of <c>Link</c> response headers, as defined by RFC 8288.</summary>
-public class LinkHeaderParserTests
+public partial class LinkHeaderParserTests
 {
     /// <summary>The link target most cases expect.</summary>
     private const string ExampleTarget = "https://a.example/x";
