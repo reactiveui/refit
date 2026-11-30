@@ -43,7 +43,7 @@ internal static class ServerRetryHints
     /// <returns>Completion after checking the same body and key reached both attempts.</returns>
     private static async Task ReplayQueuedWriteAsync(CancellationToken cancellationToken)
     {
-        const string Key = "dispatch-17";
+        string idempotencyValue = Guid.NewGuid().ToString("N");
         const string Body = "ready";
         HttpRetryOptions options = new()
         {
@@ -53,12 +53,12 @@ internal static class ServerRetryHints
             Responses = { ShouldRetry = static response => response.StatusCode == HttpStatusCode.Conflict },
         };
         using StubHttp stub = new();
-        RouteMatcher route = new() { Method = HttpMethod.Post, Template = "/dispatch", Headers = [("Idempotency-Key", Key)], Body = Body };
+        RouteMatcher route = new() { Method = HttpMethod.Post, Template = "/dispatch", Headers = [("Idempotency-Key", idempotencyValue)], Body = Body };
         stub.Add(route, Reply.Status(HttpStatusCode.Conflict));
         stub.Add(route, Reply.Status(HttpStatusCode.Accepted));
         using HttpClient client = new(stub.CreateRetryHandler(options));
         using HttpRequestMessage request = new(HttpMethod.Post, new Uri("https://people.example/dispatch")) { Content = new StringContent(Body) };
-        request.Headers.Add("Idempotency-Key", Key);
+        request.Headers.Add("Idempotency-Key", idempotencyValue);
         using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
         SampleCheck.Equal(HttpStatusCode.Accepted, response.StatusCode);
         await stub.VerifyAllCalledAsync();

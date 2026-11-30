@@ -1,6 +1,7 @@
 // Copyright (c) ReactiveUI and Contributors. All rights reserved.
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Refit.Testing;
@@ -16,11 +17,8 @@ internal static class Clients
     /// <summary>The factory key used to distinguish one interface registration.</summary>
     private const string ServiceKey = "regional";
 
-    /// <summary>The handler token used to distinguish it from the explicit caller token.</summary>
-    private const string HandlerToken = "sample-handler-token";
-
-    /// <summary>The explicit token supplied by the caller.</summary>
-    private const string CallerToken = "sample-caller-token";
+    /// <summary>The byte count used to generate test-only authorization tokens.</summary>
+    private const int TokenBytes = 32;
 
     /// <summary>The header name compared by authorization reproductions.</summary>
     private const string AuthorizationHeaderName = "Authorization";
@@ -42,6 +40,12 @@ internal static class Clients
 
     /// <summary>The page size written by each naming example.</summary>
     private const int NamingPageSize = 5;
+
+    /// <summary>The handler token used to distinguish it from the explicit caller token.</summary>
+    private static readonly string HandlerToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(TokenBytes));
+
+    /// <summary>The explicit token supplied by the caller.</summary>
+    private static readonly string CallerToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(TokenBytes));
 
     /// <summary>The interface selected by the runtime-Type creation example.</summary>
     private static readonly Type ClientInterface = typeof(IClientApi);

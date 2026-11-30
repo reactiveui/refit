@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 using System.Net;
+using System.Security.Cryptography;
 using Refit.Testing;
 
 namespace Refit.Documentation;
@@ -18,8 +19,11 @@ internal static class ErrorPolicies
     /// <summary>The authorization scheme removed by the redaction example.</summary>
     private const string AuthorizationScheme = "Bearer";
 
+    /// <summary>The byte count used to generate a test-only authorization token.</summary>
+    private const int TokenBytes = 32;
+
     /// <summary>The artificial token used to verify request-header redaction.</summary>
-    private const string SampleToken = "sample-token";
+    private static readonly string SampleToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(TokenBytes));
 
     /// <summary>Runs the error-policy scenarios with local messages and a failing transport.</summary>
     /// <returns>Completion after each policy is checked.</returns>
