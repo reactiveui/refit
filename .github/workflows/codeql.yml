@@ -9,14 +9,18 @@ on:
     - cron: '43 6 * * 1'
 
 permissions:
-  security-events: write
   contents: read
   packages: read
   actions: read
 
 jobs:
   codeql:
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-codeql.yml@main
+    permissions:
+      security-events: write
+      contents: read
+      packages: read
+      actions: read
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-codeql.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
     with:
       srcFolder: src
       solutionFile: Refit.slnx

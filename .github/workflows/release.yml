@@ -36,13 +36,16 @@ on:
                 default: ''
 
 permissions:
-    contents: write
-    id-token: write
+    contents: read
     packages: read
 
 jobs:
     release:
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-release.yml@main
+        permissions:
+            contents: write
+            id-token: write
+            packages: read
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-release.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
         with:
             srcFolder: "./src"
             minverMinimumMajorMinor: '10.2'
@@ -85,8 +88,10 @@ jobs:
                   NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
                 run: dotnet nuget push "*.nupkg" --source https://api.nuget.org/v3/index.json --skip-duplicate --api-key "$NUGET_API_KEY"
     create-release:
+        permissions:
+            contents: write
         needs: [ release, publish-nuget ]
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
         with:
             version: ${{ needs.release.outputs.semver2 }}
             tag: ${{ needs.release.outputs.tag }}

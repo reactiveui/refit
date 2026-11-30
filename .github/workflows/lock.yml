@@ -6,12 +6,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  issues: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: lock
 
 jobs:
   lock:
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-lock-threads.yml@main
+    permissions:
+      issues: write
+      pull-requests: write
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-lock-threads.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
