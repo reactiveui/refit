@@ -7,7 +7,7 @@ using Refit.Generator;
 namespace Refit.GeneratorTests;
 
 /// <summary>Verifies the body model reports a difference in any single member, which incremental caching relies on.</summary>
-public sealed class RequestParameterBodyModelEqualityTests
+public sealed partial class RequestParameterBodyModelEqualityTests
 {
     /// <summary>The model every case is compared against.</summary>
     private static readonly RequestParameterBodyModel Baseline = new(
