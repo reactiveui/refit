@@ -6,14 +6,16 @@ on:
   pull_request:
     branches: [ main ]
 
-# Needed so the reusable workflow can optionally delete the temp per-OS artifacts it creates.
 permissions:
   contents: read
-  actions: write
 
 jobs:
   build:
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@main
+    # Needed so the reusable workflow can optionally delete the temp per-OS artifacts it creates.
+    permissions:
+      contents: read
+      actions: write
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
     with:
       configuration: Release
       srcFolder: src
