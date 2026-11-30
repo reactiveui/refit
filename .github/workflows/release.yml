@@ -76,7 +76,7 @@ jobs:
                 shell: bash
                 env:
                   NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-                run: dotnet nuget push "*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
+                run: dotnet nuget push "*.nupkg" --source https://api.nuget.org/v3/index.json --skip-duplicate --api-key "$NUGET_API_KEY"
     create-release:
         needs: [ release, publish-nuget ]
         uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@main
