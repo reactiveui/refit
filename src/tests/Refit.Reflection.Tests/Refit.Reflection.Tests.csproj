@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
     <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
     <PackageReference Include="ReactiveUI.Primitives" ExcludeAssets="analyzers" />
     <ProjectReference Include="..\..\Refit.Testing\Refit.Testing.csproj" />
