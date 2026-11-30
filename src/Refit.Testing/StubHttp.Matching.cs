@@ -261,10 +261,10 @@ public sealed partial class StubHttp
         return true;
     }
 
-    /// <summary>Determines whether the actual pairs are exactly the expected pairs (same set, no extras).</summary>
+    /// <summary>Determines whether each pair occurs the same number of times in both queries.</summary>
     /// <param name="actual">The pairs parsed from the request.</param>
     /// <param name="expected">The complete expected pairs.</param>
-    /// <returns><see langword="true"/> when the pair sets are equal, ignoring order.</returns>
+    /// <returns><see langword="true"/> when the pairs match, including duplicates, in any order.</returns>
     private static bool ExactMatch(List<(string Key, string Value)> actual, IReadOnlyList<(string Key, string Value)> expected)
     {
         if (actual.Count != expected.Count)

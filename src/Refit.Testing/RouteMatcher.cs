@@ -31,10 +31,10 @@ public sealed class RouteMatcher
     /// <summary>Gets query key/value pairs the request must contain (a partial match; other params allowed).</summary>
     public (string Key, string Value)[]? Query { get; init; }
 
-    /// <summary>Gets the encoded query whose decoded pairs and count must match the request, ignoring order; omit the leading <c>?</c>.</summary>
+    /// <summary>Gets the encoded query whose decoded pairs and their counts must match the request, ignoring order; omit the leading <c>?</c>.</summary>
     public string? ExactQuery { get; init; }
 
-    /// <summary>Gets the complete, decoded set of query pairs the request must have (no extras, order-insensitive).</summary>
+    /// <summary>Gets all decoded query pairs the request must have, including duplicates, in any order.</summary>
     public (string Key, string Value)[]? ExactQueryParams { get; init; }
 
     /// <summary>Gets header name/value pairs the request must contain (request or content headers).</summary>

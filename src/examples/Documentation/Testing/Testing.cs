@@ -23,7 +23,7 @@ internal static class Testing
         await ShowSettingsWiringAsync();
         await ShowRoutesAsync();
         await ShowMatchersAsync();
-        await ShowDuplicateQueryAsync();
+        await ShowDuplicateQueryAsync(CancellationToken.None);
         await ShowRepliesAsync();
         await TypedJsonReply.RunAsync(CancellationToken.None);
         await ShowReplyPropertiesAsync();
@@ -248,9 +248,10 @@ internal static class Testing
         Verify(http);
     }
 
-    /// <summary>Problem: Why does an exact-query matcher for "a=1&amp;a=1" still match a request without the duplicate?</summary>
-    /// <returns>A task that completes after both incorrect matches are checked.</returns>
-    private static async Task ShowDuplicateQueryAsync()
+    /// <summary>Shows that both exact query matchers require the same count for each pair.</summary>
+    /// <param name="cancellationToken">A token to cancel the requests and response reads.</param>
+    /// <returns>A task that completes after the rejected and accepted queries are checked.</returns>
+    private static async Task ShowDuplicateQueryAsync(CancellationToken cancellationToken)
     {
         using StubHttp http = new StubHttp
         {
@@ -262,16 +263,23 @@ internal static class Testing
                 new RouteMatcher { Template = "/query", ExactQuery = "a=1&a=1" },
                 Reply.Text("matched ExactQuery")
             },
+            {
+                Route.Fallback(),
+                Reply.Status(HttpStatusCode.NotFound)
+            },
         };
         using HttpClient httpClient = new HttpClient(http, disposeHandler: false);
-        using HttpResponseMessage pairs = await httpClient.GetAsync(new Uri("https://api.example.com/query?a=1&b=2")); // matched ExactQueryParams, even though "a" is not duplicated
+        using HttpResponseMessage mismatch = await httpClient.GetAsync(new Uri("https://api.example.com/query?a=1&b=2"), cancellationToken); // only the fallback matches
 
-        // Each route answers once, so this second request can only match the ExactQuery route, and it accepts it too.
-        using HttpResponseMessage encoded = await httpClient.GetAsync(new Uri("https://api.example.com/query?a=1&b=2")); // matched ExactQuery: "a=1&a=1" also accepts a query with a single a=1
+        // Each exact route answers once, in registration order.
+        Uri duplicateQuery = new("https://api.example.com/query?a=1&a=1");
+        using HttpResponseMessage pairs = await httpClient.GetAsync(duplicateQuery, cancellationToken);
+        using HttpResponseMessage encoded = await httpClient.GetAsync(duplicateQuery, cancellationToken);
 
         // Checks for this sample (not part of the documentation excerpt):
-        SampleCheck.Equal("matched ExactQueryParams", await pairs.Content.ReadAsStringAsync());
-        SampleCheck.Equal("matched ExactQuery", await encoded.Content.ReadAsStringAsync());
+        SampleCheck.Equal(HttpStatusCode.NotFound, mismatch.StatusCode);
+        SampleCheck.Equal("matched ExactQueryParams", await pairs.Content.ReadAsStringAsync(cancellationToken));
+        SampleCheck.Equal("matched ExactQuery", await encoded.Content.ReadAsStringAsync(cancellationToken));
         Verify(http);
     }
 
