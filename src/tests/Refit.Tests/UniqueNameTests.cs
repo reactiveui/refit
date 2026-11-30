@@ -7,7 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Refit.Tests;
 
 /// <summary>Tests that <see cref="T:Refit.UniqueName"/> generates stable, collision-free names for types.</summary>
-public class UniqueNameTests
+public partial class UniqueNameTests
 {
     /// <summary>
     /// Verifies that requesting the unique name for the same type twice yields the same value, even when
