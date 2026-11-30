@@ -424,7 +424,7 @@ public partial class GeneratedRequestRunnerTests
     }
 
     /// <summary>Verifies a nested URL-encoded body flattens byte-identically through the generated reflection content
-    /// overload and the reflection request builder's <see cref="FormValueMultimap"/>.</summary>
+    /// overload and the reflection request builder's <c>FormValueMultimap</c>.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task NestedFormBodyFlattensIdenticallyAcrossPaths()
