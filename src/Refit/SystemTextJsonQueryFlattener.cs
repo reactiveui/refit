@@ -30,13 +30,15 @@ internal static class SystemTextJsonQueryFlattener
     /// <param name="settings">The active Refit settings.</param>
     /// <param name="options">The serializer options supplying the type metadata.</param>
     /// <param name="depth">The current recursion depth.</param>
+    /// <param name="ancestors">The objects on the current traversal path, allocated only for nested objects.</param>
     internal static void FlattenObject(
         object value,
         string keyPrefix,
         ref GeneratedQueryStringBuilder builder,
         RefitSettings settings,
         JsonSerializerOptions options,
-        int depth)
+        int depth,
+        List<object>? ancestors = null)
     {
         var properties = options.GetTypeInfo(value.GetType()).Properties;
         for (var i = 0; i < properties.Count; i++)
@@ -48,55 +50,84 @@ internal static class SystemTextJsonQueryFlattener
             }
 
             var propertyValue = getter(value);
-            if (propertyValue is not null)
+            if (propertyValue is null)
             {
-                AppendValue(property.Name, propertyValue, keyPrefix, ref builder, settings, options, depth);
+                continue;
+            }
+
+            var key = keyPrefix + property.Name;
+            if (TryAppendValue(key, propertyValue, ref builder, settings) || depth >= MaxDepth)
+            {
+                continue;
+            }
+
+            // Only track the current path, so a shared child can still appear under two different keys.
+            ancestors ??= [value];
+            if (ContainsAncestor(ancestors, propertyValue))
+            {
+                continue;
+            }
+
+            ancestors.Add(propertyValue);
+            try
+            {
+                FlattenObject(propertyValue, $"{key}.", ref builder, settings, options, depth + 1, ancestors);
+            }
+            finally
+            {
+                ancestors.RemoveAt(ancestors.Count - 1);
             }
         }
     }
 
-    /// <summary>Appends one property value as a scalar, a collection, or a nested object.</summary>
-    /// <param name="name">The JSON property name.</param>
+    /// <summary>Appends scalar and collection values without descending into their properties.</summary>
+    /// <param name="key">The fully qualified query key.</param>
     /// <param name="propertyValue">The non-null property value.</param>
-    /// <param name="keyPrefix">The enclosing object's key prefix.</param>
     /// <param name="builder">The query-string builder to append to.</param>
     /// <param name="settings">The active Refit settings.</param>
-    /// <param name="options">The serializer options supplying the type metadata.</param>
-    /// <param name="depth">The current recursion depth.</param>
-    internal static void AppendValue(
-        string name,
+    /// <returns>Whether the value was appended without descending.</returns>
+    private static bool TryAppendValue(
+        string key,
         object propertyValue,
-        string keyPrefix,
         ref GeneratedQueryStringBuilder builder,
-        RefitSettings settings,
-        JsonSerializerOptions options,
-        int depth)
+        RefitSettings settings)
     {
-        var key = keyPrefix + name;
         if (IsSimpleQueryValue(propertyValue))
         {
             builder.Add(key, Format(propertyValue, settings), false);
-            return;
+            return true;
         }
 
-        if (propertyValue is IEnumerable enumerable)
+        if (propertyValue is not IEnumerable enumerable)
         {
-            builder.BeginCollection(key, settings.CollectionFormat, false);
-            foreach (var element in enumerable)
+            return false;
+        }
+
+        builder.BeginCollection(key, settings.CollectionFormat, false);
+        foreach (var element in enumerable)
+        {
+            builder.AddCollectionValue(element is null ? null : Format(element, settings));
+        }
+
+        builder.EndCollection();
+        return true;
+    }
+
+    /// <summary>Checks for an ancestor by reference, without invoking user-defined equality.</summary>
+    /// <param name="ancestors">The current traversal path.</param>
+    /// <param name="value">The next object to visit.</param>
+    /// <returns>Whether the object is on the current path.</returns>
+    private static bool ContainsAncestor(List<object> ancestors, object value)
+    {
+        foreach (var ancestor in ancestors)
+        {
+            if (ReferenceEquals(ancestor, value))
             {
-                builder.AddCollectionValue(element is null ? null : Format(element, settings));
+                return true;
             }
-
-            builder.EndCollection();
-            return;
         }
 
-        if (depth >= MaxDepth)
-        {
-            return;
-        }
-
-        FlattenObject(propertyValue, $"{key}.", ref builder, settings, options, depth + 1);
+        return false;
     }
 
     /// <summary>Formats one value through the configured URL parameter formatter.</summary>
@@ -104,6 +135,6 @@ internal static class SystemTextJsonQueryFlattener
     /// <param name="settings">The active Refit settings.</param>
     /// <returns>The formatted value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string? Format(object value, RefitSettings settings) =>
+    private static string? Format(object value, RefitSettings settings) =>
         settings.UrlParameterFormatter.Format(value, GeneratedParameterAttributeProvider.Empty, value.GetType());
 }

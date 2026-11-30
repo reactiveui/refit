@@ -11,7 +11,7 @@ namespace Refit.Tests;
 
 /// <summary>Verifies the edge cases of <see cref="SystemTextJsonQueryConverter{T}"/>: null values, an incompatible
 /// serializer, getter-less properties, collections and the recursion cap.</summary>
-public sealed class SystemTextJsonQueryConverterTests
+public sealed partial class SystemTextJsonQueryConverterTests
 {
     /// <summary>The relative path the converter appends its query onto.</summary>
     private const string Path = "/x";
