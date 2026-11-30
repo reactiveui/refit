@@ -7,7 +7,7 @@ using System.Net;
 namespace Refit.Testing.Tests;
 
 /// <summary>Unit tests for <see cref="NetworkBehavior"/> fault-injection applied through <see cref="StubHttp"/>.</summary>
-public sealed class NetworkBehaviorTests
+public sealed partial class NetworkBehaviorTests
 {
     /// <summary>The endpoint stubbed by these tests.</summary>
     private const string Endpoint = "https://api/thing";

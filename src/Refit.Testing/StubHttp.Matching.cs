@@ -272,12 +272,22 @@ public sealed partial class StubHttp
             return false;
         }
 
-        foreach (var (key, value) in expected)
+        var remaining = new Dictionary<(string Key, string Value), int>(actual.Count);
+        foreach (var pair in actual)
         {
-            if (!Contains(actual, key, value))
+            _ = remaining.TryGetValue(pair, out var count);
+            remaining[pair] = count + 1;
+        }
+
+        // Each expected pair consumes one occurrence, even when another query matcher uses the same parsed list.
+        foreach (var pair in expected)
+        {
+            if (!remaining.TryGetValue(pair, out var count) || count == 0)
             {
                 return false;
             }
+
+            remaining[pair] = count - 1;
         }
 
         return true;
