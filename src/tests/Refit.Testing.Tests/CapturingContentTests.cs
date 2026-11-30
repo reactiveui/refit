@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 namespace Refit.Testing.Tests;
 
 /// <summary>Tests the legacy content serialization hook and capture stream capabilities.</summary>
-public sealed class CapturingContentTests
+public sealed partial class CapturingContentTests
 {
     /// <summary>Verifies the legacy serialization hook records the body without owning its copy target.</summary>
     /// <param name="cancellationToken">The test cancellation token.</param>

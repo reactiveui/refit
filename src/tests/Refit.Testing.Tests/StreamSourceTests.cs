@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace Refit.Testing.Tests;
 
 /// <summary>Unit tests for <see cref="StreamSource"/> exercised directly through its internal members.</summary>
-public sealed class StreamSourceTests
+public sealed partial class StreamSourceTests
 {
     /// <summary>An undefined <see cref="StreamingContentFormat"/> value used to exercise the range check.</summary>
     private const StreamingContentFormat UndefinedFormat = (StreamingContentFormat)999;
