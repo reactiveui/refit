@@ -145,6 +145,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <!-- Fallback version for restore and static dependency scanners before MinVer runs at build/pack time. -->
+    <VersionPrefix>17.1.0</VersionPrefix>
     <MinVerAutoIncrement>minor</MinVerAutoIncrement>
     <MinVerDefaultPreReleaseIdentifiers>alpha.0</MinVerDefaultPreReleaseIdentifiers>
     <MinVerTagPrefix>v</MinVerTagPrefix>
