@@ -7,7 +7,7 @@ namespace Refit.Tests;
 
 /// <summary>Applying a content coding to a request body: what reaches the wire, what <c>Content-Encoding</c> says, and
 /// which codings a given target framework can produce.</summary>
-public class RequestCompressionTests
+public partial class RequestCompressionTests
 {
     /// <summary>The media type the coded content must carry through from the inner content.</summary>
     private const string JsonMediaType = "application/json";
