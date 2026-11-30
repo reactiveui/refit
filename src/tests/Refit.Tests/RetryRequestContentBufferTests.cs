@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Checks every streamed write path enforces the retry body's size and cancellation limits.</summary>
-public class RetryRequestContentBufferTests
+public partial class RetryRequestContentBufferTests
 {
     /// <summary>Verifies each stream write path accepts bytes up to the configured limit.</summary>
     /// <param name="mode">The stream write API.</param>
