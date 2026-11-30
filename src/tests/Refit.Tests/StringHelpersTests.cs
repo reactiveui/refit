@@ -4,7 +4,7 @@
 
 namespace Refit.Tests;
 
-/// <summary>Verifies the slice-escaping helper of <see cref="StringHelpers"/>.</summary>
+/// <summary>Verifies the slice-escaping helper of <c>StringHelpers</c>.</summary>
 public sealed class StringHelpersTests
 {
     /// <summary>The start index of the slice escaped by the fixture.</summary>

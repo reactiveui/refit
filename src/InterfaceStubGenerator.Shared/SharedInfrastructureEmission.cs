@@ -23,8 +23,8 @@ internal static class SharedInfrastructureEmission
     {
         // A compiler lowers [ModuleInitializer] into the module constructor on every target, so a target that lacks the
         // attribute only needs it declared. Without it, .NET Framework clients would never register.
-        var guardStart = support == ModuleInitializerSupport.Guarded ? "#if NET5_0_OR_GREATER" : string.Empty;
-        var guardEnd = support == ModuleInitializerSupport.Guarded ? "#endif" : string.Empty;
+        var guardStart = support == ModuleInitializerSupport.Guarded ? "#if NET5_0_OR_GREATER\n" : string.Empty;
+        var guardEnd = support == ModuleInitializerSupport.Guarded ? "#endif\n" : string.Empty;
         var dependencies = Emitter.BuildGeneratedTrimmingDependencies(model.Interfaces);
         var generatedSource = $$"""
             {{generatedFileHeader}}
@@ -38,8 +38,7 @@ internal static class SharedInfrastructureEmission
                 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
                 internal static partial class {{model.GeneratedClassName}}
                 {
-            {{guardStart}}
-                    /// <summary>Registers generated Refit factories when the assembly is loaded.</summary>
+            {{guardStart}}        /// <summary>Registers generated Refit factories when the assembly is loaded.</summary>
                     [global::System.Diagnostics.CodeAnalysis.SuppressMessage(
                         "Usage",
                         "CA2255:The ModuleInitializer attribute should not be used in libraries",
@@ -48,8 +47,7 @@ internal static class SharedInfrastructureEmission
                     internal static void Initialize()
                     {
             {{Emitter.BuildGeneratedFactoryRegistrations(model.Interfaces)}}        }
-            {{guardEnd}}
-                }
+            {{guardEnd}}    }
             }
 
             """;
