@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Verifies the slice-escaping helper of <c>StringHelpers</c>.</summary>
-public sealed class StringHelpersTests
+public sealed partial class StringHelpersTests
 {
     /// <summary>The start index of the slice escaped by the fixture.</summary>
     private const int SliceStart = 2;

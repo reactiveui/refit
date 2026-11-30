@@ -85,6 +85,12 @@ internal static class HttpHeaderApplier
     /// <exception cref="FormatException">The value is malformed for this header's parser.</exception>
     internal static bool TryAddValidated(System.Net.Http.Headers.HttpHeaders headers, string name, string value)
     {
+        // HttpHeaders.Add reports an empty name as ArgumentException, but callers only handle FormatException for a malformed header.
+        if (name.Length == 0)
+        {
+            throw new FormatException("A header name cannot be empty.");
+        }
+
         try
         {
             headers.Add(name, value);
