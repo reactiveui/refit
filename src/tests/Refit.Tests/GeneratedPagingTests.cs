@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Verifies the runtime helpers that source-generated <see cref="PagedAttribute"/> methods call.</summary>
-public class GeneratedPagingTests
+public partial class GeneratedPagingTests
 {
     /// <summary>The offset of the page under test.</summary>
     private const int Offset = 3;

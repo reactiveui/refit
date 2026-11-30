@@ -23,8 +23,10 @@ public static class GeneratedPaging
     public static PageContinuation<int> NextOffset<TItem>(int offset, IEnumerable<TItem>? items, long? total)
     {
         var count = Count(items);
-        var next = offset + count;
-        return total is { } known && count > 0 && next < known ? PageContinuation.To(next) : default;
+
+        // Added as long: an offset near int.MaxValue would wrap negative and page backwards forever.
+        var next = (long)offset + count;
+        return total is { } known && count > 0 && next < known && next <= int.MaxValue ? PageContinuation.To((int)next) : default;
     }
 
     /// <summary>Creates the continuation for a token that a page holds as a nullable value.</summary>
