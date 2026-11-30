@@ -11,7 +11,7 @@ using System.Text.Json;
 namespace Refit.Tests;
 
 /// <summary>Tests for enum formatting helpers used by serializers and form formatters.</summary>
-public sealed class EnumHelpersTests
+public sealed partial class EnumHelpersTests
 {
     /// <summary>An enum value that is not defined on <see cref="MemberEnum"/>.</summary>
     private const int UndefinedEnumValue = 999;
