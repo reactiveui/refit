@@ -459,10 +459,6 @@ public static partial class GeneratedRequestRunner
     /// A pristine default formatter makes the second pass a no-op, so generated code takes this slow path only when the
     /// formatter is customized; the fast path uses <see cref="GeneratedQueryStringBuilder"/> directly.
     /// </remarks>
-    [SuppressMessage(
-        "Design",
-        "CA1045",
-        Justification = "Update the pooled mutable ref struct in place: copying loses the caller's length updates and can duplicate ownership of its rented buffer.")]
     public static void AddFormattedCollectionProperty(
         ref GeneratedQueryStringBuilder builder,
         RefitSettings settings,
