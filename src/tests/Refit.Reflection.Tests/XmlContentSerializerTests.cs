@@ -12,7 +12,7 @@ using System.Xml.Serialization;
 namespace Refit.Tests;
 
 /// <summary>Tests for the <see cref="XmlContentSerializer"/>.</summary>
-public class XmlContentSerializerTests
+public partial class XmlContentSerializerTests
 {
     /// <summary>Verifies the produced content uses the application/xml media type.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
