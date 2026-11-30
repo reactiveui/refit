@@ -22,7 +22,13 @@ on:
                     - alpha
                     - beta
                     - rc
-            
+
+            version:
+                description: 'Optional exact version to release, for example 10.3.0. When set it is used instead of the release level and channel.'
+                required: false
+                type: string
+                default: ''
+
             sourceRef:
                 description: 'Optional git ref (tag/branch/SHA) to release from. Leave blank to release from this branch (normally main).'
                 required: false
@@ -40,8 +46,9 @@ jobs:
         with:
             srcFolder: "./src"
             minverMinimumMajorMinor: '10.2'
-            bump: ${{ inputs.bump }}
-            preRelease: ${{ inputs.channel != 'none' && inputs.channel || '' }}
+            bump: ${{ inputs.version == '' && inputs.bump || '' }}
+            preRelease: ${{ inputs.version == '' && inputs.channel != 'none' && inputs.channel || '' }}
+            versionOverride: ${{ inputs.version }}
             sourceRef: ${{ inputs.sourceRef }}
         secrets:
             CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
