@@ -5,7 +5,7 @@ namespace Refit.CodeFixes.Tests;
 
 /// <summary>Tests for Refit interface code fixes.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
-public sealed class RefitInterfaceCodeFixProviderTests
+public sealed partial class RefitInterfaceCodeFixProviderTests
 {
     /// <summary>Verifies the provider supports Roslyn's batch fix-all provider.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

@@ -34,6 +34,21 @@ internal static class CodeFixFixture
         .WithPart<RefitInterfaceCodeFixProvider>()
         .CreateContainer();
 
+    /// <summary>Creates an empty C# library in the test workspace.</summary>
+    /// <param name="workspace">The workspace owning the project.</param>
+    /// <param name="name">The project name.</param>
+    /// <returns>The project configured with runtime and Refit references.</returns>
+    internal static Project AddLibrary(AdhocWorkspace workspace, string name) =>
+        workspace.AddProject(ProjectInfo.Create(
+            ProjectId.CreateNewId(),
+            VersionStamp.Create(),
+            name,
+            name,
+            LanguageNames.CSharp,
+            compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
+            parseOptions: CSharpParseOptions.Default,
+            metadataReferences: GetMetadataReferences()));
+
     /// <summary>Applies the first available code fix for a diagnostic ID.</summary>
     /// <param name="source">The source to fix.</param>
     /// <param name="diagnosticId">The diagnostic ID to fix.</param>
@@ -43,11 +58,7 @@ internal static class CodeFixFixture
     internal static async Task<string> ApplyFirstFix(string source, string diagnosticId)
     {
         using var workspace = new AdhocWorkspace();
-        var project = workspace
-            .AddProject("CodeFixTest", LanguageNames.CSharp)
-            .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
-            .WithParseOptions(CSharpParseOptions.Default)
-            .AddMetadataReferences(GetMetadataReferences());
+        var project = AddLibrary(workspace, "CodeFixTest");
         var document = project.AddDocument(DefaultTestFileName, SourceText.From(source));
 
         var compilation = await document.Project.GetCompilationAsync()
@@ -92,6 +103,12 @@ internal static class CodeFixFixture
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static FixAllProvider? GetFixAllProvider() =>
         GetCodeFixProvider().GetFixAllProvider();
+
+    /// <summary>Gets the code-fix provider through its configured MEF shared export.</summary>
+    /// <returns>The Refit code-fix provider.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static CodeFixProvider GetCodeFixProvider() =>
+        CodeFixProviderHost.GetExport<CodeFixProvider>();
 
     /// <summary>Applies the forward-slash helper directly at the first occurrence of the marker.</summary>
     /// <param name="source">The source to update.</param>
@@ -156,12 +173,6 @@ internal static class CodeFixFixture
             .AddMetadataReferences(GetMetadataReferences())
             .AddDocument(DefaultTestFileName, SourceText.From(source));
     }
-
-    /// <summary>Gets the code-fix provider through its configured MEF shared export.</summary>
-    /// <returns>The Refit code-fix provider.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static CodeFixProvider GetCodeFixProvider() =>
-        CodeFixProviderHost.GetExport<CodeFixProvider>();
 
     /// <summary>Creates a diagnostic over the first occurrence of a marker string.</summary>
     /// <param name="diagnosticId">The diagnostic ID.</param>
