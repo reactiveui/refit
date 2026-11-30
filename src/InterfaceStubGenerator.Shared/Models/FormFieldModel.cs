@@ -16,6 +16,10 @@ namespace Refit.Generator;
 /// <param name="JsonName">The System.Text.Json <c>[JsonPropertyName]</c> name, or <see langword="null"/>.</param>
 /// <param name="NewtonsoftName">The Newtonsoft.Json <c>[JsonProperty]</c> name, or <see langword="null"/>.</param>
 /// <param name="XmlName">The <c>[XmlElement]</c> or <c>[XmlAttribute]</c> name, or <see langword="null"/>.</param>
+/// <param name="Node">The shape of a collection, dictionary or nested object field, or <see langword="null"/> for a simple
+/// scalar described by <paramref name="ValueFormat"/>.</param>
+/// <param name="NestedDelimiter">The <c>[Query]</c> delimiter composing the keys of this field's children, or <see langword="null"/>
+/// to inherit the parent's.</param>
 internal sealed record FormFieldModel(
     string PropertyName,
     string? ExplicitName,
@@ -27,4 +31,6 @@ internal sealed record FormFieldModel(
     InlineValueFormatModel? ValueFormat,
     string? JsonName,
     string? NewtonsoftName,
-    string? XmlName);
+    string? XmlName,
+    FormValueNode? Node = null,
+    string? NestedDelimiter = null);

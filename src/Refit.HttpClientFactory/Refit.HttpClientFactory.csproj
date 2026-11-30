@@ -9,10 +9,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\AuthenticatedHttpClientHandler.cs" Link="Shared\AuthenticatedHttpClientHandler.cs" />
+    <Compile Include="..\Refit.HttpClientFactory.Shared\**\*.cs" Link="Refit.HttpClientFactory.Shared\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Refit.HttpClientFactory.Tests" />
-    <InternalsVisibleTo Include="Refit.HttpClientFactory.Reflection" />
     <ProjectReference Include="..\Refit\Refit.csproj" PrivateAssets="Analyzers" />
     <PackageReference Include="Microsoft.Extensions.Http" />
   </ItemGroup>

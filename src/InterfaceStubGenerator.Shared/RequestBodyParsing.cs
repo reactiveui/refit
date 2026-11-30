@@ -11,25 +11,36 @@ namespace Refit.Generator;
 /// <content>Body and form-field parsing for the Refit source generator.</content>
 internal static class RequestBodyParsing
 {
-    /// <summary>Builds reflection-free form field descriptors for a URL-encoded body type.</summary>
+    /// <summary>The deepest nesting of object values flattened at compile time; a deeper graph keeps the run-time path.</summary>
+    internal const int MaxFormNestingDepth = 6;
+
+    /// <summary>Builds the compile-time form field descriptors for a URL-encoded body type, flattening nested objects,
+    /// dictionaries and collections wherever their declared types are known.</summary>
     /// <param name="bodyType">The declared body type.</param>
-    /// <param name="context">The interface generation context, used to classify the scalar fast path.</param>
-    /// <returns>The field descriptors, or <see langword="null"/> when the type is not eligible for the descriptor path.</returns>
+    /// <param name="context">The interface generation context, used to classify value rendering.</param>
+    /// <returns>The field descriptors, or <see langword="null"/> when the type or one of its values has no declared shape
+    /// (an <c>object</c>, an interface, a recursive type or a graph nested deeper than <see cref="MaxFormNestingDepth"/>).</returns>
     internal static FormFieldModel[]? TryBuildFormFields(
         ITypeSymbol bodyType,
+        in InterfaceGenerationContext context) =>
+        IsFormFieldEligibleType(bodyType) ? TryBuildObjectFields(bodyType, [bodyType], context) : null;
+
+    /// <summary>Builds the descriptors of an object's readable public properties, derived members first.</summary>
+    /// <param name="type">The object type, a concrete class or struct.</param>
+    /// <param name="path">The object types being flattened above this one, guarding against recursive types.</param>
+    /// <param name="context">The interface generation context.</param>
+    /// <returns>The field descriptors, or <see langword="null"/> when a property has no declared shape.</returns>
+    internal static FormFieldModel[]? TryBuildObjectFields(
+        ITypeSymbol type,
+        List<ITypeSymbol> path,
         in InterfaceGenerationContext context)
     {
-        if (!IsFormFieldEligibleType(bodyType))
-        {
-            return null;
-        }
-
         List<FormFieldModel> fields = [];
         HashSet<string> seen = [with(StringComparer.Ordinal)];
 
-        // bodyType is a concrete class/struct/enum here (interfaces and the like are excluded upstream), so its base
+        // type is a concrete class/struct here (interfaces and the like are excluded upstream), so its base
         // chain always reaches System.Object; the loop stops there and never dereferences a null BaseType.
-        for (var current = bodyType;
+        for (var current = type;
              current.SpecialType != SpecialType.System_Object;
              current = current.BaseType!)
         {
@@ -41,32 +52,184 @@ internal static class RequestBodyParsing
                     continue;
                 }
 
-                // A nested complex object, dictionary, or collection of non-simple elements needs the reflection
-                // path's recursive flattening (FormValueMultimap). Keep descriptors to the flat scalar and
-                // collection-of-simple shapes and route the whole body through reflection otherwise, matching the
-                // existing dictionary-body precedent.
-                if (!IsDescriptorSafeFormProperty(property, context.Symbols.FormattableSymbol))
+                if (TryBuildFormFieldModel(property, path, context) is not { } field)
                 {
                     return null;
                 }
 
-                fields.Add(BuildFormFieldModel(property, context));
+                fields.Add(field);
             }
         }
 
         return [.. fields];
     }
 
-    /// <summary>Determines whether a form property flattens straight-line without the reflection path's recursion.</summary>
-    /// <param name="property">The property to classify.</param>
-    /// <param name="formattableSymbol">The resolved <c>System.IFormattable</c> symbol, or null when unavailable.</param>
-    /// <returns><see langword="true"/> for a simple scalar or a collection of simple elements; <see langword="false"/> for
-    /// a dictionary, a nested complex object, or a collection of non-simple elements, all of which reflect at runtime.</returns>
-    internal static bool IsDescriptorSafeFormProperty(IPropertySymbol property, INamedTypeSymbol? formattableSymbol) =>
-        RequestParameterKindParsing.IsSimpleType(
-            property.Type,
-            formattableSymbol)
-        || (QueryParameterParsing.TryGetEnumerableElementType(property.Type, out var elementType) && RequestParameterKindParsing.IsSimpleType(elementType!, formattableSymbol));
+    /// <summary>Builds the shape of one form value: a scalar, a collection, a dictionary or a nested object.</summary>
+    /// <param name="type">The declared value type.</param>
+    /// <param name="format">The value format to render with, or <see langword="null"/>.</param>
+    /// <param name="path">The object types being flattened above this value.</param>
+    /// <param name="context">The interface generation context.</param>
+    /// <returns>The value shape, or <see langword="null"/> when the declared type has no usable shape.</returns>
+    internal static FormValueNode? TryBuildFormValueNode(
+        ITypeSymbol type,
+        string? format,
+        List<ITypeSymbol> path,
+        in InterfaceGenerationContext context)
+    {
+        var formattable = context.Symbols.FormattableSymbol;
+        var canBeNull = QueryParameterParsing.CanElementBeNull(type);
+        var isNullableValueType = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+        var underlying = isNullableValueType ? ((INamedTypeSymbol)type).TypeArguments[0] : type;
+
+        if (RequestParameterKindParsing.IsSimpleType(underlying, formattable))
+        {
+            return new(
+                FormValueKind.Scalar,
+                canBeNull,
+                isNullableValueType,
+                QueryParameterParsing.BuildValueFormat(type, QueryParameterParsing.NormalizeFormat(format), formattable, context),
+                false,
+                null,
+                null);
+        }
+
+        if (TryGetFormDictionaryTypes(underlying, out var keyType, out var valueType))
+        {
+            return RequestParameterKindParsing.IsSimpleType(keyType!, formattable)
+                   && TryBuildFormValueNode(valueType!, null, path, context) is { } valueNode
+                ? new(FormValueKind.Dictionary, canBeNull, isNullableValueType, null, false, valueNode, null)
+                : null;
+        }
+
+        if (TryGetFormCollectionElementType(underlying, out var elementType))
+        {
+            var elementFormat = elementType is not null && RequestParameterKindParsing.IsSimpleType(elementType, formattable)
+                ? QueryParameterParsing.BuildValueFormat(elementType, QueryParameterParsing.NormalizeFormat(format), formattable, context)
+                : null;
+            return new(
+                FormValueKind.Collection,
+                canBeNull,
+                isNullableValueType,
+                elementFormat,
+                elementType is null || QueryParameterParsing.CanElementBeNull(elementType),
+                null,
+                null);
+        }
+
+        return TryBuildFormObjectNode(underlying, canBeNull, isNullableValueType, path, context);
+    }
+
+    /// <summary>Builds the shape of a nested object value.</summary>
+    /// <param name="type">The non-nullable declared object type.</param>
+    /// <param name="canBeNull">Whether the value can be <see langword="null"/>.</param>
+    /// <param name="isNullableValueType">Whether the value is a <c>Nullable&lt;T&gt;</c>.</param>
+    /// <param name="path">The object types being flattened above this value.</param>
+    /// <param name="context">The interface generation context.</param>
+    /// <returns>The object shape, or <see langword="null"/> when the type is recursive, too deep, inaccessible or has no declared shape.</returns>
+    internal static FormValueNode? TryBuildFormObjectNode(
+        ITypeSymbol type,
+        bool canBeNull,
+        bool isNullableValueType,
+        List<ITypeSymbol> path,
+        in InterfaceGenerationContext context)
+    {
+        if (!IsFormFieldEligibleType(type)
+            || path.Count >= MaxFormNestingDepth
+            || !IsAccessibleToGeneratedCode(type, context)
+            || ContainsType(path, type))
+        {
+            return null;
+        }
+
+        path.Add(type);
+        var fields = TryBuildObjectFields(type, path, context);
+        path.RemoveAt(path.Count - 1);
+        return fields is null
+            ? null
+            : new(
+                FormValueKind.Object,
+                canBeNull,
+                isNullableValueType,
+                null,
+                false,
+                null,
+                fields,
+                type.TypeKind == TypeKind.Class && !type.IsSealed ? AssemblyAliasQualification.QualifyType(type, context) : null);
+    }
+
+    /// <summary>Determines whether a type is already being flattened higher up the graph.</summary>
+    /// <param name="path">The object types being flattened.</param>
+    /// <param name="type">The type to look for.</param>
+    /// <returns><see langword="true"/> when the type recurs.</returns>
+    internal static bool ContainsType(List<ITypeSymbol> path, ITypeSymbol type)
+    {
+        foreach (var ancestor in path)
+        {
+            if (SymbolEqualityComparer.Default.Equals(ancestor, type))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Determines whether generated code in this compilation can name a type.</summary>
+    /// <param name="type">The type to check.</param>
+    /// <param name="context">The interface generation context.</param>
+    /// <returns><see langword="true"/> when the type is visible to the generated client.</returns>
+    internal static bool IsAccessibleToGeneratedCode(ITypeSymbol type, in InterfaceGenerationContext context) =>
+        context.Symbols.Compilation is { } compilation
+            ? compilation.IsSymbolAccessibleWithin(type, compilation.Assembly)
+            : type.DeclaredAccessibility == Accessibility.Public;
+
+    /// <summary>Resolves the key and value types of a dictionary the run-time form map would treat as an <c>IDictionary</c>.</summary>
+    /// <param name="type">The declared type.</param>
+    /// <param name="keyType">Receives the key type.</param>
+    /// <param name="valueType">Receives the value type.</param>
+    /// <returns><see langword="true"/> for the generic dictionary interface or a type that also implements the non-generic <c>IDictionary</c>.</returns>
+    internal static bool TryGetFormDictionaryTypes(
+        ITypeSymbol type,
+        out ITypeSymbol? keyType,
+        out ITypeSymbol? valueType)
+    {
+        if (!QueryObjectPropertyParsing.TryGetDictionaryTypes(type, out keyType, out valueType))
+        {
+            return false;
+        }
+
+        if (QueryObjectPropertyParsing.IsGenericDictionaryInterface(type))
+        {
+            return true;
+        }
+
+        foreach (var contract in type.AllInterfaces)
+        {
+            if (contract is { Name: "IDictionary", Arity: 0, ContainingNamespace.Name: "Collections" })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Resolves the element type of a collection value, or reports one with no declared element type.</summary>
+    /// <param name="type">The declared type.</param>
+    /// <param name="elementType">Receives the element type, or <see langword="null"/> when elements are only known as <see cref="object"/>.</param>
+    /// <returns><see langword="true"/> when the type is an enumerable the run-time form map would join or repeat.</returns>
+    internal static bool TryGetFormCollectionElementType(
+        ITypeSymbol type,
+        out ITypeSymbol? elementType)
+    {
+        if (QueryParameterParsing.TryGetEnumerableElementType(type, out elementType))
+        {
+            return true;
+        }
+
+        elementType = null;
+        return type.SpecialType == SpecialType.System_Collections_IEnumerable || ImplementsEnumerable(type);
+    }
 
     /// <summary>Determines whether a property contributes a readable public instance form field.</summary>
     /// <param name="property">The property to inspect.</param>
@@ -111,29 +274,35 @@ internal static class RequestBodyParsing
         return false;
     }
 
-    /// <summary>Builds the form field descriptor for one body property.</summary>
+    /// <summary>Builds the form field descriptor for one property.</summary>
     /// <param name="property">The property to describe.</param>
-    /// <param name="context">The interface generation context, used to classify the scalar fast path.</param>
-    /// <returns>The field descriptor.</returns>
-    internal static FormFieldModel BuildFormFieldModel(
+    /// <param name="path">The object types being flattened above this property.</param>
+    /// <param name="context">The interface generation context, used to classify value rendering.</param>
+    /// <returns>The field descriptor, or <see langword="null"/> when the property's declared type has no usable shape.</returns>
+    internal static FormFieldModel? TryBuildFormFieldModel(
         IPropertySymbol property,
+        List<ITypeSymbol> path,
         in InterfaceGenerationContext context)
     {
         var attributes = ReadFormPropertyAttributes(property);
         var query = attributes.Query;
 
-        // A scalar property (string/bool/IFormattable, matching the query fast path) can be rendered straight-line
-        // without the descriptor array; collections and complex properties leave ValueFormat null so the whole body
-        // falls back to the descriptor path, which special-cases them (STJ-style: fast path the simple shapes).
-        var valueFormat = RequestParameterKindParsing.IsSimpleType(
-            property.Type,
-            context.Symbols.FormattableSymbol)
-            ? QueryParameterParsing.BuildValueFormat(
+        // A scalar property (string/bool/IFormattable, matching the query fast path) is rendered straight-line from its
+        // ValueFormat; any other shape carries a node that describes how its children flatten.
+        InlineValueFormatModel? valueFormat = null;
+        FormValueNode? node = null;
+        if (RequestParameterKindParsing.IsSimpleType(property.Type, context.Symbols.FormattableSymbol))
+        {
+            valueFormat = QueryParameterParsing.BuildValueFormat(
                 property.Type,
                 QueryParameterParsing.NormalizeFormat(query.Format),
                 context.Symbols.FormattableSymbol,
-                context)
-            : null;
+                context);
+        }
+        else if ((node = TryBuildFormValueNode(property.Type, query.Format, path, context)) is null)
+        {
+            return null;
+        }
 
         var prefixSegment = string.IsNullOrWhiteSpace(query.Prefix) ? null : query.Prefix + query.Delimiter;
         return new(
@@ -147,7 +316,9 @@ internal static class RequestBodyParsing
             valueFormat,
             attributes.Json,
             attributes.Newtonsoft,
-            attributes.Xml);
+            attributes.Xml,
+            node,
+            query.Delimiter);
     }
 
     /// <summary>Reads the form-relevant naming and query attributes from a body property.</summary>

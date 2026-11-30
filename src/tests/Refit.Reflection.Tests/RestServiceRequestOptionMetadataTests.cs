@@ -6,8 +6,11 @@ namespace Refit.Tests;
 
 /// <summary>Verifies the method-name and raw route-template request options are published identically by the
 /// source-generated request path and the reflection request path.</summary>
-public partial class RestServiceIntegrationTests
+public sealed class RestServiceRequestOptionMetadataTests
 {
+    /// <summary>The base address used by the stubbed client.</summary>
+    private const string BaseUrl = "http://foo";
+
     /// <summary>The route template of <see cref="IGitHubApi.GetUser"/>, kept verbatim as the low-cardinality label.</summary>
     private const string GetUserRouteTemplate = "/users/{username}";
 

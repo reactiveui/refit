@@ -12,9 +12,6 @@ namespace Refit;
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 public static partial class GeneratedRequestRunner
 {
-    /// <summary>The underlying value of the obsolete <c>BodySerializationMethod.Json</c> member.</summary>
-    private const int ObsoleteJsonBodySerializationMethodValue = 1;
-
     /// <summary>A dummy absolute base used only to re-encode a relative path and query for <c>[QueryUriFormat]</c>. The
     /// host is irrelevant because <see cref="UriComponents.PathAndQuery"/> ignores it; it mirrors the reflection builder's
     /// own base so the two produce byte-identical output.</summary>
@@ -611,13 +608,6 @@ public static partial class GeneratedRequestRunner
         }
     }
 
-    /// <summary>Determines whether the body should use the legacy JSON enum member.</summary>
-    /// <param name="serializationMethod">The body serialization method.</param>
-    /// <returns><see langword="true"/> for the legacy JSON value.</returns>
-    /// <remarks>Compares the underlying value so callers never name the obsolete member and raise CS0618.</remarks>
-    internal static bool IsObsoleteJsonSerializationMethod(BodySerializationMethod serializationMethod) =>
-        (int)serializationMethod == ObsoleteJsonBodySerializationMethodValue;
-
     /// <summary>Resolves the single-character delimiter for a non-multi collection format.</summary>
     /// <param name="collectionFormat">The collection format.</param>
     /// <returns>The delimiter character.</returns>
@@ -768,7 +758,7 @@ public static partial class GeneratedRequestRunner
         BodySerializationMethod serializationMethod)
     {
         if (serializationMethod is BodySerializationMethod.Default or BodySerializationMethod.Serialized
-            || IsObsoleteJsonSerializationMethod(serializationMethod))
+            || RequestSerialization.IsObsoleteJsonSerializationMethod(serializationMethod))
         {
             if (settings.ContentSerializer is ISynchronousContentSerializer synchronousSerializer)
             {

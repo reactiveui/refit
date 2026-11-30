@@ -28,7 +28,7 @@ internal static class MethodSignatureEmission
         var innerBodyIndent = SpanBufferEmission.Indent(Emitter.MethodBodyIndentation + 1);
 
         var requestPrologueSource = InlineRequestEmission.BuildInlineRequestPrologue(request, plan, innerBodyIndent, out var requestPathExpression);
-        var (httpMethodFieldSource, httpMethodExpression) = FormFieldEmission.BuildHttpMethodField(request, uniqueNames);
+        var (httpMethodFieldSource, httpMethodExpression) = HttpMethodFieldEmission.BuildHttpMethodField(request, uniqueNames);
 
         // A [Url] method dispatches to an absolute URI (the validated [Url] value with any query appended), bypassing
         // the base-address merge; every other method builds a relative URI merged onto the base address.
@@ -38,14 +38,12 @@ internal static class MethodSignatureEmission
         var requestUriExpression = InlineRequestEmission.HasUrlParameter(request)
             ? $"new global::System.Uri({requestPathExpression}, global::System.UriKind.{urlKind})"
             : InlineRequestEmission.BuildRelativeUriExpression(request, requestPathExpression, settingsLocal, 1);
-        var options = interfaceModel.Options;
-        var (formFieldsSource, formFieldsFieldName) = FormFieldEmission.BuildFormFieldsField(plan.BodyParameter, uniqueNames, options.SupportsNullable, options.SupportsStaticLambdas);
 
         // A multipart method builds a MultipartFormDataContent from its parts; every other method has at most one body
         // parameter (a multipart method never carries one), so the two paths never both apply.
         var contentSource = plan.BodyParameter is null
             ? string.Empty
-            : BodyContentEmission.BuildInlineContent(plan, formFieldsFieldName, interfaceModel.Options.SupportsNullable, emission, 1);
+            : BodyContentEmission.BuildInlineContent(plan, interfaceModel.Options.SupportsNullable, emission, 1);
         if (request.Body.IsMultipart)
         {
             contentSource = MultipartContentEmission.BuildInlineMultipartContent(request, requestLocal, settingsLocal, plan.Locals, 1);
@@ -66,7 +64,6 @@ internal static class MethodSignatureEmission
             httpMethodFieldSource,
             httpMethodExpression,
             requestUriExpression,
-            formFieldsSource,
             contentSource,
             headerSource,
             requestPropertySource,
@@ -105,7 +102,7 @@ internal static class MethodSignatureEmission
 
         var prologue = new PooledStringBuilder();
         var requestPathExpression = InlineRequestEmission.AppendInlineRequestPrologue(prologue, request, plan, bodyIndent);
-        var (httpMethodFieldSource, httpMethodExpression) = FormFieldEmission.BuildHttpMethodField(request, uniqueNames);
+        var (httpMethodFieldSource, httpMethodExpression) = HttpMethodFieldEmission.BuildHttpMethodField(request, uniqueNames);
 
         // A [Url] method dispatches to an absolute URI (the validated [Url] value with any query appended), bypassing
         // the base-address merge; every other method builds a relative URI merged onto the base address.
@@ -115,14 +112,12 @@ internal static class MethodSignatureEmission
         var requestUriExpression = InlineRequestEmission.HasUrlParameter(request)
             ? $"new global::System.Uri({requestPathExpression}, global::System.UriKind.{urlKind})"
             : InlineRequestEmission.BuildRelativeUriExpression(request, requestPathExpression, settingsLocal, 0);
-        var options = interfaceModel.Options;
-        var (formFieldsSource, formFieldsFieldName) = FormFieldEmission.BuildFormFieldsField(plan.BodyParameter, uniqueNames, options.SupportsNullable, options.SupportsStaticLambdas);
 
         // A multipart method builds a MultipartFormDataContent from its parts; every other method has at most one body
         // parameter (a multipart method never carries one), so the two paths never both apply.
         var contentSource = plan.BodyParameter is null
             ? string.Empty
-            : BodyContentEmission.BuildInlineContent(plan, formFieldsFieldName, interfaceModel.Options.SupportsNullable, plan.Emission, 0);
+            : BodyContentEmission.BuildInlineContent(plan, interfaceModel.Options.SupportsNullable, plan.Emission, 0);
         if (request.Body.IsMultipart)
         {
             contentSource = MultipartContentEmission.BuildInlineMultipartContent(request, requestLocal, settingsLocal, plan.Locals, 0);
@@ -143,7 +138,6 @@ internal static class MethodSignatureEmission
         // provider buffer has already been drained above.
         _ = builder
             .Append(plan.ParamInfoBuilder)
-            .Append(formFieldsSource)
             .Append(httpMethodFieldSource);
         LiteralEmissionHelpers.AppendMethodOpening(builder, methodModel, isExplicit, isExplicit, interfaceModel.Options.SupportsNullable);
         _ = builder
@@ -188,7 +182,7 @@ internal static class MethodSignatureEmission
         var httpMethod = fragments.HttpMethodExpression;
         var uri = fragments.RequestUriExpression;
 
-        var methodPrefix = $"{plan.ParamInfoBuilder}{fragments.FormFieldsSource}{fragments.HttpMethodFieldSource}{fragments.Opening}{bodyIndent}var {settingsLocal} = {settingsFieldName};\n";
+        var methodPrefix = $"{plan.ParamInfoBuilder}{fragments.HttpMethodFieldSource}{fragments.Opening}{bodyIndent}var {settingsLocal} = {settingsFieldName};\n";
         var requestConstruction = $$"""
             {{prologue}}{{innerBodyIndent}}var {{requestLocal}} = new global::System.Net.Http.HttpRequestMessage(
             {{innerBodyIndent}}    {{httpMethod}},

@@ -538,15 +538,7 @@ internal static class QueryParameterParsing
 
         if (type.TypeKind == TypeKind.Enum)
         {
-            var members = BuildEnumFormatMembers(type);
-            return members is null
-                ? new(
-                    InlineFormatKind.FormatterOnly,
-                    format,
-                    typeName,
-                    isNullableValueType,
-                    null)
-                : new(InlineFormatKind.Enum, format, typeName, isNullableValueType, members);
+            return new(InlineFormatKind.Enum, format, typeName, isNullableValueType, BuildEnumFormatMembers(type));
         }
 
         // One pass over AllInterfaces resolves both the IFormattable and ISpanFormattable questions, instead of
@@ -649,8 +641,11 @@ internal static class QueryParameterParsing
 
     /// <summary>Resolves the compile-time enum members honored by the default URL parameter formatter.</summary>
     /// <param name="enumType">The enum type symbol.</param>
-    /// <returns>The member models, or null when duplicate constants make a compile-time switch unfaithful.</returns>
-    internal static EnumFormatMemberModel[]? BuildEnumFormatMembers(
+    /// <returns>One member model per distinct constant, in declaration order.</returns>
+    /// <remarks>A switch cannot repeat a case label, so an alias of an earlier member is skipped. <c>Enum.ToString</c> and
+    /// <c>Enum.GetName</c> choose among aliases without a documented rule; the first declared member is the one they return
+    /// for the small enums where the order is stable, so it is the one rendered here.</remarks>
+    internal static EnumFormatMemberModel[] BuildEnumFormatMembers(
         ITypeSymbol enumType)
     {
         List<EnumFormatMemberModel> members = [];
@@ -658,16 +653,9 @@ internal static class QueryParameterParsing
 
         foreach (var member in enumType.GetMembers())
         {
-            if (member is not IFieldSymbol { HasConstantValue: true } field)
+            if (member is not IFieldSymbol { HasConstantValue: true } field || !seenValues.Add(field.ConstantValue!))
             {
                 continue;
-            }
-
-            // Enum.GetName picks an unspecified alias for duplicated constants, so a compile-time switch
-            // cannot reproduce the runtime formatter faithfully; fall back to the formatter for such enums.
-            if (!seenValues.Add(field.ConstantValue!))
-            {
-                return null;
             }
 
             members.Add(new(field.Name, GetEnumMemberOverride(field)));

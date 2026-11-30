@@ -235,16 +235,12 @@ internal static class QueryObjectEmission
     {
         var keyTypeOf = $"typeof({dictionary.KeyTypeName})";
         var customKey = EmitFormatUrlParameter($"{entryLocal}.Key", EmptyProviderExpression, keyTypeOf, emission);
-        var fastKey = QueryValueEmission.BuildFastFormatExpression($"{entryLocal}.Key", dictionary.KeyFormat, emission);
-        var entryKeyExpression = fastKey is null
-            ? customKey
-            : $"{emission.UseDefaultFormattingLocal} ? ({fastKey}) : {customKey}";
+        var fastKey = QueryValueEmission.BuildInlineFormatExpression($"{entryLocal}.Key", dictionary.KeyFormat, emission);
+        var entryKeyExpression = $"{emission.UseDefaultFormattingLocal} ? ({fastKey}) : {customKey}";
 
         var customValue = BuildUrlFormatterCall(entryValueLocal, property.ValueFormat.TypeName, context.ProviderField, emission);
-        var fastValue = QueryValueEmission.BuildFastFormatExpression(entryValueLocal, property.ValueFormat, emission);
-        var valueExpression = fastValue is null
-            ? customValue
-            : $"{emission.UseDefaultFormattingLocal} ? ({fastValue}) : {customValue}";
+        var fastValue = QueryValueEmission.BuildInlineFormatExpression(entryValueLocal, property.ValueFormat, emission);
+        var valueExpression = $"{emission.UseDefaultFormattingLocal} ? ({fastValue}) : {customValue}";
         return (entryKeyExpression, valueExpression);
     }
 
@@ -465,21 +461,14 @@ internal static class QueryObjectEmission
     /// <param name="elementFormat">The element rendering strategy.</param>
     /// <param name="collection">The collection descriptor.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
-    /// <returns>The reflection-free element expression, or a formatter call for an element with no inline rendering.</returns>
+    /// <returns>The reflection-free element expression.</returns>
     internal static string BuildFastCollectionElementExpression(
         string elementLocal,
         InlineValueFormatModel elementFormat,
         QueryObjectCollectionModel collection,
         in QueryParameterEmission.InlineValueEmission emission)
     {
-        var fast = QueryValueEmission.BuildFastFormatExpression(elementLocal, elementFormat, emission);
-        if (fast is null)
-        {
-            // An element with no reflection-free rendering (e.g. an enum with duplicate constants) still uses the
-            // formatter, which under the pristine default renders it correctly; the type doubles as the provider.
-            var elementTypeOf = $"typeof({collection.PropertyTypeName})";
-            return EmitFormatUrlParameter(elementLocal, EmptyProviderExpression, elementTypeOf, emission);
-        }
+        var fast = QueryValueEmission.BuildInlineFormatExpression(elementLocal, elementFormat, emission);
 
         // A string element renders itself, so a null element already renders as null; other formats guard first.
         return collection.ElementCanBeNull && fast != elementLocal
@@ -543,7 +532,7 @@ internal static class QueryObjectEmission
         string providerField,
         in QueryParameterEmission.InlineValueEmission emission)
     {
-        var fastExpression = QueryValueEmission.BuildFastFormatExpression(site.ValueLocal, property.ValueFormat, emission);
+        var fastExpression = QueryValueEmission.BuildInlineFormatExpression(site.ValueLocal, property.ValueFormat, emission);
         if (property.PropertyFormat is null)
         {
             AppendUnformattedObjectQueryProperty(sb, parameter, site, providerField, emission, fastExpression);
@@ -559,19 +548,17 @@ internal static class QueryObjectEmission
     /// <param name="site">The generated locals and indentation for this property.</param>
     /// <param name="providerField">The cached attribute-provider field name.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
-    /// <param name="fastExpression">The reflection-free expression, or null when the formatter must always run.</param>
+    /// <param name="fastExpression">The reflection-free expression.</param>
     internal static void AppendUnformattedObjectQueryProperty(
         PooledStringBuilder sb,
         in RequestParameterModel parameter,
         in QueryParameterEmission.QueryPropertySite site,
         string providerField,
         in QueryParameterEmission.InlineValueEmission emission,
-        string? fastExpression)
+        string fastExpression)
     {
         var customExpression = BuildUrlFormatterCall(site.ValueLocal, parameter.Identity.Type, providerField, emission);
-        var valueExpression = fastExpression is null
-            ? customExpression
-            : $"{emission.UseDefaultFormattingLocal} ? ({fastExpression}) : {customExpression}";
+        var valueExpression = $"{emission.UseDefaultFormattingLocal} ? ({fastExpression}) : {customExpression}";
 
         _ = sb.Append(site.Indentation).Append(emission.QueryBuilderLocal)
             .Append(site.AddPairCall).Append(site.KeyExpression).Append(", ").Append(valueExpression).Append(", ")
@@ -585,7 +572,7 @@ internal static class QueryObjectEmission
     /// <param name="site">The generated locals and indentation for this property.</param>
     /// <param name="providerField">The cached attribute-provider field name.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
-    /// <param name="fastExpression">The reflection-free expression, or null when the formatter must always run.</param>
+    /// <param name="fastExpression">The reflection-free expression.</param>
     internal static void AppendFormattedObjectQueryProperty(
         PooledStringBuilder sb,
         in RequestParameterModel parameter,
@@ -593,7 +580,7 @@ internal static class QueryObjectEmission
         in QueryParameterEmission.QueryPropertySite site,
         string providerField,
         in QueryParameterEmission.InlineValueEmission emission,
-        string? fastExpression)
+        string fastExpression)
     {
         // The form-url-encoded formatter applies the property format; a null result omits the pair entirely, and only
         // the surviving string reaches the URL parameter formatter.
@@ -602,9 +589,7 @@ internal static class QueryObjectEmission
         var formatLiteral = LiteralEmissionHelpers.ToNullableCSharpStringLiteral(property.PropertyFormat);
         var formExpression =
             $"{emission.SettingsLocal}.FormUrlEncodedParameterFormatter.Format({site.ValueLocal}, {formatLiteral})";
-        var formattedExpression = fastExpression is null
-            ? formExpression
-            : $"{emission.UseDefaultFormFormattingLocal} ? ({fastExpression}) : {formExpression}";
+        var formattedExpression = $"{emission.UseDefaultFormFormattingLocal} ? ({fastExpression}) : {formExpression}";
         var customExpression = BuildUrlFormatterCall(formattedLocal, parameter.Identity.Type, providerField, emission);
 
         _ = sb.Append(indent).Append("var ").Append(formattedLocal).Append(" = ").Append(formattedExpression).AppendLine(";")

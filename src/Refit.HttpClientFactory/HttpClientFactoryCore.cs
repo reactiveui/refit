@@ -35,7 +35,7 @@ internal static class HttpClientFactoryCore
 
         // configure the primary handler from the supplied settings (or fall back to the default)
         _ = builder.ConfigurePrimaryHttpMessageHandler(static serviceProvider =>
-            CreateInnerHandlerIfProvided(
+            HttpClientFactoryHandlers.CreateInnerHandlerIfProvided(
                 serviceProvider.GetRequiredService<SettingsFor<T>>().Settings)
             ?? new HttpClientHandler());
 
@@ -77,7 +77,7 @@ internal static class HttpClientFactoryCore
         var builder = services.AddHttpClient(httpClientName ?? UniqueName.ForType<T>(serviceKey));
 
         // configure primary and additional handlers from the keyed settings
-        ConfigureKeyedHandlers(
+        HttpClientFactoryHandlers.ConfigureKeyedHandlers(
             builder,
             serviceProvider => serviceProvider.GetRequiredKeyedService<SettingsFor<T>>(serviceKey));
 
@@ -115,48 +115,4 @@ internal static class HttpClientFactoryCore
     }
 
 #endif
-    /// <summary>Configures the primary and authorization handlers for a keyed Refit client from its settings.</summary>
-    /// <param name="builder">The HTTP client builder to configure.</param>
-    /// <param name="settingsResolver">Resolves the settings holder for the keyed client from a service provider.</param>
-    internal static void ConfigureKeyedHandlers(
-        IHttpClientBuilder builder,
-        Func<IServiceProvider, ISettingsFor> settingsResolver)
-    {
-        _ = builder.ConfigurePrimaryHttpMessageHandler(serviceProvider =>
-            settingsResolver(serviceProvider).Settings?.HttpMessageHandlerFactory?.Invoke() ?? new HttpClientHandler());
-
-        _ = builder.ConfigureAdditionalHttpMessageHandlers((handlers, serviceProvider) =>
-        {
-            if (settingsResolver(serviceProvider).Settings?.AuthorizationHeaderValueGetter is not { } getToken)
-            {
-                return;
-            }
-
-            handlers.Add(new AuthenticatedHttpClientHandler(null, getToken));
-        });
-    }
-
-    /// <summary>Builds the inner HTTP message handler from the supplied settings, if any.</summary>
-    /// <param name="settings">The Refit settings that may provide a handler factory or auth getter.</param>
-    /// <returns>The configured inner handler, or null when none is required.</returns>
-    internal static HttpMessageHandler? CreateInnerHandlerIfProvided(RefitSettings? settings)
-    {
-        HttpMessageHandler? innerHandler = null;
-        if (settings is not null)
-        {
-            if (settings.HttpMessageHandlerFactory is not null)
-            {
-                innerHandler = settings.HttpMessageHandlerFactory();
-            }
-
-            if (settings.AuthorizationHeaderValueGetter is not null)
-            {
-                innerHandler = new AuthenticatedHttpClientHandler(
-                    settings.AuthorizationHeaderValueGetter,
-                    innerHandler);
-            }
-        }
-
-        return innerHandler;
-    }
 }

@@ -11,18 +11,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Refit.Tests"/>
     <InternalsVisibleTo Include="Refit.Reflection.Tests"/>
     <InternalsVisibleTo Include="Refit.Reflection.Benchmarks"/>
-    <InternalsVisibleTo Include="Refit.Benchmarks"/>
-    <InternalsVisibleTo Include="Refit.Newtonsoft.Json.Tests"/>
     <ProjectReference Include="..\Refit\Refit.csproj" PrivateAssets="Analyzers"/>
   </ItemGroup>
 
-  <!-- This assembly is a friend of Refit and uses its internal polyfill shims directly; compiling local
-       copies would conflict with the InternalsVisibleTo-imported ones (CS0436). -->
   <ItemGroup>
-    <Compile Remove="..\Polyfills\**\*.cs"/>
+    <Compile Include="..\Refit.Shared\**\*.cs" Link="Refit.Shared\%(RecursiveDir)%(Filename)%(Extension)"/>
+    <Compile Include="..\Shared\HttpContentExtensions.cs" Link="Shared\HttpContentExtensions.cs"/>
   </ItemGroup>
 
   <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))">

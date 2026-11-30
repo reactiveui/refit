@@ -9,6 +9,9 @@ public partial class GeneratedRequestBuildingTests
     /// <summary>The generated implementation source hint name used by these tests.</summary>
     private const string GeneratedClientHintName = "IGeneratedClient.g.cs";
 
+    /// <summary>The opening of a generated form-field descriptor, which no form body emits any more.</summary>
+    private const string FormFieldDescriptor = "global::Refit.FormField<";
+
     /// <summary>The reflective request-builder call emitted by fallback paths.</summary>
     private const string ReflectiveRequestBuilderCall = "BuildRestResultFuncForMethod";
 

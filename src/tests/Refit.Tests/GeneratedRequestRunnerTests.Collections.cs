@@ -35,6 +35,89 @@ public partial class GeneratedRequestRunnerTests
     /// <summary>The values expected from streaming the JSON array body.</summary>
     private static readonly int?[] ExpectedStreamedValues = [StreamedFirstValue, StreamedSecondValue];
 
+    /// <summary>Verifies each delimited collection format resolves its delimiter and comma is the default.</summary>
+    /// <param name="collectionFormat">The collection format.</param>
+    /// <param name="expected">The expected delimiter.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    [Arguments(CollectionFormat.Ssv, ' ')]
+    [Arguments(CollectionFormat.Tsv, '\t')]
+    [Arguments(CollectionFormat.Pipes, '|')]
+    [Arguments(CollectionFormat.Csv, ',')]
+    public async Task CollectionDelimiterResolvesEachFormat(CollectionFormat collectionFormat, char expected) =>
+        await Assert.That(GeneratedRequestRunner.CollectionDelimiter(collectionFormat)).IsEqualTo(expected);
+
+    /// <summary>Verifies a generated form collection is repeated or joined per the collection format.</summary>
+    /// <param name="collectionFormat">The collection format.</param>
+    /// <param name="expected">The expected entries as <c>key=value</c> text.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    [Arguments(CollectionFormat.Multi, "k=a;k=b")]
+    [Arguments(CollectionFormat.Csv, "k=a,b")]
+    [Arguments(CollectionFormat.Ssv, "k=a b")]
+    [Arguments(CollectionFormat.Tsv, "k=a\tb")]
+    [Arguments(CollectionFormat.Pipes, "k=a|b")]
+    [Arguments(CollectionFormat.RefitParameterFormatter, "k=a,b")]
+    public async Task AddFormCollectionRepeatsOrJoinsRenderedItems(CollectionFormat collectionFormat, string expected)
+    {
+        var entries = CreateRenderedCollectionEntries();
+
+        GeneratedRequestRunner.AddFormCollection(entries, 1, CollectionPropertyKey, CollectionElements, null, collectionFormat, new());
+
+        await Assert.That(string.Join(';', entries.Skip(1).Select(static pair => $"{pair.Key}={pair.Value}"))).IsEqualTo(expected);
+        await Assert.That(entries[0].Key).IsEqualTo("first");
+    }
+
+    /// <summary>Verifies a generated form collection without an explicit format takes the settings' format.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task AddFormCollectionUsesTheSettingsFormatWhenNoneIsDeclared()
+    {
+        var entries = CreateRenderedCollectionEntries();
+
+        GeneratedRequestRunner.AddFormCollection(entries, 1, CollectionPropertyKey, CollectionElements, null, null, new() { CollectionFormat = CollectionFormat.Pipes });
+
+        await Assert.That(entries.Skip(1).Single().Value).IsEqualTo("a|b");
+    }
+
+    /// <summary>Verifies an unknown collection format formats the collection object itself.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task AddFormCollectionFormatsTheCollectionForAnUnknownFormat()
+    {
+        const CollectionFormat unknown = (CollectionFormat)byte.MaxValue;
+        var entries = CreateRenderedCollectionEntries();
+
+        GeneratedRequestRunner.AddFormCollection(entries, 1, CollectionPropertyKey, "whole", null, unknown, new());
+
+        await Assert.That(entries.Skip(1).Single().Value).IsEqualTo("whole");
+    }
+
+    /// <summary>Verifies an empty joined collection adds its key with an empty value.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task AddFormCollectionJoinsAnEmptyCollectionToAnEmptyValue()
+    {
+        List<KeyValuePair<string?, string?>> entries = [];
+
+        GeneratedRequestRunner.AddFormCollection(entries, 0, CollectionPropertyKey, Array.Empty<string>(), null, CollectionFormat.Csv, new());
+
+        await Assert.That(entries.Single().Key).IsEqualTo(CollectionPropertyKey);
+        await Assert.That(entries.Single().Value).IsEqualTo(string.Empty);
+    }
+
+    /// <summary>Verifies a null rendered element joins as an empty value.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task AddFormCollectionJoinsANullElementAsEmpty()
+    {
+        List<KeyValuePair<string?, string?>> entries = [new(CollectionPropertyKey, "a"), new(CollectionPropertyKey, null), new(CollectionPropertyKey, "c")];
+
+        GeneratedRequestRunner.AddFormCollection(entries, 0, CollectionPropertyKey, CollectionElements, null, CollectionFormat.Csv, new());
+
+        await Assert.That(entries.Single().Value).IsEqualTo("a,,c");
+    }
+
     /// <summary>Verifies a null collection value appends nothing to the query.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
@@ -182,6 +265,11 @@ public partial class GeneratedRequestRunnerTests
         await Assert.That(result).IsTypeOf<StreamContent>();
         await Assert.That(await result.ReadAsStringAsync()).IsEqualTo(StreamBodyText);
     }
+
+    /// <summary>Creates form entries holding one unrelated entry followed by the rendered collection elements.</summary>
+    /// <returns>The entries, with the collection starting at index one.</returns>
+    private static List<KeyValuePair<string?, string?>> CreateRenderedCollectionEntries() =>
+        [new("first", "1"), new(CollectionPropertyKey, CollectionElements[0]), new(CollectionPropertyKey, CollectionElements[1])];
 
     /// <summary>Appends a collection property through a customized formatter and returns the built relative path.</summary>
     /// <param name="values">The collection value, or null.</param>

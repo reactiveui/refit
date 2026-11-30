@@ -13,6 +13,9 @@ namespace Refit;
 /// <summary>Request body content creation for source-generated requests: JSON, JSON Lines, and URL-encoded forms.</summary>
 public static partial class GeneratedRequestRunner
 {
+    /// <summary>The stack buffer length used to join the rendered elements of a form collection.</summary>
+    private const int JoinStackBufferLength = 256;
+
     /// <summary>Wraps a caller-supplied stream in HTTP content that does not dispose it.</summary>
     /// <param name="stream">The caller-owned request-body stream.</param>
     /// <returns>Stream content that leaves <paramref name="stream"/> open when the request is disposed.</returns>
@@ -223,6 +226,47 @@ public static partial class GeneratedRequestRunner
                 : FormValueMultimap.Create(body, settings));
     }
 
+    /// <summary>
+    /// Finishes a collection whose rendered elements a generated form body added one entry each: keeps them repeated,
+    /// or replaces them with one joined entry, per the collection format.
+    /// </summary>
+    /// <param name="entries">The form entries the generated body is collecting.</param>
+    /// <param name="start">The index of the collection's first element entry; the entries from it to the end are its elements.</param>
+    /// <param name="key">The form key the collection is added under.</param>
+    /// <param name="collection">The collection itself, formatted whole only for a collection format this version does not know.</param>
+    /// <param name="format">The value format applied when the collection itself is formatted.</param>
+    /// <param name="explicitFormat">The collection format the field declared, or <see langword="null"/> to use the settings' format.</param>
+    /// <param name="settings">The Refit settings supplying the default collection format and the form formatter.</param>
+    /// <remarks>The elements are rendered straight into <paramref name="entries"/>, so a repeated collection needs no
+    /// second list and a joined one reads its values back from the entries it replaces.</remarks>
+    public static void AddFormCollection(
+        List<KeyValuePair<string?, string?>> entries,
+        int start,
+        string? key,
+        object collection,
+        string? format,
+        CollectionFormat? explicitFormat,
+        RefitSettings settings)
+    {
+        var collectionFormat = explicitFormat ?? settings.CollectionFormat;
+        if (collectionFormat == CollectionFormat.Multi)
+        {
+            return;
+        }
+
+        // A genuinely out-of-range CollectionFormat value falls back to formatting the collection object itself.
+        var value = collectionFormat is CollectionFormat.RefitParameterFormatter
+            or CollectionFormat.Csv
+            or CollectionFormat.Ssv
+            or CollectionFormat.Tsv
+            or CollectionFormat.Pipes
+            ? JoinFormEntryValues(entries, start, FormValueMultimap.GetDelimiter(collectionFormat))
+            : settings.FormUrlEncodedParameterFormatter.Format(collection, format);
+
+        entries.RemoveRange(start, entries.Count - start);
+        entries.Add(new(key, value));
+    }
+
     /// <summary>Determines whether a form body can be serialized by the generated straight-line unrolled fast path.</summary>
     /// <param name="body">The body instance.</param>
     /// <returns><see langword="true"/> when the body is a plain object the unrolled path can flatten field-by-field;
@@ -235,6 +279,29 @@ public static partial class GeneratedRequestRunner
         && body is not Stream
         && body is not string
         && body is not System.Collections.IDictionary;
+
+    /// <summary>Joins the values of the entries from an index to the end.</summary>
+    /// <param name="entries">The form entries.</param>
+    /// <param name="start">The index of the first entry to join.</param>
+    /// <param name="delimiter">The delimiter placed between values.</param>
+    /// <returns>The joined values, where a <see langword="null"/> value contributes nothing.</returns>
+    internal static string JoinFormEntryValues(List<KeyValuePair<string?, string?>> entries, int start, string delimiter)
+    {
+        if (start >= entries.Count)
+        {
+            return string.Empty;
+        }
+
+        var builder = new ValueStringBuilder(stackalloc char[JoinStackBufferLength]);
+        builder.Append(entries[start].Value);
+        for (var i = start + 1; i < entries.Count; i++)
+        {
+            builder.Append(delimiter);
+            builder.Append(entries[i].Value);
+        }
+
+        return builder.ToString();
+    }
 
     /// <summary>Wraps serialized content so it is copied into the request stream when the request is sent.</summary>
     /// <param name="content">The serialized content.</param>

@@ -657,8 +657,8 @@ internal static partial class RequestExecutionHelpers
         try
         {
 #if NET8_0_OR_GREATER
-            return GeneratedRequestRunner.GetRequestJsonTypeInfo<T>(request) is { } typeInfo
-                ? await GeneratedRequestRunner.RequireJsonTypeInfoSerializer(settings)
+            return RequestJsonTypeInfo.Get<T>(request) is { } typeInfo
+                ? await RequestSerialization.RequireJsonTypeInfoSerializer(settings)
                     .FromHttpContentAsync(content, typeInfo, cancellationToken)
                     .ConfigureAwait(false)
                 : await settings.ContentSerializer

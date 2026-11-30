@@ -101,9 +101,9 @@ internal static partial class RequestExecutionHelpers
         CancellationToken cancellationToken)
     {
 #if NET8_0_OR_GREATER
-        if (GeneratedRequestRunner.GetRequestJsonTypeInfo<T>(request) is { } typeInfo)
+        if (RequestJsonTypeInfo.Get<T>(request) is { } typeInfo)
         {
-            return GeneratedRequestRunner.RequireJsonTypeInfoSerializer(settings)
+            return RequestSerialization.RequireJsonTypeInfoSerializer(settings)
                 .DeserializeStreamAsync(stream, format, typeInfo, cancellationToken);
         }
 #endif

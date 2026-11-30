@@ -8,7 +8,6 @@ namespace Refit.Generator;
 /// <param name="HttpMethodFieldSource">The cached HTTP-method field declaration, if any.</param>
 /// <param name="HttpMethodExpression">The expression yielding the request's HTTP method.</param>
 /// <param name="RequestUriExpression">The expression yielding the request URI.</param>
-/// <param name="FormFieldsSource">The cached form-field descriptor field declaration, if any.</param>
 /// <param name="ContentSource">The request-content assignment source, if any.</param>
 /// <param name="HeaderSource">The request-header assignment source, if any.</param>
 /// <param name="RequestPropertySource">The request-property assignment source, if any.</param>
@@ -19,7 +18,6 @@ internal readonly record struct InlineMethodFragments(
     string HttpMethodFieldSource,
     string HttpMethodExpression,
     string RequestUriExpression,
-    string FormFieldsSource,
     string ContentSource,
     string HeaderSource,
     string RequestPropertySource,

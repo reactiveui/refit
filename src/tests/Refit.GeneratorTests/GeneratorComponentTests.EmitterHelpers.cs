@@ -207,34 +207,6 @@ public static partial class GeneratorComponentTests
             await Assert.That(LiteralEmissionHelpers.EscapeSequence('x')).IsNull();
         }
 
-        /// <summary>Verifies the rendered length of a quoted literal accounts for escapes and the null keyword.</summary>
-        /// <returns>A task representing the asynchronous test.</returns>
-        [Test]
-        public async Task LiteralOrNullLength_AccountsForEscapesAndNull()
-        {
-            const int NullLength = 4;
-            const int PlainQuotedLength = 5;
-
-            // '"' wrapper (2) + 'a' (1) + '"' escape (2) + U+2028 escape (6) = 11.
-            const int EscapedLength = 11;
-            await Assert.That(LiteralEmissionHelpers.LiteralOrNullLength(null)).IsEqualTo(NullLength);
-            await Assert.That(LiteralEmissionHelpers.LiteralOrNullLength("abc")).IsEqualTo(PlainQuotedLength);
-            await Assert.That(LiteralEmissionHelpers.LiteralOrNullLength("a\"\u2028")).IsEqualTo(EscapedLength);
-        }
-
-        /// <summary>Verifies the decimal length helper for zero, single-digit, and multi-digit values.</summary>
-        /// <returns>A task representing the asynchronous test.</returns>
-        [Test]
-        public async Task Int32Length_HandlesZeroAndMultipleDigits()
-        {
-            const int SingleDigit = 1;
-            const int ThreeDigits = 3;
-            const int PositiveThreeDigitValue = 123;
-            await Assert.That(LiteralEmissionHelpers.Int32Length(0)).IsEqualTo(SingleDigit);
-            await Assert.That(LiteralEmissionHelpers.Int32Length(SingleDigit)).IsEqualTo(SingleDigit);
-            await Assert.That(LiteralEmissionHelpers.Int32Length(PositiveThreeDigitValue)).IsEqualTo(ThreeDigits);
-        }
-
         /// <summary>Verifies body buffering and streaming expressions for all supported modes.</summary>
         /// <returns>A task representing the asynchronous test.</returns>
         [Test]

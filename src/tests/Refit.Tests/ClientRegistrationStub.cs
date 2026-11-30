@@ -7,9 +7,7 @@ namespace Refit.Tests;
 /// <summary>A hand-written implementation returned by the factories registered in the client registration tests.</summary>
 public sealed class ClientRegistrationStub
     : IGeneratedClientRegistrationApi,
-    IGeneratedClientRegistrationByTypeApi,
-    IInlineClientRegistrationApi,
-    IInlineClientRegistrationByTypeApi
+    IGeneratedClientRegistrationByTypeApi
 {
     /// <inheritdoc/>
     public Task<string> Get() => Task.FromResult(string.Empty);

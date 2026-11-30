@@ -19,6 +19,9 @@ public sealed class ExternAliasTests
     private const string AliasedLibrarySource =
         "namespace Colliding { public sealed class Widget { public int Size { get; set; } } public enum Color { Red, Green } public sealed class Box<T> { public T Item { get; set; } } }";
 
+    /// <summary>The alias-qualified <c>Color</c> enum name the generator must emit into the generated code.</summary>
+    private const string AliasedColorQualifiedName = "CompanyLib::Colliding.Color";
+
     /// <summary>The extern alias directive the generator emits for the aliased library.</summary>
     private const string ExternAliasDirective = "extern alias CompanyLib;";
 
@@ -92,7 +95,7 @@ public sealed class ExternAliasTests
             """;
 
         var generated = await RunAndAssertNoErrors(consumer);
-        await Assert.That(generated).Contains("CompanyLib::Colliding.Color");
+        await Assert.That(generated).Contains(AliasedColorQualifiedName);
     }
 
     /// <summary>Verifies an extern-aliased interface property type is emitted as <c>alias::</c> and compiles.</summary>
@@ -166,7 +169,39 @@ public sealed class ExternAliasTests
             """;
 
         var generated = await RunAndAssertNoErrors(consumer);
-        await Assert.That(generated).Contains("CompanyLib::Colliding.Color");
+        await Assert.That(generated).Contains(AliasedColorQualifiedName);
+    }
+
+    /// <summary>Verifies a form body that nests an extern-aliased object and enum flattens both and compiles.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ExternAliasedNestedFormValuesFlattenAndCompile()
+    {
+        const string consumer =
+            """
+            extern alias CompanyLib;
+            using System.Threading.Tasks;
+            using Refit;
+
+            namespace ConsumerNs;
+
+            public class WidgetForm
+            {
+                public CompanyLib::Colliding.Widget Widget { get; set; }
+
+                public CompanyLib::Colliding.Color Color { get; set; }
+            }
+
+            public interface IWidgetApi
+            {
+                [Post("/widget")]
+                Task Create([Body(BodySerializationMethod.UrlEncoded)] WidgetForm form);
+            }
+            """;
+
+        var generated = await RunAndAssertNoErrors(consumer);
+        await Assert.That(generated).Contains(AliasedColorQualifiedName);
+        await Assert.That(generated).Contains(".@Size");
     }
 
     /// <summary>Verifies an extern-aliased generic type closed over a method type parameter renders the argument

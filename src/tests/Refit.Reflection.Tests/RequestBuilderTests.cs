@@ -402,7 +402,7 @@ public partial class RequestBuilderTests
     [Test]
     public async Task GeneratedSyncApiResponseShouldPreserveRequestMessage()
     {
-        var fixture = new RequestBuilderImplementation<ExplicitInterfaceRefitTests.ISyncPipelineApi>();
+        var fixture = new RequestBuilderImplementation<ISyncPipelineApi>();
         var factory = fixture.BuildRestResultFuncForMethod("GetApiResponse");
         var testHttpMessageHandler = new TestHttpMessageHandler();
 

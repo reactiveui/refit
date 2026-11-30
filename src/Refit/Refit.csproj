@@ -11,12 +11,12 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Refit.Tests"/>
-    <InternalsVisibleTo Include="Refit.Reflection"/>
     <InternalsVisibleTo Include="Refit.Benchmarks"/>
     <PackageReference Include="ReactiveUI.Primitives" ExcludeAssets="analyzers"/>
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Refit.Shared\**\*.cs" Link="Refit.Shared\%(RecursiveDir)%(Filename)%(Extension)"/>
     <Compile Include="..\Shared\UniqueName.cs" Link="Shared\UniqueName.cs"/>
     <Compile Include="..\Shared\HttpContentExtensions.cs" Link="Shared\HttpContentExtensions.cs"/>
     <Compile Include="..\Shared\AuthenticatedHttpClientHandler.cs" Link="Shared\AuthenticatedHttpClientHandler.cs"/>

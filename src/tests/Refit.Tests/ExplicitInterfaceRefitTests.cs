@@ -20,6 +20,9 @@ public class ExplicitInterfaceRefitTests
     /// <summary>Base address for the stubbed API.</summary>
     private const string BaseUrl = "http://foo";
 
+    /// <summary>Fully qualified URL of the <c>/bar</c> endpoint.</summary>
+    private const string BarUrl = $"{BaseUrl}/bar";
+
     /// <summary>Fully qualified URL of the resource endpoint.</summary>
     private const string ResourceUrl = $"{BaseUrl}/resource";
 
@@ -46,42 +49,13 @@ public class ExplicitInterfaceRefitTests
         abstract int IFoo.Bar();
     }
 
-    /// <summary>Interface used to exercise the full synchronous Refit pipeline across return types.</summary>
-    public interface ISyncPipelineApi
+    /// <summary>Interface whose public Refit method returns a synchronous value, which only explicit or internal members may do.</summary>
+    public interface IPublicSyncFoo
     {
-        /// <summary>Gets the resource as a string synchronously.</summary>
-        /// <returns>The resource content.</returns>
-        [Get("/resource")]
-        internal string GetString();
-
-        /// <summary>Gets the resource as an <see cref="HttpResponseMessage"/> synchronously.</summary>
-        /// <returns>The raw response message.</returns>
-        [Get("/resource")]
-        internal HttpResponseMessage GetHttpResponseMessage();
-
-        /// <summary>Gets the resource as <see cref="HttpContent"/> synchronously.</summary>
-        /// <returns>The response content.</returns>
-        [Get("/resource")]
-        internal HttpContent GetHttpContent();
-
-        /// <summary>Gets the resource as a <see cref="Stream"/> synchronously.</summary>
-        /// <returns>The response stream.</returns>
-        [Get("/resource")]
-        internal Stream GetStream();
-
-        /// <summary>Gets the resource as an <see cref="IApiResponse{T}"/> synchronously.</summary>
-        /// <returns>The typed API response.</returns>
-        [Get("/resource")]
-        internal IApiResponse<string> GetApiResponse();
-
-        /// <summary>Gets the resource as a raw <see cref="IApiResponse"/> synchronously.</summary>
-        /// <returns>The raw API response.</returns>
-        [Get("/resource")]
-        internal IApiResponse GetRawApiResponse();
-
-        /// <summary>Invokes the resource endpoint synchronously without returning a value.</summary>
-        [Get("/resource")]
-        internal void DoVoid();
+        /// <summary>Returns an integer, which a public Refit method may not do synchronously.</summary>
+        /// <returns>The integer value.</returns>
+        [Get("/bar")]
+        int Public();
     }
 
     /// <summary>Internal interface with a default implementation of <see cref="IFoo.Bar"/> that calls an internal Refit method.</summary>
@@ -96,12 +70,18 @@ public class ExplicitInterfaceRefitTests
         internal int InternalBar();
     }
 
+    /// <summary>Verifies the reflection request builder rejects a public synchronous Refit method.</summary>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
+    [Test]
+    public async Task Reflection_request_builder_rejects_public_sync_members() =>
+        await Assert.That(static () => RequestBuilder.ForType<IPublicSyncFoo>()).ThrowsExactly<ArgumentException>();
+
     /// <summary>Verifies a default interface implementation can invoke an internal Refit method.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]
     public async Task DefaultInterfaceImplementation_calls_internal_refit_method()
     {
-        var handler = new StubHttp { { Route.Get("http://foo/bar"), Reply.Json("41") }, };
+        var handler = new StubHttp { { Route.Get(BarUrl), Reply.Json("41") }, };
         var fixture = handler.CreateClient<IInternalFoo>(BaseUrl);
 
         var result = ((IFoo)fixture).Bar();
@@ -115,13 +95,29 @@ public class ExplicitInterfaceRefitTests
     [Test]
     public async Task Explicit_interface_member_with_refit_attribute_is_invoked()
     {
-        var handler = new StubHttp { { Route.Get("http://foo/bar"), Reply.Json("41") }, };
+        var handler = new StubHttp { { Route.Get(BarUrl), Reply.Json("41") }, };
         var fixture = handler.CreateClient<IRemoteFoo2>(BaseUrl);
 
         var result = ((IFoo)fixture).Bar();
         await Assert.That(result).IsEqualTo(RemoteBarValue);
 
         await handler.VerifyAllCalledAsync();
+    }
+
+    /// <summary>Verifies the reflection request builder accepts synchronous explicit and internal Refit members.</summary>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
+    [Test]
+    public async Task Reflection_request_builder_accepts_explicit_and_internal_sync_members()
+    {
+        var handler = new StubHttp { { Route.Get(BarUrl), Reply.Json("41") }, { Route.Get(BarUrl), Reply.Json("41") }, };
+        var settings = handler.ToSettings();
+        using var client = HttpClientTestFactory.Create(handler, new(BaseUrl));
+
+        var explicitFoo = RestService.For(client, RequestBuilder.ForType<IRemoteFoo2>(settings));
+        var internalFoo = RestService.For(client, RequestBuilder.ForType<IInternalFoo>(settings));
+
+        await Assert.That(((IFoo)explicitFoo).Bar()).IsEqualTo(RemoteBarValue);
+        await Assert.That(((IFoo)internalFoo).Bar()).IsEqualTo(DefaultImplementationBarResult);
     }
 
     /// <summary>Verifies a synchronous string method throws an <see cref="ApiException"/> on an error response.</summary>

@@ -65,11 +65,11 @@ public sealed partial class RequestGenerationCoverageTests
         var generated = result.GeneratedSources[GeneratedClientHintName];
 
         await Assert.That(result.CompilesWithoutErrors).IsTrue();
-        await Assert.That(generated).Contains(
-            "global::Refit.FormField<global::RefitGeneratorTest.SignupForm>[]");
-        await Assert.That(generated).Contains("body.@WithFormat");
-        await Assert.That(generated).DoesNotContain("body.@Secret");
-        await Assert.That(generated).DoesNotContain("body.@Ignored");
+        await Assert.That(generated).DoesNotContain(FormFieldDescriptor);
+        await Assert.That(generated).Contains("form.@WithFormat");
+        await Assert.That(generated).Contains("form.@Roles");
+        await Assert.That(generated).DoesNotContain("form.@Secret");
+        await Assert.That(generated).DoesNotContain("form.@Ignored");
     }
 
     /// <summary>Verifies the form-field descriptor carries the JSON, Newtonsoft and XML names beside the explicit name.</summary>
@@ -127,9 +127,12 @@ public sealed partial class RequestGenerationCoverageTests
         var generated = result.GeneratedSources[GeneratedClientHintName];
 
         await Assert.That(result.CompilesWithoutErrors).IsTrue();
-        await Assert.That(generated).Contains("new global::Refit.FormFieldNames(null, \"json_roles\", \"newtonsoft_roles\", \"xml_roles\")");
-        await Assert.That(generated).Contains("new global::Refit.FormFieldNames(\"alias\", \"json_name\", null, null)");
-        await Assert.That(generated).Contains("new global::Refit.FormFieldNames(null, null, null, \"\")");
+        await Assert.That(generated).Contains("\"Roles\", null, \"json_roles\", \"newtonsoft_roles\", \"xml_roles\", null)");
+
+        // An explicit name wins over every serializer name and bypasses the key formatter, so it is emitted as the key itself.
+        await Assert.That(generated).Contains("<string?, string?>(\"alias\", ");
+        await Assert.That(generated).DoesNotContain("\"json_name\"");
+        await Assert.That(generated).Contains("\"Unnamed\", null, null, null, \"\", null)");
     }
 
     /// <summary>Verifies the descriptor reads serializer names given as named attribute arguments.</summary>
@@ -180,9 +183,9 @@ public sealed partial class RequestGenerationCoverageTests
         var generated = result.GeneratedSources[GeneratedClientHintName];
 
         await Assert.That(result.CompilesWithoutErrors).IsTrue();
-        await Assert.That(generated).Contains("new global::Refit.FormFieldNames(null, null, \"newtonsoft_named\", \"xml_named\")");
-        await Assert.That(generated).Contains("new global::Refit.FormFieldNames(null, null, null, \"attribute_named\")");
-        await Assert.That(generated).Contains("new global::Refit.FormFieldNames(null, null, null, \"\")");
+        await Assert.That(generated).Contains("\"Both\", null, null, \"newtonsoft_named\", \"xml_named\", null)");
+        await Assert.That(generated).Contains("\"OnlyAttribute\", null, null, null, \"attribute_named\", null)");
+        await Assert.That(generated).Contains("\"OtherNamedArgument\", null, null, null, \"\", null)");
     }
 
     /// <summary>Verifies an unrolled scalar form body asks the serializer-aware key helper and guards on the name style.</summary>
@@ -259,11 +262,10 @@ public sealed partial class RequestGenerationCoverageTests
         await Assert.That(generated).Contains("string.Empty");
     }
 
-    /// <summary>Verifies an unrolled form body whose only field renders through the formatter (an enum with duplicate
-    /// constants) declares no default-form-formatting branch and still generates inline.</summary>
+    /// <summary>Verifies an enum with duplicate constants gets a generated map with one case per distinct value.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task UnrolledFormBodyWithFormatterOnlyFieldGeneratesInline()
+    public async Task UnrolledFormBodyMapsAnEnumWithDuplicateConstants()
     {
         const string Source =
             """
@@ -291,6 +293,8 @@ public sealed partial class RequestGenerationCoverageTests
 
         await Assert.That(result.CompilesWithoutErrors).IsTrue();
         await Assert.That(generated).DoesNotContain(ReflectiveRequestBuilderCall);
+        await Assert.That(generated).Contains("case global::RefitGeneratorTest.Duplicated.@First:");
+        await Assert.That(generated).DoesNotContain("Duplicated.@Alias");
     }
 
     /// <summary>Verifies form bodies of otherwise-ineligible type kinds keep the reflection content path.</summary>
@@ -321,18 +325,19 @@ public sealed partial class RequestGenerationCoverageTests
         var result = Fixture.RunGenerator(source, generatedRequestBuilding: true);
         var generated = result.GeneratedSources[GeneratedClientHintName];
 
-        await Assert.That(generated).DoesNotContain("global::Refit.FormField<");
+        await Assert.That(generated).DoesNotContain(FormFieldDescriptor);
     }
 
-    /// <summary>Verifies a form body carrying a nested object, dictionary, or complex-element collection property routes
-    /// the whole body through the reflection content path (which flattens recursively) instead of emitting descriptors.</summary>
-    /// <param name="property">The complex property declaration forcing the reflection fallback.</param>
+    /// <summary>Verifies a form body carrying a nested object, dictionary, or complex-element collection property is
+    /// flattened straight-line at compile time instead of by the run-time form map.</summary>
+    /// <param name="property">The complex property declaration.</param>
+    /// <param name="fragment">The generated fragment proving the property was flattened at compile time.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments("public Nested Detail { get; set; }")]
-    [Arguments("public System.Collections.Generic.Dictionary<string, string> Extra { get; set; }")]
-    [Arguments("public System.Collections.Generic.List<Nested> Items { get; set; }")]
-    public async Task ComplexFormBodyPropertyUsesReflectionContent(string property)
+    [Arguments("public Nested Detail { get; set; }", ".@Email")]
+    [Arguments("public System.Collections.Generic.Dictionary<string, string> Extra { get; set; }", ".Key.ToString()")]
+    [Arguments("public System.Collections.Generic.List<Nested> Items { get; set; }", "AddFormCollection(")]
+    public async Task ComplexFormBodyPropertyIsFlattenedAtCompileTime(string property, string fragment)
     {
         var source =
             $$"""
@@ -363,9 +368,9 @@ public sealed partial class RequestGenerationCoverageTests
         var generated = result.GeneratedSources[GeneratedClientHintName];
 
         await Assert.That(result.CompilesWithoutErrors).IsTrue();
-        await Assert.That(generated).Contains(
-            "global::Refit.GeneratedRequestRunner.CreateUrlEncodedBodyContent<global::RefitGeneratorTest.ComplexForm>(");
-        await Assert.That(generated).DoesNotContain("global::Refit.FormField<");
+        await Assert.That(generated).Contains(fragment);
+        await Assert.That(generated).Contains("______formEntries");
+        await Assert.That(generated).DoesNotContain(FormFieldDescriptor);
     }
 
     /// <summary>Verifies url-encoded form bodies covering nullable collection entries and escaped field names.</summary>

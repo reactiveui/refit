@@ -93,10 +93,8 @@ internal static class QueryDictionaryEmission
         var (entryLocal, keyLocal, valueLocal, indent) = entry;
         var keyTypeOf = $"typeof({dictionary.KeyTypeName})";
         var customKey = QueryObjectEmission.EmitFormatUrlParameter($"{entryLocal}.Key", QueryObjectEmission.EmptyProviderExpression, keyTypeOf, emission);
-        var fastKey = QueryValueEmission.BuildFastFormatExpression($"{entryLocal}.Key", dictionary.KeyFormat, emission);
-        var keyExpression = fastKey is null
-            ? customKey
-            : $"{emission.UseDefaultFormattingLocal} ? ({fastKey}) : {customKey}";
+        var fastKey = QueryValueEmission.BuildInlineFormatExpression($"{entryLocal}.Key", dictionary.KeyFormat, emission);
+        var keyExpression = $"{emission.UseDefaultFormattingLocal} ? ({fastKey}) : {customKey}";
 
         _ = sb.Append(indent).Append("var ").Append(keyLocal).Append(" = ").Append(keyExpression).AppendLine(";")
             .Append(indent).Append("if (!string.IsNullOrWhiteSpace(").Append(keyLocal).AppendLine("))")
@@ -110,10 +108,8 @@ internal static class QueryDictionaryEmission
         else
         {
             var customValue = QueryObjectEmission.BuildUrlFormatterCall(valueLocal, parameter.Identity.Type, providerField, emission);
-            var fastValue = QueryValueEmission.BuildFastFormatExpression(valueLocal, query.Rendering.ValueFormat, emission);
-            var valueExpression = fastValue is null
-                ? customValue
-                : $"{emission.UseDefaultFormattingLocal} ? ({fastValue}) : {customValue}";
+            var fastValue = QueryValueEmission.BuildInlineFormatExpression(valueLocal, query.Rendering.ValueFormat, emission);
+            var valueExpression = $"{emission.UseDefaultFormattingLocal} ? ({fastValue}) : {customValue}";
             var keyArgument = dictionary.PrefixSegment is { } prefix
                 ? $"{Emitter.ToCSharpStringLiteral(prefix)} + {keyLocal}"
                 : keyLocal;

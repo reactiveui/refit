@@ -9,23 +9,8 @@ namespace Refit.Generator;
 /// <summary>Emits inline request-construction source for generated Refit method implementations.</summary>
 internal static class InlineRequestEmission
 {
-    /// <summary>The base member name for a cached form field descriptor array.</summary>
-    internal const string FormFieldsVariableName = "______formFields";
-
-    /// <summary>The opening of a generated <c>FormField</c> construction.</summary>
-    internal const string FormFieldNew = "new global::Refit.FormField<";
-
-    /// <summary>The separator before the quoted CLR property name argument.</summary>
-    internal const string FormFieldNameOpen = ", \"";
-
-    /// <summary>The separator after the quoted CLR property name argument.</summary>
-    internal const string FormFieldNameClose = "\", ";
-
     /// <summary>The separator between generated arguments.</summary>
     internal const string ArgumentSeparator = ", ";
-
-    /// <summary>The closing of a generated <c>FormField</c> construction including the trailing element separator.</summary>
-    internal const string FormFieldClose = "),\n";
 
     /// <summary>The cast prefix for an explicit collection format value.</summary>
     internal const string CollectionFormatCast = "(global::Refit.CollectionFormat)";

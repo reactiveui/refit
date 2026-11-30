@@ -56,43 +56,6 @@ public sealed class GeneratedClientRegistrationTests
         await Assert.That(instance).IsSameReferenceAs(stub);
     }
 
-    /// <summary>Verifies an inline client registered while the initializer runs is used instead of the reflection request builder.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task InlineClientResolvesWhenRegistrationArrivesWithTheModuleInitializer()
-    {
-        var stub = new ClientRegistrationStub();
-        using var client = HttpClientTestFactory.Create(_baseAddress);
-
-        var resolved = RestService.TryResolveInlineClient<IInlineClientRegistrationApi>(
-            client,
-            new(),
-            _ => RestService.RegisterGeneratedSettingsFactory<IInlineClientRegistrationApi>((_, _) => stub),
-            out var instance);
-
-        await Assert.That(resolved).IsTrue();
-        await Assert.That(instance).IsSameReferenceAs(stub);
-    }
-
-    /// <summary>Verifies the type-keyed inline client is picked up by the retried lookup.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task InlineClientResolvesByTypeWhenRegistrationArrivesWithTheModuleInitializer()
-    {
-        var stub = new ClientRegistrationStub();
-        using var client = HttpClientTestFactory.Create(_baseAddress);
-
-        var resolved = RestService.TryResolveInlineClient(
-            typeof(IInlineClientRegistrationByTypeApi),
-            client,
-            new(),
-            _ => RestService.RegisterGeneratedSettingsFactory<IInlineClientRegistrationByTypeApi>((_, _) => stub),
-            out var instance);
-
-        await Assert.That(resolved).IsTrue();
-        await Assert.That(instance).IsSameReferenceAs(stub);
-    }
-
     /// <summary>Verifies resolution reports failure when the initializer registers nothing for the interface.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -115,23 +78,8 @@ public sealed class GeneratedClientRegistrationTests
             static _ => { },
             out _);
 
-        var resolvedInline = RestService.TryResolveInlineClient<IAmNotARefitInterface>(
-            client,
-            settings,
-            static _ => { },
-            out _);
-
-        var resolvedInlineByType = RestService.TryResolveInlineClient(
-            interfaceType,
-            client,
-            settings,
-            static _ => { },
-            out _);
-
         await Assert.That(resolvedGenerated).IsFalse();
         await Assert.That(resolvedByType).IsFalse();
-        await Assert.That(resolvedInline).IsFalse();
-        await Assert.That(resolvedInlineByType).IsFalse();
     }
 
     /// <summary>Verifies forcing the interface assembly's module constructor is safe to repeat and keeps the client resolvable.</summary>

@@ -1,4 +1,3 @@
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Refit.Tests")]
 namespace Refit;
 
 public static class HttpClientFactoryReflectionExtensions

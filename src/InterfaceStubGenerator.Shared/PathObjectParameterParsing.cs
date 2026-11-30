@@ -207,12 +207,19 @@ internal static class PathObjectParameterParsing
         var propertyType = AssemblyAliasQualification.QualifyType(finalProperty.Type, context.Generation);
         var canBeNull = RequestParameterKindParsing.CanBeNull(finalProperty.Type, finalProperty.NullableAnnotation);
 
-        // A single-level binding keeps the span-formattable fast path. A nested chain is formatted through the URL
-        // parameter formatter (FormatterOnly): '?.' between links already yields null for a missing intermediate, so the
-        // fast '.Value' unwrap - which would bind to the wrong link - is skipped, matching the reflection builder's walk.
+        // A single-level binding keeps the span-formattable fast path.
         if (segments.Length == 1)
         {
             return (names[0], names[0], propertyType, QueryParameterParsing.BuildValueFormat(finalProperty.Type, null, context.FormattableSymbol, context.Generation), canBeNull);
+        }
+
+        // A nested chain yields null for a missing intermediate through '?.', so a value-type final link is nullable here.
+        // An enum renders through its generated map, closing the chain before the unwrap; every other nested value is
+        // formatted through the URL parameter formatter (FormatterOnly), matching the reflection builder's walk.
+        if (finalProperty.Type.TypeKind == TypeKind.Enum)
+        {
+            var enumFormat = QueryParameterParsing.BuildValueFormat(finalProperty.Type, null, context.FormattableSymbol, context.Generation);
+            return (string.Join("?.", names), names[0], propertyType, enumFormat with { IsNullableValueType = true }, true);
         }
 
         var formatterOnly = new InlineValueFormatModel(InlineFormatKind.FormatterOnly, null, propertyType, IsNullableValueType: false, EnumMembers: null);
