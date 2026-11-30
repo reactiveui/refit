@@ -128,28 +128,17 @@ internal static class LiteralEmissionHelpers
         "Maintainability",
         "SST1442:A function has too many direct branch points",
         Justification = "A compact switch avoids a dictionary or repeated helper calls on the generator hot path.")]
-    internal static void AppendEscapedCharacter(PooledStringBuilder builder, char character, bool isInterpolated) =>
-        _ = character switch
+    internal static void AppendEscapedCharacter(PooledStringBuilder builder, char character, bool isInterpolated)
+    {
+        if (isInterpolated && character is '{' or '}')
         {
-            '\\' => builder.Append(@"\\"),
-            '"' => builder.Append("\\\""),
-            '\0' => builder.Append(@"\0"),
-            '\a' => builder.Append(@"\a"),
-            '\b' => builder.Append(@"\b"),
-            '\f' => builder.Append(@"\f"),
-            '\n' => builder.Append(@"\n"),
-            '\r' => builder.Append(@"\r"),
-            '\t' => builder.Append(@"\t"),
-            '\v' => builder.Append(@"\v"),
-            '{' when isInterpolated => builder.Append("{{"),
-            '}' when isInterpolated => builder.Append("}}"),
+            _ = builder.Append(character).Append(character);
+            return;
+        }
 
-            // Line terminators that would break out of a regular C# string literal (CS1010).
-            '\u0085' => builder.Append(@"\u0085"),
-            '\u2028' => builder.Append(@"\u2028"),
-            '\u2029' => builder.Append(@"\u2029"),
-            _ => builder.Append(character)
-        };
+        var sequence = EscapeSequence(character);
+        _ = sequence is null ? builder.Append(character) : builder.Append(sequence);
+    }
 
     /// <summary>Gets the escape sequence for a C# string-literal character, or null when none is needed.</summary>
     /// <param name="character">The character to escape.</param>
@@ -172,6 +161,9 @@ internal static class LiteralEmissionHelpers
             '\u0085' => @"\u0085",
             '\u2028' => @"\u2028",
             '\u2029' => @"\u2029",
+
+            // An unpaired UTF-16 surrogate is not representable in the UTF-8 generated source.
+            _ when char.IsSurrogate(character) => $"\\u{((int)character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture)}",
             _ => null
         };
 
