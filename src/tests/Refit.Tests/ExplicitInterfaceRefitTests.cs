@@ -9,7 +9,7 @@ using Refit.Testing;
 namespace Refit.Tests;
 
 /// <summary>Tests for explicit interface implementations and the synchronous Refit pipeline.</summary>
-public class ExplicitInterfaceRefitTests
+public partial class ExplicitInterfaceRefitTests
 {
     /// <summary>Value returned by the stubbed remote <c>/bar</c> endpoint.</summary>
     private const int RemoteBarValue = 41;

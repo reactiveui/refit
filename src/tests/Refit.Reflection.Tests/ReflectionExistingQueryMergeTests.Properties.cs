@@ -9,6 +9,16 @@ namespace Refit.Reflection.Tests;
 /// <summary>Checks the ordering and escaping of query values added to supplied URLs.</summary>
 public sealed partial class ReflectionExistingQueryMergeTests
 {
+    /// <summary>Requests a legacy route with an explicitly empty query key.</summary>
+    internal interface IEmptyQueryAliasApi
+    {
+        /// <summary>Gets items with a nameless query value.</summary>
+        /// <param name="value">The value to escape.</param>
+        /// <returns>The response text.</returns>
+        [Get("/items")]
+        Task<string> Get([AliasAs("")] string value);
+    }
+
     /// <summary>Gets text with spaces, non-ASCII characters and URI delimiters.</summary>
     private static Gen<string> UrlValueGen { get; } = Gen.OneOf('a', 'é', '日', ' ', '#', '&', '=', '/', '+', '%')
         .Array[0, 12].Select(static letters => new string(letters));
@@ -43,4 +53,16 @@ public sealed partial class ReflectionExistingQueryMergeTests
 
                 return AssertMergeAsync(url, expected);
             });
+
+    /// <summary>Checks that an empty query key still starts a query rather than extending the path.</summary>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public Task LegacyRoute_EmptyQueryAlias_PreservesTheQueryBoundary() =>
+        UrlValueGen.SampleAsync(static async value =>
+        {
+            var factory = new RequestBuilderImplementation<IEmptyQueryAliasApi>()
+                .BuildRequestFactoryForMethod(nameof(IEmptyQueryAliasApi.Get));
+            using var request = await factory([value]);
+            await Assert.That(request.RequestUri!.OriginalString).IsEqualTo($"http://api/items?={Uri.EscapeDataString(value)}");
+        });
 }
