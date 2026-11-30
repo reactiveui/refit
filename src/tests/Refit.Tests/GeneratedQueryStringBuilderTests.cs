@@ -7,7 +7,7 @@ using System.Numerics;
 namespace Refit.Tests;
 
 /// <summary>Verifies the null-omission and collection-delimiter behavior of <see cref="GeneratedQueryStringBuilder"/>.</summary>
-public sealed class GeneratedQueryStringBuilderTests
+public sealed partial class GeneratedQueryStringBuilderTests
 {
     /// <summary>The relative path shared by the builder fixtures.</summary>
     private const string Path = "/x";

@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace Refit.Tests;
 
 /// <summary>Verifies the observable adapter that turns an asynchronous sequence into a cold <see cref="IObservable{T}"/>.</summary>
-public class AsyncEnumerableObservableTests
+public partial class AsyncEnumerableObservableTests
 {
     /// <summary>The number of values the finite source produces.</summary>
     private const int ValueCount = 3;

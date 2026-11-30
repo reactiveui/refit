@@ -505,7 +505,7 @@ public static partial class GeneratorComponentTests
     }
 
     /// <summary>Tests for <see cref = "PooledStringBuilder"/> buffer pooling.</summary>
-    public class PooledStringBuilderTests
+    public partial class PooledStringBuilderTests
     {
         /// <summary>The number of builders returned in one batch; chosen above the per-thread free-list capacity so the
         /// surplus exercises the drop path.</summary>

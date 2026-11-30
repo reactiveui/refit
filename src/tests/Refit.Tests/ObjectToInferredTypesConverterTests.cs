@@ -9,7 +9,7 @@ using System.Text.Json.Serialization.Metadata;
 namespace Refit.Tests;
 
 /// <summary>Verifies the opt-in converter that infers CLR primitives for <see cref="object"/> values.</summary>
-public sealed class ObjectToInferredTypesConverterTests
+public sealed partial class ObjectToInferredTypesConverterTests
 {
     /// <summary>The 64-bit value of the integral token used by the read tests.</summary>
     private const long IntegralValue = 7L;

@@ -7,7 +7,7 @@ using Refit.Generator;
 namespace Refit.GeneratorTests;
 
 /// <summary>Verifies raw model arrays retain structural incremental-cache equality.</summary>
-public class GeneratorModelEqualityTests
+public partial class GeneratorModelEqualityTests
 {
     /// <summary>The request header compared in nested model tests.</summary>
     private const string HeaderName = "Accept";

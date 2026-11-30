@@ -49,7 +49,7 @@ public sealed class SystemTextJsonContentSerializer(JsonSerializerOptions jsonSe
     /// get the reflection resolver the Refit.Reflection package registers, or fail with a message that explains how to
     /// supply a source-generated context or register that package.
     /// </summary>
-    private JsonSerializerOptions ReadyOptions
+    internal JsonSerializerOptions ReadyOptions
     {
         get
         {

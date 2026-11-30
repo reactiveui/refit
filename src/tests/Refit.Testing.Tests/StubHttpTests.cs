@@ -7,7 +7,7 @@ using System.Net;
 namespace Refit.Testing.Tests;
 
 /// <summary>Unit tests for the <see cref="StubHttp"/> declarative test handler.</summary>
-public sealed class StubHttpTests
+public sealed partial class StubHttpTests
 {
     /// <summary>A reusable request URL used across tests.</summary>
     private const string ThingUrl = "https://api/thing";

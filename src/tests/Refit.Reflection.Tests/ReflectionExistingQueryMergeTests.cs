@@ -10,7 +10,7 @@ namespace Refit.Reflection.Tests;
 /// appended <c>[Query]</c> parameter: existing entries come first, values are URL-decoded (<c>+</c> to space, percent
 /// escapes), duplicate keys are comma-joined, and blank or valueless keys are dropped.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
-public sealed class ReflectionExistingQueryMergeTests
+public sealed partial class ReflectionExistingQueryMergeTests
 {
     /// <summary>Verifies pre-escaped query keys are appended once before an optional relative URL fragment.</summary>
     /// <param name="target">The relative URI reference.</param>

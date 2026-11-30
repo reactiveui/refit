@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Tests for allocation-conscious internal helper types.</summary>
-public sealed class ValueStringBuilderTests
+public sealed partial class ValueStringBuilderTests
 {
     /// <summary>A multi-item sample sequence used to exercise the many-element peek branch.</summary>
     private static readonly int[] MultiItemSequence = [1, 2];

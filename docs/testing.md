@@ -137,8 +137,8 @@ new RouteMatcher
 | `Method`           | the HTTP method equals this (`null` matches any method)                         |
 | `Template`         | the path matches (see template rules above) — **required**                     |
 | `Query`            | every listed query pair is present (extras allowed)                            |
-| `ExactQuery`       | the raw query string equals this exactly                                       |
-| `ExactQueryParams` | the decoded query pairs are exactly this set (no extras, order-insensitive)    |
+| `ExactQuery`       | the decoded pairs match this encoded query, including duplicates, in any order |
+| `ExactQueryParams` | the decoded pairs match these pairs, including duplicates, in any order       |
 | `Headers`          | every listed header is present with the given value                            |
 | `Body`             | the request body equals this string exactly                                    |
 | `FormData`         | every listed form field is present in the form-encoded body                    |

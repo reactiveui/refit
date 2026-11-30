@@ -7,7 +7,7 @@ using System.Net;
 namespace Refit.Testing.Tests;
 
 /// <summary>Checks fresh retry responses and validation for reusable stubs.</summary>
-public class RetryReplyTests
+public partial class RetryReplyTests
 {
     /// <summary>The standard retry header.</summary>
     private const string RetryAfterHeader = "Retry-After";

@@ -261,10 +261,10 @@ public sealed partial class StubHttp
         return true;
     }
 
-    /// <summary>Determines whether the actual pairs are exactly the expected pairs (same set, no extras).</summary>
+    /// <summary>Determines whether each pair occurs the same number of times in both queries.</summary>
     /// <param name="actual">The pairs parsed from the request.</param>
     /// <param name="expected">The complete expected pairs.</param>
-    /// <returns><see langword="true"/> when the pair sets are equal, ignoring order.</returns>
+    /// <returns><see langword="true"/> when the pairs match, including duplicates, in any order.</returns>
     private static bool ExactMatch(List<(string Key, string Value)> actual, IReadOnlyList<(string Key, string Value)> expected)
     {
         if (actual.Count != expected.Count)
@@ -272,12 +272,22 @@ public sealed partial class StubHttp
             return false;
         }
 
-        foreach (var (key, value) in expected)
+        var remaining = new Dictionary<(string Key, string Value), int>(actual.Count);
+        foreach (var pair in actual)
         {
-            if (!Contains(actual, key, value))
+            _ = remaining.TryGetValue(pair, out var count);
+            remaining[pair] = count + 1;
+        }
+
+        // Each expected pair consumes one occurrence, even when another query matcher uses the same parsed list.
+        foreach (var pair in expected)
+        {
+            if (!remaining.TryGetValue(pair, out var count) || count == 0)
             {
                 return false;
             }
+
+            remaining[pair] = count - 1;
         }
 
         return true;

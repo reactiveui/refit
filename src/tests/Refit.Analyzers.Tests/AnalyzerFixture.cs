@@ -69,12 +69,14 @@ internal static class AnalyzerFixture
     /// <param name="diagnosticId">The rule to enable.</param>
     /// <param name="cancellationToken">The test cancellation token.</param>
     /// <returns>The reported diagnostics.</returns>
-    internal static Task<ImmutableArray<Diagnostic>> RunForBodyWithDiagnostic(string body, string diagnosticId, CancellationToken cancellationToken)
+    internal static async Task<ImmutableArray<Diagnostic>> RunForBodyWithDiagnostic(string body, string diagnosticId, CancellationToken cancellationToken)
     {
         var compilation = CreateLibrary(BuildBodySource(body), includeRefitReference: true);
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             compilation.Options.SpecificDiagnosticOptions.SetItem(diagnosticId, ReportDiagnostic.Warn)));
-        return compilation.WithAnalyzers([new RefitInterfaceAnalyzer()]).GetAnalyzerDiagnosticsAsync(cancellationToken);
+        var errors = compilation.GetDiagnostics(cancellationToken).Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        await Assert.That(string.Join("\n", errors)).IsEqualTo(string.Empty).Because(body);
+        return await compilation.WithAnalyzers([new RefitInterfaceAnalyzer()]).GetAnalyzerDiagnosticsAsync(cancellationToken);
     }
 
     /// <summary>Runs the Refit interface analyzer over source without referencing Refit.</summary>

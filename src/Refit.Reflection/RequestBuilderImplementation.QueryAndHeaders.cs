@@ -159,7 +159,16 @@ internal partial class RequestBuilderImplementation
         var urlString = GeneratedRequestRunner.RequireAbsoluteUrl(paramList[restMethod.UrlParameterInfo]);
 
         var builder = new UriBuilder(new Uri(urlString, UriKind.Absolute));
-        ParseExistingQueryString(builder, ref queryParamsToAdd);
+        if (builder.Query.Length != 0 && urlString.IndexOf('#') < 0)
+        {
+            // End the existing query with a fragment delimiter so URI parsing keeps encoded trailing whitespace.
+            var original = new Uri($"{urlString}#", UriKind.Absolute);
+            ParseQueryStringInto(original.Query, ref queryParamsToAdd);
+        }
+        else
+        {
+            ParseExistingQueryString(builder, ref queryParamsToAdd);
+        }
 
         builder.Query = queryParamsToAdd is not null && queryParamsToAdd.Count != 0
             ? CreateQueryString(queryParamsToAdd)

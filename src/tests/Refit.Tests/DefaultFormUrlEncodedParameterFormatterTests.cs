@@ -7,7 +7,7 @@ using System.Runtime.Serialization;
 namespace Refit.Tests;
 
 /// <summary>Tests for <see cref="DefaultFormUrlEncodedParameterFormatter"/>.</summary>
-public class DefaultFormUrlEncodedParameterFormatterTests
+public partial class DefaultFormUrlEncodedParameterFormatterTests
 {
     /// <summary>An enum value that is not defined on <see cref="FormEnum"/>.</summary>
     private const int UndefinedEnumValue = 999;

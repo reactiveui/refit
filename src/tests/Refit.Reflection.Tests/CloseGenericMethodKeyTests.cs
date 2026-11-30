@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Tests for the reflection method-info cache key used by generic request dispatch.</summary>
-public sealed class CloseGenericMethodKeyTests
+public sealed partial class CloseGenericMethodKeyTests
 {
     /// <summary>Verifies closed generic method keys compare method definitions and type arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

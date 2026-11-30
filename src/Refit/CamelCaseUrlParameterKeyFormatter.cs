@@ -50,6 +50,12 @@ public class CamelCaseUrlParameterKeyFormatter : IUrlParameterKeyFormatter
             // Stop when next char is already lowercase.
             if (i > 0 && (i + 1 < chars.Length) && !char.IsUpper(chars[i + 1]))
             {
+                // A space ends the acronym, so its final letter is part of the lowercase run.
+                if (chars[i + 1] == ' ')
+                {
+                    chars[i] = char.ToLowerInvariant(chars[i]);
+                }
+
                 break;
             }
 

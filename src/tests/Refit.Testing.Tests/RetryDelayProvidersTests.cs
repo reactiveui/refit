@@ -7,7 +7,7 @@ using System.Net;
 namespace Refit.Testing.Tests;
 
 /// <summary>Checks server retry intervals without real-time waiting.</summary>
-public class RetryDelayProvidersTests
+public partial class RetryDelayProvidersTests
 {
     /// <summary>The standard retry header.</summary>
     private const string RetryAfterHeader = "Retry-After";

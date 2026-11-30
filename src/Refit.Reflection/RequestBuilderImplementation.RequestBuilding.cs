@@ -525,15 +525,28 @@ internal partial class RequestBuilderImplementation
             return;
         }
 
-        var uri = new UriBuilder(new Uri(BaseUri, urlTarget));
+        var format = restMethod.QueryUriFormat;
+
+        // A fragment keeps URI normalization from trimming escaped whitespace at the end of the path or query.
+        var uri = new UriBuilder(new Uri(BaseUri, format == UriFormat.UriEscaped ? $"{urlTarget}#" : urlTarget));
         ParseExistingQueryString(uri, ref queryParamsToAdd);
 
-        uri.Query = queryParamsToAdd is not null && queryParamsToAdd.Count != 0
+        var query = queryParamsToAdd is not null && queryParamsToAdd.Count != 0
             ? CreateQueryString(queryParamsToAdd)
             : null;
 
+        if (format == UriFormat.UriEscaped)
+        {
+            // Re-parsing an escaped query as an absolute URI can drop trailing escaped whitespace after non-ASCII text.
+            var path = uri.Uri.AbsolutePath;
+            var separator = query is { Length: > 0 } && query[0] != '?' ? "?" : string.Empty;
+            ret.RequestUri = new(path + separator + query, UriKind.Relative);
+            return;
+        }
+
+        uri.Query = query;
         ret.RequestUri = new(
-            uri.Uri.GetComponents(UriComponents.PathAndQuery, restMethod.QueryUriFormat),
+            uri.Uri.GetComponents(UriComponents.PathAndQuery, format),
             UriKind.Relative);
     }
 

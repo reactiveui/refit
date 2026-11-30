@@ -8,7 +8,7 @@ using System.Reflection;
 namespace Refit.Tests;
 
 /// <summary>Tests for direct <see cref="ApiResponse{T}"/> construction and error handling.</summary>
-public sealed class ApiResponseTests
+public sealed partial class ApiResponseTests
 {
     /// <summary>The example request URI reused across the response tests.</summary>
     private const string ExampleUri = "https://example.test";

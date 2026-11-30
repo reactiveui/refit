@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Verifies which absolute links <see cref="NextLinkOriginPolicy"/> allows a paging helper to follow.</summary>
-public class NextLinkOriginPolicyTests
+public partial class NextLinkOriginPolicyTests
 {
     /// <summary>The origin the tests treat as the API's own.</summary>
     private const string ApiOrigin = "https://api.example.com";

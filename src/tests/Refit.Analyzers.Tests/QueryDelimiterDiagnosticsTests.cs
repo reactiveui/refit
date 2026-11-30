@@ -5,7 +5,7 @@
 namespace Refit.Analyzers.Tests;
 
 /// <summary>Checks the opt-in warning for delimiters mistaken for query aliases.</summary>
-public sealed class QueryDelimiterDiagnosticsTests
+public sealed partial class QueryDelimiterDiagnosticsTests
 {
     /// <summary>The opt-in query delimiter rule.</summary>
     private const string Rule = "RF016";

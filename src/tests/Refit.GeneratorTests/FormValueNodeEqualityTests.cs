@@ -7,7 +7,7 @@ using Refit.Generator;
 namespace Refit.GeneratorTests;
 
 /// <summary>Verifies the form value shape reports a difference in any single member, which incremental caching relies on.</summary>
-public sealed class FormValueNodeEqualityTests
+public sealed partial class FormValueNodeEqualityTests
 {
     /// <summary>A scalar rendering used as the element and entry format.</summary>
     private static readonly InlineValueFormatModel Format = new(InlineFormatKind.String, null, "string", false, null);

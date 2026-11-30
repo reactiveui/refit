@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Verifies the query-string parser that seeds the reflection builder's query entries.</summary>
-public sealed class ParseQueryStringIntoTests
+public sealed partial class ParseQueryStringIntoTests
 {
     /// <summary>Verifies a null or empty query string adds nothing.</summary>
     /// <param name="queryString">The query string to parse.</param>

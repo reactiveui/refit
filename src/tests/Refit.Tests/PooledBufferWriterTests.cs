@@ -9,7 +9,7 @@ namespace Refit.Tests;
 /// <summary>Tests for <see cref="PooledBufferWriter"/> and its detached stream.</summary>
 [SuppressMessage("Performance", "PSH1313:A synchronous call where an async overload fits", Justification = "These tests intentionally exercise the synchronous Stream overrides.")]
 [SuppressMessage("Performance", "PSH1314:Use the Memory-based ReadAsync overload", Justification = "These tests intentionally exercise the byte-array Stream overrides.")]
-public class PooledBufferWriterTests
+public partial class PooledBufferWriterTests
 {
     /// <summary>A sample byte marker with the value two.</summary>
     private const byte MarkerByteTwo = 2;

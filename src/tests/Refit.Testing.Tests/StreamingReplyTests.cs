@@ -11,7 +11,7 @@ namespace Refit.Testing.Tests;
 /// <see cref="Reply.ServerSentEvents{T}"/> through a real Refit client streaming <c>IAsyncEnumerable&lt;User&gt;</c>,
 /// covering deterministic release-by-release delivery, cancellation, disposal and connection failures.
 /// </summary>
-public sealed class StreamingReplyTests
+public sealed partial class StreamingReplyTests
 {
     /// <summary>The base address the sample client sends requests to.</summary>
     private const string BaseUrl = "https://api.test";

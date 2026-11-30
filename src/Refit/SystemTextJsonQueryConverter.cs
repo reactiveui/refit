@@ -19,7 +19,7 @@ namespace Refit;
 /// serializer uses a source-generated <c>TypeInfoResolver</c> the walk is reflection-free and AOT-safe; otherwise it falls
 /// back to System.Text.Json's reflection resolver. Nested objects are flattened under a dotted key; collections use the
 /// configured <see cref="RefitSettings.CollectionFormat"/> without expanding each element's properties.
-/// Null properties are omitted and nested-object traversal stops at depth 32.
+/// Null properties and references to ancestors are omitted. Nested-object traversal stops at depth 32.
 /// </remarks>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 public sealed class SystemTextJsonQueryConverter<T> : IQueryConverter<T>
@@ -38,6 +38,6 @@ public sealed class SystemTextJsonQueryConverter<T> : IQueryConverter<T>
                 $"SystemTextJsonQueryConverter requires {nameof(RefitSettings)}.{nameof(RefitSettings.ContentSerializer)} to be a {nameof(SystemTextJsonContentSerializer)}.");
         }
 
-        SystemTextJsonQueryFlattener.FlattenObject(value, keyPrefix, ref builder, settings, serializer.SerializerOptions, 0);
+        SystemTextJsonQueryFlattener.FlattenObject(value, keyPrefix, ref builder, settings, serializer.ReadyOptions, 0);
     }
 }

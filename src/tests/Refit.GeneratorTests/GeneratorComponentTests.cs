@@ -22,7 +22,7 @@ public static partial class GeneratorComponentTests
     private const string UrlEncodedSerializationMethod = "UrlEncoded";
 
     /// <summary>Tests for <see cref = "UniqueNameBuilder"/>.</summary>
-    public class UniqueNameBuilderTests
+    public partial class UniqueNameBuilderTests
     {
         /// <summary>The member name used to test simple generated-name collisions.</summary>
         private const string ClientName = "client";
