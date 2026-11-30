@@ -5,7 +5,7 @@
 namespace Refit.Tests;
 
 /// <summary>Verifies the fragment-kind predicates of <see cref="ParameterFragment"/>.</summary>
-public sealed class ParameterFragmentTests
+public sealed partial class ParameterFragmentTests
 {
     /// <summary>An arbitrary parameter index used when building fragments.</summary>
     private const int ArgumentIndex = 2;
