@@ -843,7 +843,7 @@ dotnet_diagnostic.IDE3000.severity = none # Disabled per project convention — 
 ###################
 # StyleSharp Analyzers (SST)
 ###################
-file_header_template = Copyright (c) 2019-2026 ReactiveUI and Contributors. All rights reserved.\nReactiveUI and Contributors licenses this file to you under the MIT license.\nSee the LICENSE file in the project root for full license information.
+file_header_template = Copyright (c) ReactiveUI and Contributors. All rights reserved.\nReactiveUI and Contributors licenses this file to you under the MIT license.\nSee the LICENSE file in the project root for full license information.
 stylesharp.summary_single_line_max_length = 120
 
 stylesharp.SST2313.allowed_enum_storage = int, uint, long, ulong # deliberately widened enums stay legal
