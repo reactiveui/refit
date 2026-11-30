@@ -4,7 +4,6 @@
         "local>reactiveui/.github:renovate"
     ],
     "semanticCommits": "enabled",
-    "configMigration": true,
     "packageRules": [
         {
             "description": "The package smoke test uses locally packed Refit packages with a floating version.",
@@ -28,22 +27,6 @@
                 "/^Microsoft\\.CodeAnalysis/"
             ],
             "enabled": false
-        },
-        {
-            "description": "Keep the .NET Framework smoke test's SDK on .NET 11.",
-            "matchManagers": [
-                "github-actions"
-            ],
-            "matchDatasources": [
-                "dotnet-version"
-            ],
-            "matchFileNames": [
-                ".github/workflows/netfx-smoke.yml"
-            ],
-            "matchPackageNames": [
-                "dotnet-sdk"
-            ],
-            "allowedVersions": "/^11\\./"
         }
     ]
 }
