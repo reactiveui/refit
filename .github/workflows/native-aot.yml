@@ -9,13 +9,13 @@ permissions:
 
 jobs:
     native-aot-smoke:
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@025a5933d9d75034ba4ff6acd9b6b6ee9ffcedc8 # main
         with:
             projectFile: src/Refit.NativeAotSmoke/Refit.NativeAotSmoke.csproj
 
     # The documentation example that supports Native AOT.
     native-aot-documentation:
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@025a5933d9d75034ba4ff6acd9b6b6ee9ffcedc8 # main
         with:
             projectFile: src/examples/Documentation/Aot/NativeClient/NativeClient.csproj
 
@@ -31,7 +31,7 @@ jobs:
                   fetch-depth: 0
 
             - name: Setup .NET Environment
-              uses: reactiveui/actions-common/.github/actions/dotnet-environment@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
+              uses: reactiveui/actions-common/.github/actions/dotnet-environment@025a5933d9d75034ba4ff6acd9b6b6ee9ffcedc8 # main
               with:
                   dotnet-versions: 11.0.x
                   src-folder: src
@@ -75,7 +75,7 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
             - name: Setup .NET Environment
-              uses: reactiveui/actions-common/.github/actions/dotnet-environment@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
+              uses: reactiveui/actions-common/.github/actions/dotnet-environment@025a5933d9d75034ba4ff6acd9b6b6ee9ffcedc8 # main
               with:
                   dotnet-versions: 11.0.x
                   src-folder: src
@@ -106,7 +106,7 @@ jobs:
                       --output aot-publish
 
             - name: Run
-              uses: reactiveui/actions-common/.github/actions/aot-smoke-run@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
+              uses: reactiveui/actions-common/.github/actions/aot-smoke-run@025a5933d9d75034ba4ff6acd9b6b6ee9ffcedc8 # main
               with:
                   project-file: src/Refit.NativeAotPackageSmoke/Refit.NativeAotPackageSmoke.csproj
                   publish-folder: aot-publish
