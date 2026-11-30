@@ -25,3 +25,22 @@ jobs:
         examples/Documentation/TestingFrameworks/TUnit/*.csproj
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  native-aot:
+    uses: ./.github/workflows/native-aot.yml
+
+  netfx-smoke:
+    uses: ./.github/workflows/netfx-smoke.yml
+
+  # The branch ruleset requires only this check. It waits for every other job and fails when any of them
+  # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
+  ci-result:
+    name: ci-result
+    if: always()
+    needs: [build, native-aot, netfx-smoke]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
