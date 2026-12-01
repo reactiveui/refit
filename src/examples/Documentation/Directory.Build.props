@@ -2,9 +2,10 @@
   <!-- Keep the repository-wide settings; this file only adds what the documentation examples share. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'NativeClient'">
-    <!-- Directory.Packages.props picks framework-specific versions from TargetFramework and loads
-         before the project body, so the Native AOT runner's framework is set here. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'NativeClient' and '$(TargetFramework)' == '' and '$(_IsPublishing)' == 'true'">
+    <!-- The shared Native AOT smoke workflow publishes without naming a framework, which a multi-targeted
+         project rejects, so a framework-less publish uses net11.0. It is set here rather than in the
+         project because Directory.Packages.props picks framework-specific versions before the project body loads. -->
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
 
