@@ -1,6 +1,7 @@
 // Copyright (c) ReactiveUI and Contributors. All rights reserved.
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Refit.Tests;
@@ -442,7 +443,7 @@ public partial class RequestBuilderTests
         const string langHeader = "LnG";
         const string searchParam = "theSearchParam";
         const string controlIdParam = "theControlId";
-        const string secretValue = "theSecret";
+        var secretValue = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
 
         var output = await factory(
             [authHeader, langHeader, searchParam, controlIdParam, secretValue]);

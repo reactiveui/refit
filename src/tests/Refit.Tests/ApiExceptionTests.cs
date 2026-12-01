@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Refit.Tests;
@@ -46,6 +47,9 @@ public sealed partial class ApiExceptionTests
 
     /// <summary>The length of the oversized error body used by the truncation tests.</summary>
     private const int LongBodyLength = 10_000;
+
+    /// <summary>The byte count of the generated test-only credential used by the redaction test.</summary>
+    private const int CredentialBytes = 16;
 
     /// <summary>Verifies ApiException factory guard clauses.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -360,11 +364,12 @@ public sealed partial class ApiExceptionTests
     public async Task ExceptionRedactorScrubsSensitiveData()
     {
         using var response = CreateErrorResponse("{\"secret\":\"value\"}");
-        response.RequestMessage!.Headers.Authorization = new("Bearer", "super-secret-token");
+        var credential = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
+        response.RequestMessage!.Headers.Authorization = new("Bearer", credential);
         GeneratedRequestRunner.AddRequestProperty(
             response.RequestMessage!,
             HttpRequestMessageOptions.RequestContent,
-            "{\"password\":\"hunter2\"}");
+            $$"""{"password":"{{credential}}"}""");
         var settings = new RefitSettings
         {
             ExceptionRedactor = static ex =>

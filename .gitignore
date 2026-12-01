@@ -488,3 +488,16 @@ Refit-Tests/test-results
 .zed/
 .worktrees/
 CLAUDE.local.md
+
+# Shell, git and editor files that agent sandboxes create in the repository root.
+/.bash_profile
+/.bashrc
+/.gitconfig
+/.gitmodules
+/.idea
+/.mcp.json
+/.profile
+/.ripgreprc
+/.vscode
+/.zprofile
+/.zshrc

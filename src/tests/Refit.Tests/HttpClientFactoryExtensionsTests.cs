@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -54,8 +55,17 @@ public partial class HttpClientFactoryExtensionsTests
     /// <summary>Header name asserted by the default-request-header tests.</summary>
     private const string PoweredByHeaderName = "X-Powered-By";
 
+    /// <summary>The byte count of the generated test-only authorization tokens.</summary>
+    private const int CredentialBytes = 16;
+
     /// <summary>Empty serializer options shared by the DI-registration fixtures, which never serialize through them.</summary>
     private static readonly JsonSerializerOptions EmptySerializerOptions = new();
+
+    /// <summary>A generated test-only token set on the client before the authorization getter replaces it.</summary>
+    private static readonly string StaleAuthorizationToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
+
+    /// <summary>A generated test-only token returned by the configured authorization getter.</summary>
+    private static readonly string GetterAuthorizationToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
 
     /// <summary>Verifies the <see cref="IHttpClientBuilder"/> generic overload keeps the existing named client and registers Refit services.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
@@ -341,15 +351,15 @@ public partial class HttpClientFactoryExtensionsTests
         var recordingHandler = new RecordingHandler();
         var services = new ServiceCollection();
         var builder = services.AddRefitClient<IFooWithOtherAttribute>(
-            new RefitSettings { HttpMessageHandlerFactory = () => recordingHandler, AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>("token"), });
+            new RefitSettings { HttpMessageHandlerFactory = () => recordingHandler, AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>(GetterAuthorizationToken), });
         var serviceProvider = services.BuildServiceProvider();
         var client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(builder.Name);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", "placeholder");
+        client.DefaultRequestHeaders.Authorization = new("Bearer", StaleAuthorizationToken);
 
         using var response = await client.GetAsync(new Uri("https://example.test"));
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(recordingHandler.AuthorizationParameter).IsEqualTo("token");
+        await Assert.That(recordingHandler.AuthorizationParameter).IsEqualTo(GetterAuthorizationToken);
     }
 
     /// <summary>Verifies keyed registrations compose primary and additional handlers from keyed settings.</summary>
@@ -361,15 +371,15 @@ public partial class HttpClientFactoryExtensionsTests
         var services = new ServiceCollection();
         var builder = services.AddKeyedRefitClient<IFooWithOtherAttribute>(
             "keyed-handler",
-            new RefitSettings { HttpMessageHandlerFactory = () => recordingHandler, AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>("keyed-token"), });
+            new RefitSettings { HttpMessageHandlerFactory = () => recordingHandler, AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>(GetterAuthorizationToken), });
         var serviceProvider = services.BuildServiceProvider();
         var client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(builder.Name);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", "placeholder");
+        client.DefaultRequestHeaders.Authorization = new("Bearer", StaleAuthorizationToken);
 
         using var response = await client.GetAsync(new Uri("https://example.test"));
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(recordingHandler.AuthorizationParameter).IsEqualTo("keyed-token");
+        await Assert.That(recordingHandler.AuthorizationParameter).IsEqualTo(GetterAuthorizationToken);
     }
 
     /// <summary>Verifies the generated-only DI helper resolves a source-generated client and injects the supplied settings.</summary>
