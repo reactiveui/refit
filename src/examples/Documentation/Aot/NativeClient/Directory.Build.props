@@ -1,9 +1,0 @@
-<Project>
-  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
-
-  <PropertyGroup>
-    <!-- Directory.Packages.props picks framework-specific versions from TargetFramework, and it is
-         evaluated before the project body. Set the framework here so it resolves the net11.0 branch. -->
-    <TargetFramework>net11.0</TargetFramework>
-  </PropertyGroup>
-</Project>

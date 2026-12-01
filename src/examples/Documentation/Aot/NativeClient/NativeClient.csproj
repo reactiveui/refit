@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Directory.Build.props in this folder also sets this before the central package versions load. -->
+    <!-- The Documentation Directory.Build.props also sets this before the central package versions load. -->
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
