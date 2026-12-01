@@ -191,15 +191,15 @@ public partial class HttpClientFactoryExtensionsTests
         var services = new ServiceCollection();
         var builder = services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(
             GeneratedServiceKey,
-            new RefitSettings { HttpMessageHandlerFactory = () => recordingHandler, AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>("generated-keyed-token"), });
+            new RefitSettings { HttpMessageHandlerFactory = () => recordingHandler, AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>(GetterAuthorizationToken), });
         var serviceProvider = services.BuildServiceProvider();
         var client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(builder.Name);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", "placeholder");
+        client.DefaultRequestHeaders.Authorization = new("Bearer", StaleAuthorizationToken);
 
         using var response = await client.GetAsync(new Uri("https://example.test"));
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(recordingHandler.AuthorizationParameter).IsEqualTo("generated-keyed-token");
+        await Assert.That(recordingHandler.AuthorizationParameter).IsEqualTo(GetterAuthorizationToken);
     }
 
     /// <summary>Verifies every keyed generated overload rejects a null service collection and a null service key.</summary>

@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,8 +19,8 @@ public class AuthenticatedClientHandlerTests
     /// <summary>Plain text content type used by the stubbed responses.</summary>
     private const string PlainTextContentType = "text/plain";
 
-    /// <summary>Bearer token value returned by the authorization getter.</summary>
-    private const string TokenValue = "tokenValue";
+    /// <summary>The byte count of the generated test-only bearer tokens.</summary>
+    private const int CredentialBytes = 16;
 
     /// <summary>Base address for the stubbed API.</summary>
     private const string BaseUrl = "http://api";
@@ -30,12 +31,6 @@ public class AuthenticatedClientHandlerTests
     /// <summary>Name of the HTTP authorization header.</summary>
     private const string AuthorizationHeader = "Authorization";
 
-    /// <summary>Authorization header value carrying the bearer token.</summary>
-    private const string BearerTokenValue = $"Bearer {TokenValue}";
-
-    /// <summary>Authorization header value carrying the refreshed bearer token.</summary>
-    private const string BearerTokenValue2 = "Bearer tokenValue2";
-
     /// <summary>Name of the HTTP user agent header.</summary>
     private const string UserAgentHeader = "User-Agent";
 
@@ -44,6 +39,18 @@ public class AuthenticatedClientHandlerTests
 
     /// <summary>Name of the forwarded-for header.</summary>
     private const string ForwardedForHeader = "X-Forwarded-For";
+
+    /// <summary>A generated test-only bearer token returned by the authorization getter.</summary>
+    private static readonly string TokenValue = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
+
+    /// <summary>A generated test-only bearer token distinct from <see cref="TokenValue"/>.</summary>
+    private static readonly string TokenValue2 = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
+
+    /// <summary>Authorization header value carrying the bearer token.</summary>
+    private static readonly string BearerTokenValue = $"Bearer {TokenValue}";
+
+    /// <summary>Authorization header value carrying the refreshed bearer token.</summary>
+    private static readonly string BearerTokenValue2 = $"Bearer {TokenValue2}";
 
     /// <summary>Refit service contract exercising the various authentication scenarios.</summary>
     public interface IMyAuthenticatedService
@@ -571,19 +578,17 @@ public class AuthenticatedClientHandlerTests
         var handler = new StubHttp
         {
             {
-                new RouteMatcher { Method = HttpMethod.Get, Template = AuthUrl, Headers = [(AuthorizationHeader, "Bearer token-from-parameter")] },
+                new RouteMatcher { Method = HttpMethod.Get, Template = AuthUrl, Headers = [(AuthorizationHeader, BearerTokenValue2)] },
                 Reply.Text("Ok", PlainTextContentType)
             },
         };
         var httpClient = new HttpClient(handler) { BaseAddress = new(BaseUrl) };
-        const string getterToken = "token-from-getter";
-        const string parameterToken = "token-from-parameter";
 
-        var settings = new RefitSettings { AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>(getterToken), };
+        var settings = new RefitSettings { AuthorizationHeaderValueGetter = static (_, _) => new ValueTask<string>(TokenValue), };
 
         var fixture = RestService.For<IMyAuthenticatedService>(httpClient, settings);
 
-        var result = await fixture.GetAuthenticatedWithTokenInMethod(parameterToken);
+        var result = await fixture.GetAuthenticatedWithTokenInMethod(TokenValue2);
 
         await handler.VerifyAllCalledAsync();
         await Assert.That(result).IsEqualTo("Ok");

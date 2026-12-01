@@ -4,6 +4,7 @@
 
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
 
@@ -20,6 +21,9 @@ namespace Refit.Reflection.Benchmarks;
 [EventPipeProfiler(EventPipeProfile.GcVerbose)]
 public class RestMethodMetadataParsingBenchmarks
 {
+    /// <summary>The byte count of the generated bearer token, giving a 10-character hex value.</summary>
+    private const int CredentialBytes = 5;
+
     /// <summary>The mapped parameters of the header method.</summary>
     private ParameterInfo[] _headerParameters = null!;
 
@@ -72,7 +76,7 @@ public class RestMethodMetadataParsingBenchmarks
         _cancelableMethod = ReflectionBenchmarkFixtures.Method(nameof(IReflectionRequestService.CancelableAsync));
         _returnTypeMethod = ReflectionBenchmarkFixtures.Method(nameof(IReflectionRequestService.UserByIdAsync));
 
-        _headersAttribute = new("Authorization: Bearer token", "X-Trace: enabled", "X-Blank");
+        _headersAttribute = new($"Authorization: Bearer {Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes))}", "X-Trace: enabled", "X-Blank");
 
         _bodyMethodInfo = ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.CreateUserAsync), settings);
         _scalarQueryMethodInfo = ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ScalarQueryAsync), settings);
