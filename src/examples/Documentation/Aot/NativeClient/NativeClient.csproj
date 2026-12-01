@@ -1,10 +1,7 @@
-<Project>
-  <!-- Select the framework before NuGet imports the central package versions. -->
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- Directory.Build.props in this folder also sets this before the central package versions load. -->
     <TargetFramework>net11.0</TargetFramework>
-  </PropertyGroup>
-  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
-  <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <PublishAot>true</PublishAot>
@@ -42,5 +39,4 @@
     <Compile Include="../../Resilience/*.cs" Link="Resilience/%(Filename)%(Extension)" />
     <Compile Include="../../Telemetry/*.cs" Link="Telemetry/%(Filename)%(Extension)" />
   </ItemGroup>
-  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

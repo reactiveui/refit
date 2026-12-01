@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Security.Cryptography;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
 
@@ -26,6 +27,9 @@ public class ReflectionHeaderAssemblyBenchmarks
 
     /// <summary>The parameter index of the authorization parameter.</summary>
     private const int AuthorizeParameterIndex = 2;
+
+    /// <summary>The byte count of the generated API key and token, giving 10-character hex values.</summary>
+    private const int CredentialBytes = 5;
 
     /// <summary>The parsed header method.</summary>
     private RestMethodInfoInternal _headerMethod = null!;
@@ -66,9 +70,9 @@ public class ReflectionHeaderAssemblyBenchmarks
         _headerMethod = ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.HeaderAsync), settings);
         _propertyMethod = ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.PropertyAsync), settings);
 
-        _apiKeyValue = "secret-key";
+        _apiKeyValue = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
         _headerCollectionValue = new Dictionary<string, string> { ["X-One"] = "one", ["X-Two"] = "two", ["X-Three"] = "three" };
-        _tokenValue = "jwt-token";
+        _tokenValue = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
         _prebuiltHeaders = new() { ["X-Trace"] = "on", ["X-Region"] = "eu", ["Accept"] = "application/json" };
         _propertyArgs = [ReflectionBenchmarkFixtures.SampleUserId, ReflectionBenchmarkFixtures.SampleTraceId];
         _customHeaderName = "X-Custom";

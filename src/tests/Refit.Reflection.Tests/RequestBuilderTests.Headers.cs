@@ -91,10 +91,10 @@ public partial class RequestBuilderTests
     {
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod("FetchSomeStuffWithDynamicHeader");
-        var output = await factory([SampleId, "Basic RnVjayB5ZWFoOmhlYWRlcnMh"]);
+        var output = await factory([SampleId, $"Basic {_basicCredential}"]);
 
         await Assert.That(output.Headers.Authorization).IsNotNull();
-        await Assert.That(output.Headers.Authorization!.Parameter).IsEqualTo("RnVjayB5ZWFoOmhlYWRlcnMh");
+        await Assert.That(output.Headers.Authorization!.Parameter).IsEqualTo(_basicCredential);
     }
 
     /// <summary>A custom dynamic header appears in the request headers.</summary>
@@ -277,10 +277,10 @@ public partial class RequestBuilderTests
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod("PutSomeContentWithAuthorization");
         var output = await factory(
-            [id, new { Octocat = "Dunetocat" }, "Basic RnVjayB5ZWFoOmhlYWRlcnMh"]);
+            [id, new { Octocat = "Dunetocat" }, $"Basic {_basicCredential}"]);
 
         await Assert.That(output.Headers.Authorization).IsNotNull();
-        await Assert.That(output.Headers.Authorization!.Parameter).IsEqualTo("RnVjayB5ZWFoOmhlYWRlcnMh");
+        await Assert.That(output.Headers.Authorization!.Parameter).IsEqualTo(_basicCredential);
     }
 
     /// <summary>A dynamic content type is honoured.</summary>

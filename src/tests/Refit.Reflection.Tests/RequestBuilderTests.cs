@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
 
 namespace Refit.Tests;
 
@@ -35,6 +36,12 @@ public partial class RequestBuilderTests
 
     /// <summary>An alternate sample route id used where a test needs an id distinct from <see cref="SampleId"/>.</summary>
     private const int AlternateSampleId = 42;
+
+    /// <summary>The byte count of generated test-only credential values.</summary>
+    private const int CredentialBytes = 18;
+
+    /// <summary>A generated test-only Base64 credential passed as a Basic authorization parameter.</summary>
+    private static readonly string _basicCredential = Convert.ToBase64String(RandomNumberGenerator.GetBytes(CredentialBytes));
 
     /// <summary>The integer array {1, 2, 3} used as query test data.</summary>
     private static readonly int[] _intArray123 = [1, 2, 3];
