@@ -11,7 +11,7 @@ using Newtonsoft.Json.Serialization;
 namespace Refit.Tests;
 
 /// <summary>Verifies the Newtonsoft serializer does not inherit an unsafe global <c>TypeNameHandling</c>.</summary>
-[NotInParallel(nameof(NewtonsoftJsonSecurityTests))]
+[NotInParallel] // Keyless: the process-wide JsonConvert.DefaultSettings is read by every other test here.
 public sealed class NewtonsoftJsonSecurityTests
 {
     /// <summary>Gets every <c>TypeNameHandling</c> value that writes type metadata.</summary>
