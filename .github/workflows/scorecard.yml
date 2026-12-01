@@ -1,0 +1,20 @@
+name: OpenSSF Scorecard
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/**', '.github/actions/**', 'SECURITY.md']
+  schedule:
+    - cron: '15 6 * * 3'
+  workflow_dispatch:
+
+permissions: {}
+cache-mode: none
+
+jobs:
+  analysis:
+    permissions:
+      contents: read
+      id-token: write
+      security-events: write
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-scorecard.yml@6144ea239c67aab2f95df1923d8e79480acc40a5 # main
