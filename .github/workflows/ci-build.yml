@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: read
       actions: write
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@af603d4a2e933d92681b77919452a8bde4be9e13 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@e07297f2914b5af0b96e82ddb6872835156a0287 # main
     with:
       configuration: Release
       srcFolder: src
