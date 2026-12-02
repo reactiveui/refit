@@ -45,7 +45,7 @@ jobs:
             contents: write
             id-token: write
             packages: read
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-release.yml@e07297f2914b5af0b96e82ddb6872835156a0287 # main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-release.yml@0ef674e5736390131dddc4ac7b9f71cd3b7747bb # main
         with:
             srcFolder: "./src"
             minverMinimumMajorMinor: '10.2'
@@ -91,7 +91,7 @@ jobs:
         permissions:
             contents: write
         needs: [ release, publish-nuget ]
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@e07297f2914b5af0b96e82ddb6872835156a0287 # main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@0ef674e5736390131dddc4ac7b9f71cd3b7747bb # main
         with:
             version: ${{ needs.release.outputs.semver2 }}
             tag: ${{ needs.release.outputs.tag }}
