@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: read
       actions: write
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@e07297f2914b5af0b96e82ddb6872835156a0287 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@f7d24f080469c66f5f40ade2f97b78aac051ae09 # main
     with:
       configuration: Release
       srcFolder: src
@@ -26,6 +26,8 @@ jobs:
         tests/**/*.csproj
         examples/Documentation/TestingFrameworks/TUnit/*.csproj
     secrets:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      SNYK_ORG_ID: ${{ secrets.SNYK_ORG_ID }}
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   native-aot:
