@@ -11,7 +11,7 @@ permissions:
 
 jobs:
     sonarcloud:
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-sonarcloud.yml@92d95235a2f6a40508bd0aefdd20c04a615d1901 # main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-sonarcloud.yml@442019eaf33aff981aa62c2b6808d454f14bf490 # main
         with:
             srcFolder: src
             solutionFile: Refit.slnx
