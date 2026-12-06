@@ -20,7 +20,7 @@ jobs:
       contents: read
       packages: read
       actions: read
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-codeql.yml@6f34017cd156a1130d05dc6c23767632d2444bf9 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-codeql.yml@539ccaef870c12d41af0e96e7ac8518ebd456408 # main
     with:
       srcFolder: src
       solutionFile: Refit.slnx
