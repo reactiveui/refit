@@ -49,7 +49,7 @@
 
   <ItemGroup Label="Test Stack">
     <PackageVersion Include="CsCheck" Version="5.0.2"/>
-    <PackageVersion Include="TUnit" Version="1.90.2"/>
+    <PackageVersion Include="TUnit" Version="1.90.3"/>
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0"/>
   </ItemGroup>
 
