@@ -2,7 +2,6 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 
 namespace Refit.Generator;
@@ -11,6 +10,9 @@ namespace Refit.Generator;
 /// <content>Flattens complex and dictionary query values and their properties into query pairs.</content>
 internal static class QueryObjectPropertyParsing
 {
+    /// <summary>The most property occurrences flattened inline for one query object.</summary>
+    internal const int MaxInlineProperties = 1024;
+
     /// <summary>Determines how a dictionary value type renders inline: scalar, flattened sealed complex, or not at all.</summary>
     /// <param name="valueType">The dictionary value type.</param>
     /// <param name="format">The parameter-level <c>[Query(Format)]</c> applied to each value, or null.</param>
@@ -132,19 +134,22 @@ internal static class QueryObjectPropertyParsing
     /// declared type. The reflection request builder instead walks the value's <em>runtime</em> type, so passing a
     /// derived instance through a base-typed parameter no longer contributes the derived type's extra properties.
     /// </remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static QueryObjectPropertyModel[]? TryBuildQueryObjectProperties(
         ITypeSymbol type,
         string? parameterPrefixSegment,
         INamedTypeSymbol? formattableSymbol,
-        in InterfaceGenerationContext context) =>
-        TryBuildQueryObjectProperties(
+        in InterfaceGenerationContext context)
+    {
+        var remainingProperties = MaxInlineProperties;
+        return TryBuildQueryObjectProperties(
             type,
             parameterPrefixSegment,
             formattableSymbol,
             context,
             [with(SymbolEqualityComparer.Default)],
-            0);
+            0,
+            ref remainingProperties);
+    }
 
     /// <summary>Flattens a query object's properties, recursing into nested objects with cycle and depth guards.</summary>
     /// <param name="type">The declared query-object type.</param>
@@ -153,6 +158,7 @@ internal static class QueryObjectPropertyParsing
     /// <param name="context">The interface generation context, used to qualify extern-aliased types.</param>
     /// <param name="ancestors">The types already being flattened on this path, guarding against reference cycles.</param>
     /// <param name="depth">The current nesting depth.</param>
+    /// <param name="remainingProperties">Counts down across all branches of this object.</param>
     /// <returns>The property descriptors, or null when the type must fall back to the reflection request builder.</returns>
     internal static QueryObjectPropertyModel[]? TryBuildQueryObjectProperties(
         ITypeSymbol type,
@@ -160,7 +166,8 @@ internal static class QueryObjectPropertyParsing
         INamedTypeSymbol? formattableSymbol,
         in InterfaceGenerationContext context,
         HashSet<ITypeSymbol> ancestors,
-        int depth)
+        int depth,
+        ref int remainingProperties)
     {
         // A cyclic type or one nested past the depth cap keeps using the reflection builder, which recurses by value.
         if (!IsInlineFlattenableQueryObject(type) || depth > QueryParameterParsing.MaxNestingDepth || !ancestors.Add(type))
@@ -183,10 +190,18 @@ internal static class QueryObjectPropertyParsing
                         continue;
                     }
 
+                    // A type reached through two different siblings produces two sets of generated query keys.
+                    if (remainingProperties == 0)
+                    {
+                        return null;
+                    }
+
+                    remainingProperties--;
+
                     // A property flattens when it is a simple scalar, a collection of simple elements, or a nested concrete
                     // object; any other shape (dictionary, object-typed value, or a [Query(Format)]-carrying collection)
                     // falls the whole parameter back to reflection rather than emitting a partial query string.
-                    if (BuildQueryObjectPropertyModel(property, parameterPrefixSegment, formattableSymbol, context, ancestors, depth) is not { } model)
+                    if (BuildQueryObjectPropertyModel(property, parameterPrefixSegment, formattableSymbol, context, ancestors, depth, ref remainingProperties) is not { } model)
                     {
                         return null;
                     }
@@ -300,6 +315,7 @@ internal static class QueryObjectPropertyParsing
     /// <param name="context">The interface generation context, used to qualify extern-aliased types.</param>
     /// <param name="ancestors">The types already being flattened on this path, guarding against reference cycles.</param>
     /// <param name="depth">The current nesting depth.</param>
+    /// <param name="remainingProperties">Counts down across all branches of this object.</param>
     /// <returns>The property descriptor, or null when the property's shape must fall back to reflection.</returns>
     internal static QueryObjectPropertyModel? BuildQueryObjectPropertyModel(
         IPropertySymbol property,
@@ -307,7 +323,8 @@ internal static class QueryObjectPropertyParsing
         INamedTypeSymbol? formattableSymbol,
         in InterfaceGenerationContext context,
         HashSet<ITypeSymbol> ancestors,
-        int depth)
+        int depth,
+        ref int remainingProperties)
     {
         var (aliasName, jsonName, query) = ReadQueryPropertyAttributes(property);
 
@@ -365,7 +382,7 @@ internal static class QueryObjectPropertyParsing
             nestedThroughValue = true;
         }
 
-        return TryBuildQueryObjectProperties(nestedType, null, formattableSymbol, context, ancestors, depth + 1) is { } nested
+        return TryBuildQueryObjectProperties(nestedType, null, formattableSymbol, context, ancestors, depth + 1, ref remainingProperties) is { } nested
             ? new(
                 new QueryPropertyNamesModel(property.Name, aliasName, serializerName, normalizedPrefix),
                 query.SerializeNull,

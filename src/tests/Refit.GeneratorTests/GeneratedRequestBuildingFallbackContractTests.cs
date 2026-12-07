@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 extern alias RefitAnalyzers;
 
+using CsCheck;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Refit.Generator;
 
 namespace Refit.GeneratorTests;
 
@@ -18,6 +20,52 @@ public sealed class GeneratedRequestBuildingFallbackContractTests
 {
     /// <summary>The reflection-fallback diagnostic identifier.</summary>
     private const string FallbackDiagnosticId = "RF006";
+
+    /// <summary>Verifies the generator and analyzer share an inline budget across sibling properties.</summary>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task QueryBudget_CountsEachFlatPropertyOccurrence()
+    {
+        await CheckQueryBudgetAsync(0, true);
+        await CheckQueryBudgetAsync(1, true);
+        await Gen.Select(Gen.Int[-1, 1], Gen.Bool).SampleAsync(CheckQueryBudgetAsync, iter: 12, threads: 1);
+
+        static async Task CheckQueryBudgetAsync(int adjustment, bool twoGroups)
+        {
+            const int sampleGroups = 2;
+            var propertyCount = (QueryObjectPropertyParsing.MaxInlineProperties / sampleGroups) - 1 + adjustment;
+            var properties = string.Join('\n', Enumerable.Range(0, propertyCount).Select(static index => $"public int Value{index} {{ get; set; }}"));
+            var secondGroup = twoGroups ? "public FilterGroup Other { get; set; } = new();" : string.Empty;
+            var source = $$"""
+                using System.Threading.Tasks;
+                using Refit;
+
+                namespace RefitGeneratorTest;
+
+                public sealed class FilterGroup
+                {
+                    {{properties}}
+                }
+
+                public sealed class SearchFilters
+                {
+                    public FilterGroup Main { get; set; } = new();
+                    {{secondGroup}}
+                }
+
+                public interface IGeneratedClient
+                {
+                    [Get("/items")]
+                    Task<string> Search([Query] SearchFilters filters);
+                }
+                """;
+
+            var result = Fixture.RunGenerator(source, null);
+            await Assert.That(result.CompilationErrors).IsEmpty();
+            var expandedSize = (propertyCount + 1) * (twoGroups ? sampleGroups : 1);
+            await AssertGeneratorAndAnalyzerAgree(result, "Search", expandedSize > QueryObjectPropertyParsing.MaxInlineProperties);
+        }
+    }
 
     /// <summary>Verifies that methods the generator builds inline are not flagged by the analyzer.</summary>
     /// <param name="body">The interface member body source.</param>
