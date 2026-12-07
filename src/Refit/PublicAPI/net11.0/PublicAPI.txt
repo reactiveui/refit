@@ -670,6 +670,7 @@ public sealed class PagedEnumerable<TPage, TItem> : System.Collections.Generic.I
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public System.IObservable<TPage> ToPageObservable() { }
     public override string ToString() { }
+    public Refit.PagedEnumerable<TPage, TItem> WithMaxConsecutiveEmptyPages(int? pages) { }
     public Refit.PagedEnumerable<TPage, TItem> WithMaxPages(int pages) { }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Refit.PagedEnumerable<TPage, TItem> WithPrefetch() { }
