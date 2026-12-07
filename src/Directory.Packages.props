@@ -6,7 +6,7 @@
 
   <PropertyGroup Label="Shared Version Variables">
     <!-- StyleSharp and PerformanceSharp ship from the same repo on a single version line. -->
-    <SharpAnalyzersVersion>5.2.0</SharpAnalyzersVersion>
+    <SharpAnalyzersVersion>5.5.3</SharpAnalyzersVersion>
     <NetFrameworkReferenceAssembliesVersion>1.0.3</NetFrameworkReferenceAssembliesVersion>
   </PropertyGroup>
 
@@ -16,7 +16,7 @@
 
 
   <ItemGroup Label="ReactiveUI Primitives">
-    <PackageVersion Include="ReactiveUI.Primitives" Version="10.4.0"/>
+    <PackageVersion Include="ReactiveUI.Primitives" Version="10.4.1"/>
   </ItemGroup>
 
   <ItemGroup Label="Build And Versioning">
@@ -49,7 +49,7 @@
 
   <ItemGroup Label="Test Stack">
     <PackageVersion Include="CsCheck" Version="5.0.2"/>
-    <PackageVersion Include="TUnit" Version="1.90.3"/>
+    <PackageVersion Include="TUnit" Version="1.90.6"/>
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0"/>
   </ItemGroup>
 
