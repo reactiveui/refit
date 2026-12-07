@@ -528,6 +528,7 @@ internal partial class RequestBuilderImplementation
         var format = restMethod.QueryUriFormat;
 
         // A fragment keeps URI normalization from trimming escaped whitespace at the end of the path or query.
+        urlTarget = RelativeRequestUri.PreventNetworkPathReference(urlTarget);
         var uri = new UriBuilder(new Uri(BaseUri, format == UriFormat.UriEscaped ? $"{urlTarget}#" : urlTarget));
         ParseExistingQueryString(uri, ref queryParamsToAdd);
 
@@ -540,14 +541,12 @@ internal partial class RequestBuilderImplementation
             // Re-parsing an escaped query as an absolute URI can drop trailing escaped whitespace after non-ASCII text.
             var path = uri.Uri.AbsolutePath;
             var separator = query is { Length: > 0 } && query[0] != '?' ? "?" : string.Empty;
-            ret.RequestUri = new(path + separator + query, UriKind.Relative);
+            ret.RequestUri = RelativeRequestUri.Create(path + separator + query);
             return;
         }
 
         uri.Query = query;
-        ret.RequestUri = new(
-            uri.Uri.GetComponents(UriComponents.PathAndQuery, format),
-            UriKind.Relative);
+        ret.RequestUri = RelativeRequestUri.Create(uri.Uri.GetComponents(UriComponents.PathAndQuery, format));
     }
 
     /// <summary>Builds the relative request path by expanding the method's path fragments.</summary>

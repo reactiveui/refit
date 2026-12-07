@@ -28,14 +28,14 @@ public static partial class GeneratedRequestRunner
         if (urlResolution == UrlResolutionMode.Rfc3986)
         {
             // Let the HttpClient merge the base address with the relative path per RFC 3986; emit the path verbatim.
-            return new(relativePath, UriKind.Relative);
+            return RelativeRequestUri.Create(relativePath);
         }
 
         RequireLeadingSlashUnderLegacy(relativePath);
         var basePath = client.BaseAddress?.AbsolutePath
                        ?? throw new InvalidOperationException("BaseAddress must be set on the HttpClient instance");
         basePath = basePath == "/" ? string.Empty : basePath.TrimEnd('/');
-        return new(basePath + relativePath, UriKind.Relative);
+        return RelativeRequestUri.Create(basePath + relativePath);
     }
 
     /// <summary>Builds the relative request URI, re-encoding the whole path and query with a <c>[QueryUriFormat]</c> mode.</summary>
@@ -53,15 +53,15 @@ public static partial class GeneratedRequestRunner
     {
         if (urlResolution == UrlResolutionMode.Rfc3986)
         {
-            return new(relativePath, UriKind.Relative);
+            return RelativeRequestUri.Create(relativePath);
         }
 
         RequireLeadingSlashUnderLegacy(relativePath);
         var basePath = client.BaseAddress?.AbsolutePath
                        ?? throw new InvalidOperationException("BaseAddress must be set on the HttpClient instance");
         basePath = basePath == "/" ? string.Empty : basePath.TrimEnd('/');
-        var absolute = new Uri(QueryUriFormatBase, basePath + relativePath);
-        return new(absolute.GetComponents(UriComponents.PathAndQuery, queryUriFormat), UriKind.Relative);
+        var absolute = new Uri(QueryUriFormatBase, RelativeRequestUri.PreventNetworkPathReference(basePath + relativePath));
+        return RelativeRequestUri.Create(absolute.GetComponents(UriComponents.PathAndQuery, queryUriFormat));
     }
 
     /// <summary>Validates that a <c>[Url]</c> parameter value is an absolute URI, returning its string form as the
