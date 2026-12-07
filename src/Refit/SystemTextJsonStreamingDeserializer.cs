@@ -2,9 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-#if !NET9_0_OR_GREATER
 using System.Buffers;
-#endif
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -14,7 +12,6 @@ namespace Refit;
 /// <summary>Provides stateless streaming JSON deserialization helpers.</summary>
 internal static class SystemTextJsonStreamingDeserializer
 {
-#if !NET9_0_OR_GREATER
     /// <summary>Reads newline-delimited JSON from a stream using a pooled UTF-8 buffer.</summary>
     /// <typeparam name="T">The element type to deserialize.</typeparam>
     /// <param name="stream">The response body stream.</param>
@@ -37,13 +34,14 @@ internal static class SystemTextJsonStreamingDeserializer
         var buffer = ArrayPool<byte>.Shared.Rent(lineScanBufferSize);
         var start = 0;
         var end = 0;
+        var scanStart = 0;
         try
         {
             // -1 until the first read; 0 once the stream has ended.
             var read = -1;
             while (read != 0)
             {
-                var newline = Array.IndexOf(buffer, (byte)'\n', start, end - start);
+                var newline = Array.IndexOf(buffer, (byte)'\n', scanStart, end - scanStart);
                 if (newline >= 0)
                 {
                     var length = newline - start;
@@ -53,6 +51,7 @@ internal static class SystemTextJsonStreamingDeserializer
                     }
 
                     start = newline + 1;
+                    scanStart = start;
                     continue;
                 }
 
@@ -68,6 +67,7 @@ internal static class SystemTextJsonStreamingDeserializer
                     buffer = SystemTextJsonContentSerializer.GrowLineScanBuffer(buffer, end, lineScanBufferGrowthFactor);
                 }
 
+                scanStart = end;
 #if NET8_0_OR_GREATER
                 read = await stream
                     .ReadAsync(buffer.AsMemory(end), cancellationToken)
@@ -113,7 +113,6 @@ internal static class SystemTextJsonStreamingDeserializer
 
         return JsonSerializer.Deserialize(span, SystemTextJsonContentSerializer.GetJsonTypeInfo<T>(options));
     }
-#endif
 
     /// <summary>Deserializes a server-sent event's UTF-8 JSON data payload.</summary>
     /// <typeparam name="T">The element type to deserialize.</typeparam>

@@ -393,6 +393,36 @@ public partial class GeneratedRequestRunnerTests
         await Assert.That(thrown.InnerException!.InnerException).IsSameReferenceAs(transportFailure);
     }
 
+    /// <summary>Verifies that with the response size limit turned off, a failed best-effort buffer is surfaced when
+    /// the serializer then fails on the consumed stream, rather than the secondary stream-consumed exception.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task SendAsyncPreservesBufferingExceptionWhenLimitIsDisabledAndSerializerFailsOnConsumedContent()
+    {
+        var transportFailure = new IOException("The connection closed before the body was read.");
+        var handler = new CapturingHandler(
+            (_, _) => Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK) { Content = new SingleReadFailingBufferContent(transportFailure), }));
+        using var client = CreateClient(handler);
+        using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = new RefitSettings(new SystemTextJsonContentSerializer()) { MaxResponseContentLength = null };
+
+        var thrown = await Assert
+            .That(
+                () => GeneratedRequestRunner.SendAsync<GeneratedResult, GeneratedResult>(
+                    client,
+                    request,
+                    settings,
+                    isApiResponse: false,
+                    shouldDisposeResponse: true,
+                    bufferBody: false,
+                    CancellationToken.None))
+            .ThrowsExactly<ApiException>();
+
+        await Assert.That(thrown!.InnerException).IsTypeOf<HttpRequestException>();
+        await Assert.That(thrown.InnerException!.InnerException).IsSameReferenceAs(transportFailure);
+    }
+
     /// <summary>Verifies that when response buffering fails on a single-read stream for an
     /// <see cref="ApiResponse{T}"/> return shape, the captured <see cref="Exception.InnerException"/> preserves the
     /// original buffering transport exception instead of the secondary stream-consumed exception.</summary>
@@ -436,13 +466,15 @@ public partial class GeneratedRequestRunnerTests
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new ThrowingLoadContent(), }));
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = CreateSettings(serializer);
+        settings.MaxResponseContentLength = null;
 
         var thrown = await Assert
             .That(
                 () => GeneratedRequestRunner.SendAsync<GeneratedResult, GeneratedResult>(
                     client,
                     request,
-                    CreateSettings(serializer),
+                    settings,
                     isApiResponse: false,
                     shouldDisposeResponse: true,
                     bufferBody: false,

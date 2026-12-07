@@ -72,10 +72,11 @@ public sealed partial class ApiExceptionTests
         });
 
     /// <summary>Verifies the capped read returns the leading characters of the body, whatever the characters and however the stream chunks them.</summary>
+    /// <param name="cancellationToken">The test cancellation token.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
-    public Task ReadContentCappedAsync_AnyLimit_ReturnsTheLeadingCharacters() =>
-        Gen.Select(GeneratedProblemDetails.TextGen, Gen.Int[-1, MaxCharacterLimit], Gen.Int[1, MaxChunkSize]).SampleAsync(static async (text, limit, chunk) =>
+    public Task ReadContentCappedAsync_AnyLimit_ReturnsTheLeadingCharacters(CancellationToken cancellationToken) =>
+        Gen.Select(GeneratedProblemDetails.TextGen, Gen.Int[-1, MaxCharacterLimit], Gen.Int[1, MaxChunkSize]).SampleAsync(async (text, limit, chunk) =>
         {
             var bytes = Encoding.UTF8.GetBytes(text);
             using StreamContent capped = new(new ChunkedStream(bytes, chunk));
@@ -84,8 +85,8 @@ public sealed partial class ApiExceptionTests
 
             using (Assert.Multiple())
             {
-                await Assert.That(await ApiException.ReadContentCappedAsync(capped, limit)).IsEqualTo(expected);
-                await Assert.That(await ApiException.ReadContentCappedAsync(unbounded, null)).IsEqualTo(text);
+                await Assert.That(await ApiException.ReadContentCappedAsync(capped, limit, cancellationToken)).IsEqualTo(expected);
+                await Assert.That(await ApiException.ReadContentCappedAsync(unbounded, null, cancellationToken)).IsEqualTo(text);
             }
         });
 

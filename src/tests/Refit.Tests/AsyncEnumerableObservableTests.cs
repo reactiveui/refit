@@ -63,6 +63,27 @@ public partial class AsyncEnumerableObservableTests
         await Assert.That(observer.Error).IsNull();
     }
 
+    /// <summary>Verifies disposing a public streaming subscription cancels and disposes the factory's sequence.</summary>
+    /// <param name="cancellationToken">A token to cancel the test.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task ToObservable_DisposingSubscription_CancelsTheStream(CancellationToken cancellationToken)
+    {
+        var firstDelivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sourceDisposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observer = new RecordingObserver<int> { OnNextStep = _ => firstDelivered.TrySetResult() };
+        var observable = StreamingResponse.ToObservable(() => WaitAfterOne(sourceDisposed, false, CancellationToken.None));
+
+        using (observable.Subscribe(observer))
+        {
+            await firstDelivered.Task.WaitAsync(AwaitTimeout, cancellationToken);
+        }
+
+        await sourceDisposed.Task.WaitAsync(AwaitTimeout, cancellationToken);
+        await Assert.That(observer.Completed).IsFalse();
+        await Assert.That(observer.Error).IsNull();
+    }
+
     /// <summary>Verifies a failure raised by the source in response to cancellation is not delivered to the observer.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]

@@ -10,6 +10,10 @@ const int SearchPage = 3;
 
 const string MissingClientFragment = "doesn't look like a Refit interface";
 
+const int StalledCancelAfterMilliseconds = 200;
+
+const int StalledTimeoutSeconds = 30;
+
 // The smoke types have no source-generated JSON context, so typed replies need the reflection-based metadata.
 ReflectionSupport.EnsureRegistered();
 
@@ -45,6 +49,28 @@ var searched = await api.SearchAsync("a b", SearchPage).ConfigureAwait(false);
 if (searched != "found" || !handler.SawExpectedQuery)
 {
     throw new InvalidOperationException("The .NET Framework generated query string was not constructed correctly.");
+}
+
+// A body that stops arriving must not keep the bounded buffer read alive after the caller cancels. The .NET Framework
+// buffering overload takes no token, so Refit disposes the content to end the read.
+using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(StalledCancelAfterMilliseconds)))
+{
+    var stalled = api.GetStalledTodoAsync(cancellation.Token);
+    var finished = await Task.WhenAny(stalled, Task.Delay(TimeSpan.FromSeconds(StalledTimeoutSeconds))).ConfigureAwait(false);
+    if (finished != stalled)
+    {
+        throw new InvalidOperationException("The .NET Framework bounded response read did not stop when the request was cancelled.");
+    }
+
+    try
+    {
+        _ = await stalled.ConfigureAwait(false);
+        throw new InvalidOperationException("The .NET Framework stalled response unexpectedly completed.");
+    }
+    catch (OperationCanceledException) when (cancellation.IsCancellationRequested && handler.StalledBody.IsDisposed)
+    {
+        // Expected: the read was abandoned and its body released.
+    }
 }
 
 // Resolving the same interface twice must reuse the cached generated type rather than resolving it again.

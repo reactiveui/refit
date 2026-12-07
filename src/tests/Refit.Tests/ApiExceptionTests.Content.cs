@@ -110,20 +110,36 @@ public sealed partial class ApiExceptionTests
         await Assert.That(exception.Content!.Length).IsEqualTo(MaxContentLength);
     }
 
-    /// <summary>Verifies an unset maximum length leaves the error body intact.</summary>
+    /// <summary>Verifies a higher limit or an opt-out leaves the error body intact.</summary>
+    /// <param name="disableLimit">Whether to disable the character limit instead of raising it.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MaxExceptionContentLengthUnsetReadsFullBody()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task MaxExceptionContentLengthOverrideReadsFullBody(bool disableLimit)
     {
-        using var response = CreateErrorResponse(new('a', LongBodyLength));
+        const int largeBodyLength = 100_000;
+        using var response = CreateErrorResponse(new('a', largeBodyLength));
 
         var exception = await ApiException.Create(
             response.RequestMessage!,
             HttpMethod.Get,
             response,
-            new());
+            new() { MaxExceptionContentLength = disableLimit ? null : largeBodyLength });
 
-        await Assert.That(exception.Content!.Length).IsEqualTo(LongBodyLength);
+        await Assert.That(exception.Content!.Length).IsEqualTo(largeBodyLength);
+    }
+
+    /// <summary>Verifies the default limit captures only the leading characters of a large error body.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DefaultMaxExceptionContentLengthCapsTheBody()
+    {
+        const int expectedLimit = 65_536;
+        using var response = CreateErrorResponse(new('a', expectedLimit + 1));
+        var exception = await ApiException.Create(response.RequestMessage!, HttpMethod.Get, response, new());
+
+        await Assert.That(exception.Content!.Length).IsEqualTo(expectedLimit);
     }
 
     /// <summary>Verifies a zero maximum length yields an empty error body.</summary>
@@ -196,6 +212,50 @@ public sealed partial class ApiExceptionTests
         await Assert.That(exception.Content).IsEqualTo("{\"Value\":7}");
     }
 
+    /// <summary>Verifies error capture can read the leading bytes after a serializer advanced the stream.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ReadContentCappedAsync_AdvancedStream_RewindsToCaptureThePrefix(CancellationToken cancellationToken)
+    {
+        const string expected = "prefix";
+        using var content = new ByteArrayContent("prefix and suffix"u8.ToArray());
+        var stream = await content.ReadAsStreamAsync(cancellationToken);
+        stream.Position = expected.Length;
+
+        var captured = await ApiException.ReadContentCappedAsync(content, expected.Length, cancellationToken, rewind: true);
+
+        await Assert.That(captured).IsEqualTo(expected);
+    }
+
+    /// <summary>Verifies error capture reads a forward-only stream where it is, since it cannot rewind it.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ReadContentCappedAsync_ForwardOnlyStream_ReadsFromTheCurrentPosition(CancellationToken cancellationToken)
+    {
+        const string expected = "prefix";
+        using var content = new StreamContent(new ForwardOnlyStream("prefix and suffix"u8.ToArray()));
+
+        var captured = await ApiException.ReadContentCappedAsync(content, expected.Length, cancellationToken, rewind: true);
+
+        await Assert.That(captured).IsEqualTo(expected);
+    }
+
+    /// <summary>Verifies a failure while recovering the buffered prefix surfaces instead of being hidden.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ReadContentCappedAsync_PrefixCopyFails_PropagatesTheFailure(CancellationToken cancellationToken)
+    {
+        using var content = new ClosedBufferContent();
+
+        // HttpContent.CopyToAsync wraps the IOException from the content.
+        var failure = await Assert.That(async () => await ApiException.ReadContentCappedAsync(content, 1, cancellationToken, rewind: true))
+            .ThrowsExactly<HttpRequestException>();
+        await Assert.That(failure!.InnerException).IsTypeOf<IOException>();
+    }
+
     /// <summary>Exercises the synchronous content API independently of async factory setup.</summary>
     /// <param name="exception">The buffered HTTP exception.</param>
     /// <returns>The response model read by the synchronous API, or null when content is absent.</returns>
@@ -224,6 +284,42 @@ public sealed partial class ApiExceptionTests
         {
             length = _payload.Length;
             return true;
+        }
+    }
+
+    /// <summary>A readable stream that cannot seek, like a network response body.</summary>
+    /// <param name="bytes">The body bytes.</param>
+    private sealed class ForwardOnlyStream(byte[] bytes) : MemoryStream(bytes, writable: false)
+    {
+        /// <inheritdoc />
+        public override bool CanSeek => false;
+    }
+
+    /// <summary>A read stream that reports itself closed, as one is after a serializer disposes it.</summary>
+    private sealed class ClosedStream : MemoryStream
+    {
+        /// <inheritdoc />
+        public override bool CanRead => false;
+
+        /// <inheritdoc />
+        public override bool CanSeek => false;
+    }
+
+    /// <summary>Content whose read stream a serializer has already disposed and whose buffer can no longer be copied.</summary>
+    private sealed class ClosedBufferContent : HttpContent
+    {
+        /// <inheritdoc />
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            Task.FromException(new IOException("The response buffer is no longer available."));
+
+        /// <inheritdoc />
+        protected override Task<Stream> CreateContentReadStreamAsync() => Task.FromResult<Stream>(new ClosedStream());
+
+        /// <inheritdoc />
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
         }
     }
 

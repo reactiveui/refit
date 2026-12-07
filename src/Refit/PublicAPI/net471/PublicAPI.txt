@@ -31,6 +31,7 @@ public class ApiException : Refit.ApiExceptionBase
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static System.Threading.Tasks.Task<Refit.ApiException> Create(string exceptionMessage, System.Net.Http.HttpRequestMessage message, System.Net.Http.HttpMethod httpMethod, System.Net.Http.HttpResponseMessage response, Refit.RefitSettings refitSettings) { }
     public static System.Threading.Tasks.Task<Refit.ApiException> Create(string exceptionMessage, System.Net.Http.HttpRequestMessage message, System.Net.Http.HttpMethod httpMethod, System.Net.Http.HttpResponseMessage response, Refit.RefitSettings refitSettings, System.Exception? innerException) { }
+    public static System.Threading.Tasks.Task<Refit.ApiException> CreateWithContentAsync(string exceptionMessage, System.Net.Http.HttpRequestMessage message, System.Net.Http.HttpMethod httpMethod, System.Net.Http.HttpResponseMessage response, Refit.RefitSettings refitSettings, System.Exception? innerException, System.Threading.CancellationToken cancellationToken) { }
 }
 [System.Diagnostics.DebuggerDisplay("{HttpMethod}")]
 public abstract class ApiExceptionBase : System.Exception
@@ -733,6 +734,7 @@ public sealed class RefitExceptionsSettings
     public System.Action<Refit.ApiExceptionBase>? ExceptionRedactor { get; set; }
     public int? MaxExceptionContentLength { get; set; }
     public System.Func<System.Net.Http.HttpRequestMessage, System.Exception, System.Threading.CancellationToken, System.Exception> TransportExceptionFactory { get; set; }
+    public System.Threading.Tasks.ValueTask<System.Exception?> CreateExceptionAsync(System.Net.Http.HttpResponseMessage response, System.Threading.CancellationToken cancellationToken) { }
 }
 [System.Diagnostics.DebuggerDisplay("RefitRequestsSettings")]
 public sealed class RefitRequestsSettings
@@ -780,6 +782,8 @@ public class RefitSettings
     public System.Func<System.Net.Http.HttpMessageHandler>? HttpMessageHandlerFactory { get; set; }
     public System.Collections.Generic.Dictionary<string, object>? HttpRequestMessageOptions { get; init; }
     public int? MaxExceptionContentLength { get; set; }
+    public int? MaxResponseContentLength { get; set; }
+    public int? MaxStreamingFrameLength { get; set; }
     public Refit.RequestBodySerializationMode RequestBodySerialization { get; set; }
     public Refit.RequestCompression RequestCompression { get; set; }
     public System.IO.Compression.CompressionLevel RequestCompressionLevel { get; set; }
@@ -888,6 +892,10 @@ public enum StreamingContentFormat
     JsonArray = 0,
     JsonLines = 1,
     ServerSentEvents = 2,
+}
+public static class StreamingResponse
+{
+    public static System.IObservable<T> ToObservable<T>(System.Func<System.Collections.Generic.IAsyncEnumerable<T>> startStream) { }
 }
 [System.Diagnostics.DebuggerDisplay("{SerializerOptions}")]
 public sealed class SystemTextJsonContentSerializer : Refit.IContentSerializerNameStyle, Refit.IHttpContentSerializer, Refit.IStreamingContentSerializer, Refit.ISynchronousContentDeserializer, Refit.ISynchronousContentSerializer

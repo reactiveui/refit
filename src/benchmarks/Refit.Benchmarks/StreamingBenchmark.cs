@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using BenchmarkDotNet.Attributes;
 
@@ -72,5 +73,52 @@ public class StreamingBenchmark
     {
         var users = await _service.GetItemsAsync().ConfigureAwait(false);
         return users.Count;
+    }
+
+    /// <summary>Reads bounded text through Refit.</summary>
+    /// <returns>The decoded response.</returns>
+    [Benchmark]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task<string> RefitBoundedTextAsync() => _service.GetItemsTextAsync();
+
+    /// <summary>Counts streamed items as an observable subscriber.</summary>
+    /// <returns>The number of items received.</returns>
+    [Benchmark]
+    public async Task<int> RefitObservableAsync()
+    {
+        var observer = new CountingObserver();
+        var observable = StreamingResponse.ToObservable(_service.StreamItemsAsync);
+        using var subscription = observable.Subscribe(observer);
+        return await observer.Count.ConfigureAwait(false);
+    }
+
+    /// <summary>Consumes streamed users without storing them.</summary>
+    private sealed class CountingObserver : IObserver<User>
+    {
+        /// <summary>The result published on completion.</summary>
+        private readonly TaskCompletionSource<int> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>The number of users received.</summary>
+        private int _count;
+
+        /// <summary>Gets the final count.</summary>
+        public Task<int> Count => _result.Task;
+
+        /// <inheritdoc/>
+        public void OnNext(User value)
+        {
+            if (value is not null)
+            {
+                _count++;
+            }
+        }
+
+        /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnError(Exception error) => _result.SetException(error);
+
+        /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnCompleted() => _result.SetResult(_count);
     }
 }

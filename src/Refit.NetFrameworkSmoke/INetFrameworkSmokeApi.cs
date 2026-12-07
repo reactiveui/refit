@@ -26,4 +26,10 @@ internal interface INetFrameworkSmokeApi
     /// <returns>The raw response body.</returns>
     [Get("/search")]
     Task<string> SearchAsync(string q, int page);
+
+    /// <summary>Fetches a todo whose response body never arrives.</summary>
+    /// <param name="cancellationToken">A token that cancels the request, including reading the body.</param>
+    /// <returns>The fetched todo; the call only ends when it is cancelled.</returns>
+    [Get("/stalled")]
+    Task<Todo> GetStalledTodoAsync(CancellationToken cancellationToken);
 }

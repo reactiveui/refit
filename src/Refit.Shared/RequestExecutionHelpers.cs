@@ -12,6 +12,11 @@ internal static partial class RequestExecutionHelpers
     /// <summary>The error message used when the HTTP client has no base address configured.</summary>
     private const string BaseAddressRequiredMessage = "BaseAddress must be set on the HttpClient instance";
 
+#if !NET9_0_OR_GREATER
+    /// <summary>Identifies a Refit size-limit failure on frameworks that do not expose HTTP error categories.</summary>
+    private const string ResponseLimitFailureKey = "Refit.ResponseLimitFailure";
+#endif
+
     /// <summary>Throws when a client cannot build relative generated requests.</summary>
     /// <param name="client">The HTTP client to inspect.</param>
     /// <exception cref="InvalidOperationException">Thrown when no base address is configured.</exception>
@@ -79,10 +84,10 @@ internal static partial class RequestExecutionHelpers
             }
 
             using var response = await client
-                .SendAsync(request, token)
+                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                 .ConfigureAwait(false);
 
-            var exception = await settings.ExceptionFactory(response).ConfigureAwait(false);
+            var exception = await settings.Exceptions.CreateExceptionAsync(response, token).ConfigureAwait(false);
             if (exception is null)
             {
                 return;
@@ -144,10 +149,8 @@ internal static partial class RequestExecutionHelpers
 
             response = sendResult.Response!;
             content = EnsureResponseContent(response);
-            disposeResponse = options.ShouldDisposeResponse;
-
             var exception = typeof(T) != typeof(HttpResponseMessage)
-                ? await settings.ExceptionFactory(response).ConfigureAwait(false)
+                ? await settings.Exceptions.CreateExceptionAsync(response, token).ConfigureAwait(false)
                 : null;
 
             // A non-ApiResponse error hands ownership of the response to the thrown exception, so it must outlive this scope.
@@ -156,8 +159,10 @@ internal static partial class RequestExecutionHelpers
                 disposeResponse = false;
             }
 
-            return await DispatchResponseAsync<T, TBody>(request, response, content, settings, options, exception, token)
+            var result = await DispatchResponseAsync<T, TBody>(request, response, content, settings, options, exception, token)
                 .ConfigureAwait(false);
+            disposeResponse = options.ShouldDisposeResponse;
+            return result;
         }
         finally
         {
@@ -469,9 +474,9 @@ internal static partial class RequestExecutionHelpers
                         .ConfigureAwait(false)
                     : default;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            exception = await CreateDeserializationExceptionAsync(request, response, settings, ex)
+            exception = await CreateDeserializationExceptionAsync(request, response, settings, ex, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -526,13 +531,14 @@ internal static partial class RequestExecutionHelpers
                 return default;
             }
 
-            throw await ApiException.Create(
+            throw await ApiException.CreateWithContentAsync(
                 DeserializationErrorMessage,
                 request,
                 request.Method,
                 response,
                 settings,
-                ex).ConfigureAwait(false);
+                ex,
+                cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -541,22 +547,25 @@ internal static partial class RequestExecutionHelpers
     /// <param name="response">The response message.</param>
     /// <param name="settings">The Refit settings to use.</param>
     /// <param name="exception">The original exception.</param>
+    /// <param name="cancellationToken">A token to cancel reading error content.</param>
     /// <returns>The wrapped exception, or null when a configured factory returns null.</returns>
     internal static async ValueTask<Exception?> CreateDeserializationExceptionAsync(
         HttpRequestMessage request,
         HttpResponseMessage response,
         RefitSettings settings,
-        Exception exception) =>
+        Exception exception,
+        CancellationToken cancellationToken) =>
         settings.DeserializationExceptionFactory is not null
             ? await settings.DeserializationExceptionFactory(response, exception)
                 .ConfigureAwait(false)
-            : await ApiException.Create(
+            : await ApiException.CreateWithContentAsync(
                 DeserializationErrorMessage,
                 request,
                 request.Method,
                 response,
                 settings,
-                exception).ConfigureAwait(false);
+                exception,
+                cancellationToken).ConfigureAwait(false);
 
     /// <summary>Deserializes the response content into the requested type.</summary>
     /// <typeparam name="T">The type to deserialize into.</typeparam>
@@ -596,25 +605,8 @@ internal static partial class RequestExecutionHelpers
 
         if (typeof(T) == typeof(string))
         {
-            var stream = await content
-                .ReadAsStreamAsync(cancellationToken)
+            var text = await ReadTextResponseAsync(content, settings.MaxResponseContentLength, cancellationToken)
                 .ConfigureAwait(false);
-            string text;
-#if NET8_0_OR_GREATER
-            await using (stream.ConfigureAwait(false))
-#else
-            using (stream)
-#endif
-            {
-                using var reader = new StreamReader(stream);
-#if NET8_0_OR_GREATER
-                text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-#else
-                cancellationToken.ThrowIfCancellationRequested();
-                text = await reader.ReadToEndAsync().ConfigureAwait(false);
-#endif
-            }
-
             return (T)(object)text;
         }
 
@@ -646,13 +638,28 @@ internal static partial class RequestExecutionHelpers
         RefitSettings settings,
         CancellationToken cancellationToken)
     {
-        if (response.StatusCode == System.Net.HttpStatusCode.NoContent
-            || content.Headers.ContentLength == 0)
+        if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
         {
             return default;
         }
 
-        var bufferingException = await TryBufferContentAsync(content, cancellationToken).ConfigureAwait(false);
+        Exception? bufferingException = null;
+        if (settings.MaxResponseContentLength is { } maxBytes)
+        {
+            var stream = await BufferResponseContentAsync(content, maxBytes, cancellationToken).ConfigureAwait(false);
+            if (content.Headers.ContentLength == 0 && stream is { CanSeek: true, Length: 0 })
+            {
+                return default;
+            }
+        }
+        else if (content.Headers.ContentLength == 0)
+        {
+            return default;
+        }
+        else
+        {
+            bufferingException = await TryBufferContentAsync(content, cancellationToken).ConfigureAwait(false);
+        }
 
         try
         {
@@ -676,6 +683,20 @@ internal static partial class RequestExecutionHelpers
             throw Rethrow(bufferingException);
         }
     }
+
+    /// <summary>Checks whether retrying the response read would repeat a size-limit failure.</summary>
+    /// <param name="content">The response content.</param>
+    /// <param name="settings">The client settings.</param>
+    /// <param name="exception">The original deserialization exception.</param>
+    /// <returns>Whether error capture should skip the body.</returns>
+    internal static bool IsResponseBufferLimitFailure(HttpContent content, RefitSettings settings, Exception? exception) =>
+        exception is not null && (content.Headers.ContentLength > settings.MaxResponseContentLength
+#if NET9_0_OR_GREATER
+            || exception is HttpRequestException { HttpRequestError: HttpRequestError.ConfigurationLimitExceeded }
+#else
+            || (exception is HttpRequestException && exception.Data[ResponseLimitFailureKey] is true)
+#endif
+        );
 
     /// <summary>Attempts to buffer content into memory, returning any exception thrown while buffering when
     /// <paramref name="cancellationToken"/> has not been requested so callers can surface it if the subsequent
@@ -708,6 +729,73 @@ internal static partial class RequestExecutionHelpers
 
         cancellationToken.ThrowIfCancellationRequested();
         return failure;
+    }
+
+    /// <summary>Buffers a response without reading more than the configured limit into memory.</summary>
+    /// <param name="content">The response content.</param>
+    /// <param name="maxBytes">The maximum size in bytes.</param>
+    /// <param name="cancellationToken">A token to cancel buffering.</param>
+    /// <returns>The stream owned by the buffered content.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is cancelled before or during buffering.</exception>
+    /// <exception cref="HttpRequestException">The response exceeds <paramref name="maxBytes"/>.</exception>
+    private static async Task<Stream> BufferResponseContentAsync(HttpContent content, int maxBytes, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfDeclaredResponseTooLarge(content, maxBytes);
+
+#if NET9_0_OR_GREATER
+        await content.LoadIntoBufferAsync(maxBytes, cancellationToken).ConfigureAwait(false);
+#else
+        // This overload takes no token, so a server that trickles bytes would keep the read alive after cancellation.
+        // Disposing the content closes its stream and fails the pending read, which is reported as the cancellation.
+        using (cancellationToken.Register(static state => ((HttpContent)state!).Dispose(), content))
+        {
+            try
+            {
+                await content.LoadIntoBufferAsync(maxBytes).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(ex.Message, ex, cancellationToken);
+            }
+        }
+#endif
+
+        // HttpContent can skip the bounded copy if a handler has already buffered it.
+        var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        if (stream.CanSeek && stream.Length > maxBytes)
+        {
+            throw CreateResponseBufferLimitException(maxBytes);
+        }
+
+        return stream;
+    }
+
+    /// <summary>Rejects a response whose declared length is over the limit.</summary>
+    /// <param name="content">The response content.</param>
+    /// <param name="maxBytes">The byte limit.</param>
+    /// <exception cref="HttpRequestException">The response exceeds the limit.</exception>
+    private static void ThrowIfDeclaredResponseTooLarge(HttpContent content, int? maxBytes)
+    {
+        if (content.Headers.ContentLength > maxBytes)
+        {
+            throw CreateResponseBufferLimitException(maxBytes.GetValueOrDefault());
+        }
+    }
+
+    /// <summary>Creates the failure for a response larger than the configured limit.</summary>
+    /// <param name="maxBytes">The byte limit.</param>
+    /// <returns>The size-limit exception.</returns>
+    private static HttpRequestException CreateResponseBufferLimitException(int maxBytes)
+    {
+        var message = $"The response content exceeds the configured limit of {maxBytes} bytes.";
+#if NET9_0_OR_GREATER
+        return new(HttpRequestError.ConfigurationLimitExceeded, message);
+#else
+        var exception = new HttpRequestException(message);
+        exception.Data[ResponseLimitFailureKey] = true;
+        return exception;
+#endif
     }
 
     /// <summary>The outcome of attempting to send a request.</summary>
