@@ -77,9 +77,23 @@ var settings = new RefitSettings { MaxResponseContentLength = 64 * 1024 * 1024 }
 var reports = RestService.ForGenerated<IReportsApi>(httpClient, settings);
 ```
 
-Set any option to `null` to turn off that Refit limit for the client. The body and frame limits
-do not apply to raw `HttpResponseMessage`, `HttpContent`, or `Stream` return values, or to
-incrementally read JSON arrays.
+Set any option to `null` to turn off that Refit limit for the client. Callers must enforce
+their own read limits for raw `HttpResponseMessage`, `HttpContent`, and `Stream` return values.
+
+Refit decodes a `Task<string>` response as bytes arrive, without buffering a second copy of
+the body. The returned string still needs to fit in memory. For large feeds, declare an
+endpoint returning `IAsyncEnumerable<T>` and process each item as it arrives. Use JSON Lines
+or server-sent events for a per-frame limit. JSON arrays are read incrementally, but the
+frame setting does not cap individual array elements.
+
+To consume the same hardened stream as an `IObservable<T>`, pass the endpoint as a factory:
+
+```csharp
+var reports = StreamingResponse.ToObservable(() => api.StreamReports());
+```
+
+Each subscription makes its own request, and disposing the subscription cancels its stream.
+Existing Refit methods declared as `IObservable<T>` still return one value per response.
 
 ## Public API map
 

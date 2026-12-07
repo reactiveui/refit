@@ -961,6 +961,10 @@ public enum StreamingContentFormat
     JsonLines = 1,
     ServerSentEvents = 2,
 }
+public static class StreamingResponse
+{
+    public static System.IObservable<T> ToObservable<T>(System.Func<System.Collections.Generic.IAsyncEnumerable<T>> startStream) { }
+}
 [System.Diagnostics.DebuggerDisplay("{SerializerOptions}")]
 public sealed class SystemTextJsonContentSerializer : Refit.IContentSerializerNameStyle, Refit.IHttpContentSerializer, Refit.IJsonTypeInfoContentSerializer, Refit.IStreamingContentSerializer, Refit.ISynchronousContentDeserializer, Refit.ISynchronousContentSerializer
 {

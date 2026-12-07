@@ -53,6 +53,9 @@ public class StreamingResponseTests
     /// <summary>Expected element id value 20 in streamed payloads.</summary>
     private const int ExpectedId20 = 20;
 
+    /// <summary>The longest to wait for a notification or closure from a local stream.</summary>
+    private static readonly TimeSpan StreamTimeout = TimeSpan.FromSeconds(5);
+
     /// <summary>Verifies a JSON array response is streamed element by element.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -67,6 +70,32 @@ public class StreamingResponseTests
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
+    }
+
+    /// <summary>Verifies an observable sees the first item while the rest of the response is still withheld.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObservableStreaming_IncompleteResponse_DeliversTheAvailableItem(CancellationToken cancellationToken)
+    {
+        var source = new StreamSource(StreamingContentFormat.JsonLines);
+        using var handler = new StubHttp { { Route.Get("/lines"), Reply.Stream(source) } };
+        var api = RestService.ForGenerated<IStreamingApi>(BaseUrl, new RefitSettings { HttpMessageHandlerFactory = () => handler });
+        var firstItem = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observer = new RecordingObserver<StreamItem> { OnNextStep = _ => firstItem.TrySetResult() };
+        var observable = StreamingResponse.ToObservable(api.GetLines);
+
+        using (observable.Subscribe(observer))
+        {
+            source.ReleaseText("{\"id\":1}\n");
+            await firstItem.Task.WaitAsync(StreamTimeout, cancellationToken);
+            await Assert.That(observer.Snapshot().Count).IsEqualTo(1);
+            await Assert.That(observer.Terminated.Task.IsCompleted).IsFalse();
+            await Assert.That(source.IsClosed).IsFalse();
+        }
+
+        await source.Closed.WaitAsync(StreamTimeout, cancellationToken);
+        await Assert.That(observer.Terminated.Task.IsCompleted).IsFalse();
     }
 
     /// <summary>Verifies streaming works through the reflection (non-inline) path for a dynamic route.</summary>

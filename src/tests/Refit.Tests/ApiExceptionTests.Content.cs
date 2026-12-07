@@ -212,6 +212,22 @@ public sealed partial class ApiExceptionTests
         await Assert.That(exception.Content).IsEqualTo("{\"Value\":7}");
     }
 
+    /// <summary>Verifies error capture can read the leading bytes after a serializer advanced the stream.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ReadContentCappedAsync_AdvancedStream_RewindsToCaptureThePrefix(CancellationToken cancellationToken)
+    {
+        const string expected = "prefix";
+        using var content = new ByteArrayContent("prefix and suffix"u8.ToArray());
+        var stream = await content.ReadAsStreamAsync(cancellationToken);
+        stream.Position = expected.Length;
+
+        var captured = await ApiException.ReadContentCappedAsync(content, expected.Length, cancellationToken, rewind: true);
+
+        await Assert.That(captured).IsEqualTo(expected);
+    }
+
     /// <summary>Exercises the synchronous content API independently of async factory setup.</summary>
     /// <param name="exception">The buffered HTTP exception.</param>
     /// <returns>The response model read by the synchronous API, or null when content is absent.</returns>

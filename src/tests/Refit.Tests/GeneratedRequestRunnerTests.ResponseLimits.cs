@@ -17,6 +17,9 @@ public partial class GeneratedRequestRunnerTests
     /// <summary>The largest read size used to split sample responses.</summary>
     private const int MaxSampleChunk = 12;
 
+    /// <summary>The longest an observable test waits for a terminal notification.</summary>
+    private static readonly TimeSpan ObservableTimeout = TimeSpan.FromSeconds(5);
+
     /// <summary>Compares the client outcome to the actual body size with different headers and read boundaries.</summary>
     /// <param name="cancellationToken">The test token.</param>
     /// <returns>A task representing the test.</returns>
@@ -32,7 +35,8 @@ public partial class GeneratedRequestRunnerTests
             {
                 var body = new string(chars);
                 var bytes = Encoding.UTF8.GetBytes(useString ? body : $"{{\"name\":\"{body}\"}}");
-                using var content = new StreamContent(new ResponseChunkStream(bytes, chunk));
+                var stream = new ResponseChunkStream(bytes, chunk);
+                using var content = new StreamContent(stream);
                 content.Headers.ContentLength = declaredLength;
 
                 using var handler = new CapturingHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content }));
@@ -52,6 +56,11 @@ public partial class GeneratedRequestRunnerTests
                         await Assert.That(read).ThrowsExactly<ApiException>();
                     }
 
+                    var expectedRead = declaredLength > limit
+                        ? 0
+                        : Math.Min(bytes.Length, (limit ?? bytes.Length) + 1);
+                    await Assert.That(stream.BytesRead).IsEqualTo(expectedRead);
+                    await Assert.That(stream.CopyCalls).IsEqualTo(0);
                     return;
                 }
 
@@ -63,6 +72,50 @@ public partial class GeneratedRequestRunnerTests
                 var empty = limit is null && declaredLength == 0;
                 await Assert.That(result.Content?.Name).IsEqualTo(expectedSuccess && !empty ? body : null);
             });
+
+    /// <summary>Verifies each subscription starts its own request and receives the accepted prefix before the frame error.</summary>
+    /// <param name="sse">Whether to send server-sent events instead of JSON Lines.</param>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ObservableStreaming_OverLimitFrame_IsReportedAfterTheAcceptedPrefix(bool sse, CancellationToken cancellationToken)
+    {
+        const string item = "first";
+        var prefix = sse ? $"data: \"{item}\"\n\n" : $"\"{item}\"\n";
+        var body = sse ? $"{prefix}data: \"next item\"\n\n" : $"{prefix}\"next item\"\n";
+        var requests = 0;
+        using var handler = new CapturingHandler((_, _) =>
+        {
+            _ = Interlocked.Increment(ref requests);
+            var content = new StringContent(body, Encoding.UTF8, sse ? "text/event-stream" : "application/x-ndjson");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        });
+        using var client = CreateClient(handler);
+        var settings = new RefitSettings { MaxStreamingFrameLength = prefix.TrimEnd('\n').Length };
+        var observable = StreamingResponse.ToObservable(() => GeneratedRequestRunner.StreamAsync<string>(
+            client,
+            new(HttpMethod.Get, RelativeResourcePath),
+            settings,
+            CancellationToken.None,
+            cancellationToken));
+
+        await Assert.That(requests).IsEqualTo(0);
+        var first = new RecordingObserver<string?>();
+        var second = new RecordingObserver<string?>();
+        using var firstSubscription = observable.Subscribe(first);
+        using var secondSubscription = observable.Subscribe(second);
+        await Task.WhenAll(first.Terminated.Task, second.Terminated.Task).WaitAsync(ObservableTimeout, cancellationToken);
+
+        const int subscriptionCount = 2;
+        string?[] expected = [item];
+        await Assert.That(requests).IsEqualTo(subscriptionCount);
+        await Assert.That(first.Snapshot()).IsEquivalentTo(expected);
+        await Assert.That(second.Snapshot()).IsEquivalentTo(expected);
+        await Assert.That(first.Error).IsTypeOf<InvalidDataException>();
+        await Assert.That(second.Error).IsTypeOf<InvalidDataException>();
+    }
 
     /// <summary>Checks both parsers yield each accepted frame, then stop at the first frame outside the limit.</summary>
     /// <param name="cancellationToken">The test token.</param>
@@ -169,16 +222,27 @@ public partial class GeneratedRequestRunnerTests
     /// <param name="chunk">The maximum number of bytes per read.</param>
     private sealed class ResponseChunkStream(byte[] bytes, int chunk) : MemoryStream(bytes, false)
     {
+        /// <summary>Gets the bytes delivered to the caller.</summary>
+        public int BytesRead { get; private set; }
+
+        /// <summary>Gets the number of times the response was copied into another stream.</summary>
+        public int CopyCalls { get; private set; }
+
         /// <inheritdoc/>
         public override bool CanSeek => false;
 
         /// <inheritdoc/>
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-            base.ReadAsync(buffer[..Math.Min(buffer.Length, chunk)], cancellationToken);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = await base.ReadAsync(buffer[..Math.Min(buffer.Length, chunk)], cancellationToken);
+            BytesRead += read;
+            return read;
+        }
 
         /// <inheritdoc/>
         public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken)
         {
+            CopyCalls++;
             var buffer = new byte[chunk];
             int read;
             while ((read = await ReadAsync(buffer, cancellationToken)) != 0)

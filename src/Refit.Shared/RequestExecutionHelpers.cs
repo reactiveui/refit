@@ -12,6 +12,11 @@ internal static partial class RequestExecutionHelpers
     /// <summary>The error message used when the HTTP client has no base address configured.</summary>
     private const string BaseAddressRequiredMessage = "BaseAddress must be set on the HttpClient instance";
 
+#if !NET9_0_OR_GREATER
+    /// <summary>Identifies a Refit size-limit failure on frameworks that do not expose HTTP error categories.</summary>
+    private const string ResponseLimitFailureKey = "Refit.ResponseLimitFailure";
+#endif
+
     /// <summary>Throws when a client cannot build relative generated requests.</summary>
     /// <param name="client">The HTTP client to inspect.</param>
     /// <exception cref="InvalidOperationException">Thrown when no base address is configured.</exception>
@@ -600,25 +605,8 @@ internal static partial class RequestExecutionHelpers
 
         if (typeof(T) == typeof(string))
         {
-            var stream = settings.MaxResponseContentLength is { } maxBytes
-                ? await BufferResponseContentAsync(content, maxBytes, cancellationToken).ConfigureAwait(false)
-                : await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            string text;
-#if NET8_0_OR_GREATER
-            await using (stream.ConfigureAwait(false))
-#else
-            using (stream)
-#endif
-            {
-                using var reader = new StreamReader(stream);
-#if NET8_0_OR_GREATER
-                text = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-#else
-                cancellationToken.ThrowIfCancellationRequested();
-                text = await reader.ReadToEndAsync().ConfigureAwait(false);
-#endif
-            }
-
+            var text = await ReadTextResponseAsync(content, settings.MaxResponseContentLength, cancellationToken)
+                .ConfigureAwait(false);
             return (T)(object)text;
         }
 
@@ -705,6 +693,8 @@ internal static partial class RequestExecutionHelpers
         exception is not null && (content.Headers.ContentLength > settings.MaxResponseContentLength
 #if NET9_0_OR_GREATER
             || exception is HttpRequestException { HttpRequestError: HttpRequestError.ConfigurationLimitExceeded }
+#else
+            || (exception is HttpRequestException && exception.Data[ResponseLimitFailureKey] is true)
 #endif
         );
 
@@ -749,10 +739,7 @@ internal static partial class RequestExecutionHelpers
     private static async Task<Stream> BufferResponseContentAsync(HttpContent content, int maxBytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (content.Headers.ContentLength > maxBytes)
-        {
-            throw CreateResponseBufferLimitException(maxBytes);
-        }
+        ThrowIfDeclaredResponseTooLarge(content, maxBytes);
 
 #if NET9_0_OR_GREATER
         await content.LoadIntoBufferAsync(maxBytes, cancellationToken).ConfigureAwait(false);
@@ -770,16 +757,30 @@ internal static partial class RequestExecutionHelpers
         return stream;
     }
 
-    /// <summary>Creates the failure for a response larger than the buffer limit.</summary>
-    /// <param name="maxBytes">The buffer limit in bytes.</param>
-    /// <returns>The buffering exception.</returns>
+    /// <summary>Rejects a response whose declared length is over the limit.</summary>
+    /// <param name="content">The response content.</param>
+    /// <param name="maxBytes">The byte limit.</param>
+    /// <exception cref="HttpRequestException">The response exceeds the limit.</exception>
+    private static void ThrowIfDeclaredResponseTooLarge(HttpContent content, int? maxBytes)
+    {
+        if (content.Headers.ContentLength > maxBytes)
+        {
+            throw CreateResponseBufferLimitException(maxBytes.GetValueOrDefault());
+        }
+    }
+
+    /// <summary>Creates the failure for a response larger than the configured limit.</summary>
+    /// <param name="maxBytes">The byte limit.</param>
+    /// <returns>The size-limit exception.</returns>
     private static HttpRequestException CreateResponseBufferLimitException(int maxBytes)
     {
         var message = $"The response content exceeds the configured limit of {maxBytes} bytes.";
 #if NET9_0_OR_GREATER
         return new(HttpRequestError.ConfigurationLimitExceeded, message);
 #else
-        return new(message);
+        var exception = new HttpRequestException(message);
+        exception.Data[ResponseLimitFailureKey] = true;
+        return exception;
 #endif
     }
 
