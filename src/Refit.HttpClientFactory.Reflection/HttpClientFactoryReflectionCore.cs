@@ -54,7 +54,8 @@ internal static class HttpClientFactoryReflectionCore
         _ = builder.ConfigurePrimaryHttpMessageHandler(serviceProvider =>
             HttpClientFactoryHandlers.CreateInnerHandlerIfProvided(
                 ((ISettingsFor)serviceProvider.GetRequiredService(settingsType)).Settings)
-            ?? new HttpClientHandler());
+            ?? GeneratedPaging.CreatePrimaryHandler());
+        HttpClientFactoryHandlers.AddPaginationRedirectGuard(builder);
 
         // add typed client (register transient that resolves HttpClient from IHttpClientFactory and creates Refit client)
         _ = builder.Services.AddTransient(
@@ -105,7 +106,8 @@ internal static class HttpClientFactoryReflectionCore
         _ = builder.ConfigurePrimaryHttpMessageHandler(static serviceProvider =>
             HttpClientFactoryHandlers.CreateInnerHandlerIfProvided(
                 serviceProvider.GetRequiredService<SettingsFor<T>>().Settings)
-            ?? new HttpClientHandler());
+            ?? GeneratedPaging.CreatePrimaryHandler());
+        HttpClientFactoryHandlers.AddPaginationRedirectGuard(builder);
 
         // add typed client using framework AddTypedClient
         return builder.AddTypedClient(static (client, serviceProvider) =>

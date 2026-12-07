@@ -21,6 +21,13 @@ public sealed class RefitRequestsSettings
     /// <summary>Gets or sets a custom inner HttpMessageHandler. Does not work if you supply an HttpClient instance.</summary>
     public Func<HttpMessageHandler>? HttpMessageHandlerFactory { get; set; }
 
+    /// <summary>Gets or sets whether a caller-supplied pagination transport has automatic redirects disabled.</summary>
+    /// <remarks>
+    /// Set this only if the supplied HTTP pipeline does not automatically follow redirects.
+    /// Restricted link pagination checks Refit's default transports without this setting.
+    /// </remarks>
+    public bool PaginationClientDisablesAutomaticRedirects { get; set; }
+
     /// <summary>Gets the return-type adapters the opt-in reflection request builder uses to surface custom return
     /// shapes (for example <c>IObservable&lt;T&gt;</c> or <c>Result&lt;T&gt;</c>) from interface methods.</summary>
     /// <remarks>

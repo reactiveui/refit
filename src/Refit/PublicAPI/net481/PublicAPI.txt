@@ -243,10 +243,18 @@ public sealed class FormObjectAttribute : System.Attribute
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 public static class GeneratedPaging
 {
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static System.Net.Http.HttpMessageHandler CreatePrimaryHandler() { }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static System.Net.Http.DelegatingHandler CreateRedirectGuard() { }
     public static string? HeaderValue(Refit.IApiResponse response, string name) { }
     public static System.Uri? NextLink(Refit.IApiResponse response, string headerName) { }
     public static Refit.PageContinuation<int> NextOffset<TItem>(int offset, System.Collections.Generic.IEnumerable<TItem>? items, long? total) { }
     public static Refit.PageContinuation<TToken> NextValue<TToken>(TToken? next) where TToken : struct { }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static void RegisterRedirectGuardedClient(System.Net.Http.HttpClient client) { }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static void RequireNoRedirects(System.Net.Http.HttpClient client, System.Net.Http.HttpRequestMessage request, Refit.RefitSettings settings) { }
     public static Refit.NextLinkOriginPolicy SameOrigin(System.Net.Http.HttpClient client) { }
     public static System.Uri? ToLink(string? link) { }
 }
@@ -741,6 +749,7 @@ public sealed class RefitRequestsSettings
     public bool CaptureMethodArguments { get; set; }
     public System.Func<System.Net.Http.HttpMessageHandler>? HttpMessageHandlerFactory { get; set; }
     public System.Collections.Generic.Dictionary<string, object>? HttpRequestMessageOptions { get; init; }
+    public bool PaginationClientDisablesAutomaticRedirects { get; set; }
     public System.Collections.Generic.List<System.Type> ReturnTypeAdapters { get; }
     public bool ValidateHeaders { get; set; }
 }

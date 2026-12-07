@@ -37,7 +37,8 @@ internal static class HttpClientFactoryCore
         _ = builder.ConfigurePrimaryHttpMessageHandler(static serviceProvider =>
             HttpClientFactoryHandlers.CreateInnerHandlerIfProvided(
                 serviceProvider.GetRequiredService<SettingsFor<T>>().Settings)
-            ?? new HttpClientHandler());
+            ?? GeneratedPaging.CreatePrimaryHandler());
+        HttpClientFactoryHandlers.AddPaginationRedirectGuard(builder);
 
         // add typed client backed by the source generator only; throws clearly if no generated client exists
         return builder.AddTypedClient(static (client, serviceProvider) =>
