@@ -15,6 +15,9 @@ public partial class PagedEnumerableTests
     /// <summary>The largest page limit a generated run asks for.</summary>
     private const int MaxGeneratedLimit = 8;
 
+    /// <summary>A generated limit that lets two consecutive empty pages pass.</summary>
+    private const int TwoEmptyPages = 2;
+
     /// <summary>Gets a generator of listings: pages of items, some of them empty.</summary>
     private static Gen<int[][]> ListingGen { get; } = Gen.Int[0, 99].Array[0, 4].Array[1, MaxGeneratedPages];
 
@@ -63,6 +66,64 @@ public partial class PagedEnumerableTests
     public Task WithMaxPages_AnyNonPositiveLimit_IsRejected() =>
         Gen.Select(ListingGen, Gen.Int[int.MinValue, 0]).SampleAsync(static async (listing, limit) =>
             await Assert.That(() => Build(listing, 0).WithMaxPages(limit)).Throws<ArgumentOutOfRangeException>());
+
+    /// <summary>Compares consecutive empty-page limits with a listing model, with and without read-ahead.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public Task WithMaxConsecutiveEmptyPages_Listing_MatchesTheExpectedPrefix(CancellationToken cancellationToken) =>
+        Gen.Select(ListingGen, Gen.OneOf<int?>(null, 0, 1, TwoEmptyPages), Gen.Bool).SampleAsync(async (listing, limit, prefetch) =>
+        {
+            var sequence = Build(listing, 0).WithMaxConsecutiveEmptyPages(limit).WithMaxPages(listing.Length);
+            if (prefetch)
+            {
+                sequence = sequence.WithPrefetch();
+            }
+
+            var emptyPages = 0;
+            var stopAt = Array.FindIndex(listing, page =>
+            {
+                emptyPages = page.Length == 0 ? emptyPages + 1 : 0;
+                return emptyPages > limit;
+            });
+
+            List<int> actual = [];
+            Func<Task> collect = async () =>
+            {
+                await foreach (var item in sequence.WithCancellation(cancellationToken))
+                {
+                    actual.Add(item);
+                }
+            };
+
+            if (stopAt < 0)
+            {
+                await Assert.That(collect).ThrowsNothing();
+            }
+            else
+            {
+                await Assert.That(collect).ThrowsExactly<InvalidOperationException>();
+            }
+
+            var expected = listing.Take(stopAt < 0 ? listing.Length : stopAt).SelectMany(static page => page);
+            await Assert.That(actual.SequenceEqual(expected)).IsTrue();
+            await Assert.That((await CollectAsync(sequence.AsPages())).Count).IsEqualTo(listing.Length);
+        });
+
+    /// <summary>Verifies the default budget stops item reads without changing page reads or explicit opt-outs.</summary>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task EmptyPages_DefaultBudget_StopsOnlyItemEnumeration()
+    {
+        const int defaultBudget = 64;
+        int[][] listing = [.. Enumerable.Repeat(Array.Empty<int>(), defaultBudget + 1), [1]];
+        var sequence = Build(listing, 0);
+
+        await Assert.That(async () => await CollectAsync(sequence)).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(await CollectAsync(sequence.WithMaxConsecutiveEmptyPages(null))).IsEquivalentTo([1]);
+        await Assert.That((await CollectAsync(sequence.AsPages())).Count).IsEqualTo(listing.Length);
+        await Assert.That(() => sequence.WithMaxConsecutiveEmptyPages(-1)).Throws<ArgumentOutOfRangeException>();
+    }
 
     /// <summary>Verifies a page that is an unsuccessful response surfaces as an exception after the earlier items, never as a shorter sequence.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>

@@ -15,6 +15,9 @@ namespace Refit;
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 public sealed class PagedEnumerable<TPage, TItem> : IAsyncEnumerable<TItem>
 {
+    /// <summary>The number of empty pages the item enumerator may skip by default.</summary>
+    private const int DefaultMaxConsecutiveEmptyPages = 64;
+
     /// <summary>Starts an enumeration of pages given whether to read ahead and the page limit.</summary>
     private readonly Func<bool, int, IAsyncEnumerable<TPage>> _pages;
 
@@ -27,21 +30,27 @@ public sealed class PagedEnumerable<TPage, TItem> : IAsyncEnumerable<TItem>
     /// <summary>The most pages fetched by one enumeration.</summary>
     private readonly int _maxPages;
 
+    /// <summary>The most empty pages skipped in succession by the item enumerator.</summary>
+    private readonly int? _maxConsecutiveEmptyPages;
+
     /// <summary>Initializes a new instance of the <see cref="PagedEnumerable{TPage, TItem}"/> class.</summary>
     /// <param name="pages">Starts an enumeration of pages given whether to read ahead and the page limit.</param>
     /// <param name="items">Selects the items of a page.</param>
     /// <param name="prefetch">Whether the next page is requested while the consumer still holds the current one.</param>
     /// <param name="maxPages">The most pages fetched by one enumeration.</param>
+    /// <param name="maxConsecutiveEmptyPages">The most empty pages skipped in succession.</param>
     internal PagedEnumerable(
         Func<bool, int, IAsyncEnumerable<TPage>> pages,
         Func<TPage, IEnumerable<TItem>?> items,
         bool prefetch,
-        int maxPages)
+        int maxPages,
+        int? maxConsecutiveEmptyPages = DefaultMaxConsecutiveEmptyPages)
     {
         _pages = pages;
         _items = items;
         _prefetch = prefetch;
         _maxPages = maxPages;
+        _maxConsecutiveEmptyPages = maxConsecutiveEmptyPages;
     }
 
     /// <inheritdoc/>
@@ -56,7 +65,7 @@ public sealed class PagedEnumerable<TPage, TItem> : IAsyncEnumerable<TItem>
     /// <returns>A new sequence with read-ahead enabled.</returns>
     /// <remarks>At most one page is ever requested ahead. When the consumer stops, that request is cancelled and its page disposed.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public PagedEnumerable<TPage, TItem> WithPrefetch() => new(_pages, _items, true, _maxPages);
+    public PagedEnumerable<TPage, TItem> WithPrefetch() => new(_pages, _items, true, _maxPages, _maxConsecutiveEmptyPages);
 
     /// <summary>Returns a sequence that fetches at most <paramref name="pages"/> pages, however many the API has.</summary>
     /// <param name="pages">The page limit.</param>
@@ -65,7 +74,21 @@ public sealed class PagedEnumerable<TPage, TItem> : IAsyncEnumerable<TItem>
     public PagedEnumerable<TPage, TItem> WithMaxPages(int pages)
     {
         ArgumentOutOfRangeExceptionHelper.ThrowIfNegativeOrZero(pages);
-        return new(_pages, _items, _prefetch, pages);
+        return new(_pages, _items, _prefetch, pages, _maxConsecutiveEmptyPages);
+    }
+
+    /// <summary>Sets how many empty pages the item enumerator may skip in a row. Defaults to 64.</summary>
+    /// <param name="pages">The limit, or <see langword="null"/> to skip any number of empty pages.</param>
+    /// <returns>A new sequence with the limit applied.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="pages"/> is negative.</exception>
+    /// <remarks>
+    /// The limit resets when a page yields an item. Exceeding it throws <see cref="InvalidOperationException"/>.
+    /// Read-ahead may request one additional page. <see cref="AsPages"/> and <see cref="ToPageObservable"/> are unchanged.
+    /// </remarks>
+    public PagedEnumerable<TPage, TItem> WithMaxConsecutiveEmptyPages(int? pages)
+    {
+        ArgumentOutOfRangeExceptionHelper.ThrowIfNegative(pages.GetValueOrDefault(), nameof(pages));
+        return new(_pages, _items, _prefetch, _maxPages, pages);
     }
 
     /// <summary>Gets the items as an observable that enumerates from the first page on every subscription.</summary>
@@ -86,21 +109,31 @@ public sealed class PagedEnumerable<TPage, TItem> : IAsyncEnumerable<TItem>
     /// <summary>Enumerates the items of each page, keeping a page alive while its items are being consumed.</summary>
     /// <param name="cancellationToken">A token that cancels the enumeration.</param>
     /// <returns>An asynchronous sequence of items.</returns>
+    /// <exception cref="InvalidOperationException">The empty-page limit is exceeded.</exception>
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage] // async-iterator dispose-mode epilogue: the compiler-generated <>w__disposeMode false-edge cannot be exercised or removed.
     private async IAsyncEnumerable<TItem> EnumerateItemsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        var emptyPages = 0;
         await foreach (var page in AsPages().WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            var items = _items(page);
-            if (items is null)
+            using var items = _items(page)?.GetEnumerator();
+            if (items is not null && items.MoveNext())
             {
+                emptyPages = 0;
+                do
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    yield return items.Current;
+                }
+                while (items.MoveNext());
+
                 continue;
             }
 
-            foreach (var item in items)
+            emptyPages++;
+            if (emptyPages > _maxConsecutiveEmptyPages)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                yield return item;
+                throw new InvalidOperationException($"Pagination exceeded the limit of {_maxConsecutiveEmptyPages} consecutive empty pages.");
             }
         }
     }
