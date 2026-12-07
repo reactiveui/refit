@@ -11,11 +11,12 @@ permissions:
 
 jobs:
   build:
-    # Needed so the reusable workflow can optionally delete the temp per-OS artifacts it creates.
     permissions:
-      contents: read
-      actions: write
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@539ccaef870c12d41af0e96e7ac8518ebd456408 # main
+      contents: read # check out the code to build, test and analyse
+      actions: write # delete the per-OS coverage artifacts after the merge
+      pull-requests: write # post the Snyk summary comment
+      security-events: write # upload the CodeQL results
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@186ea046ee5df884980c3c0aa4fc1a0dc07df284 # main
     with:
       configuration: Release
       srcFolder: src
@@ -25,10 +26,18 @@ jobs:
       testProjects: |
         tests/**/*.csproj
         examples/Documentation/TestingFrameworks/TUnit/*.csproj
+      sonarProjectKey: reactiveui_refit
+      sonarOrganization: reactiveui
+      sonarExclusions: '**/tests/**,**/benchmarks/**,**/examples/**,**/TestResults/**'
+      # The smoke tests are standalone executables run outside the test harness, so no collector instruments them.
+      sonarCoverageExclusions: '**/tests/**,**/benchmarks/**,**/examples/**,**/*Tests/**,**/*Tests.cs,**/Generated/**,**/*.g.cs,**/Refit.NativeAotSmoke/**,**/Refit.NetFrameworkSmoke/**'
+      sonarCpdExclusions: '**/tests/**,**/benchmarks/**,**/examples/**'
+      sonarTestExclusions: '**/tests/**,**/benchmarks/**,**/examples/**'
     secrets:
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       SNYK_ORG_ID: ${{ secrets.SNYK_ORG_ID }}
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   native-aot:
     uses: ./.github/workflows/native-aot.yml
