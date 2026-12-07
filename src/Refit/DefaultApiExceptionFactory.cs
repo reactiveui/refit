@@ -14,17 +14,19 @@ public class DefaultApiExceptionFactory(RefitSettings refitSettings)
     /// <returns>A task that yields the created exception, or null when the response was successful.</returns>
     public ValueTask<Exception?> CreateAsync(HttpResponseMessage responseMessage) =>
         responseMessage?.IsSuccessStatusCode == false
-            ? CreateExceptionAsync(responseMessage, refitSettings)
+            ? CreateExceptionAsync(responseMessage, refitSettings, CancellationToken.None)
             : default;
 
     /// <summary>Builds an <see cref="ApiException"/> for the given unsuccessful response.</summary>
     /// <param name="responseMessage">The response message.</param>
     /// <param name="refitSettings">The Refit settings.</param>
+    /// <param name="cancellationToken">A token to cancel reading the response.</param>
     /// <returns>The created exception.</returns>
     /// <exception cref="InvalidOperationException"><paramref name="responseMessage"/> has no associated request message, which a custom <see cref="HttpMessageHandler"/> must set itself.</exception>
     internal static async ValueTask<Exception?> CreateExceptionAsync(
         HttpResponseMessage responseMessage,
-        RefitSettings refitSettings)
+        RefitSettings refitSettings,
+        CancellationToken cancellationToken)
     {
         var requestMessage =
             responseMessage.RequestMessage
@@ -34,7 +36,14 @@ public class DefaultApiExceptionFactory(RefitSettings refitSettings)
                 + "HttpResponseMessage.RequestMessage.");
 
         return await ApiException
-            .Create(requestMessage, requestMessage.Method, responseMessage, refitSettings)
+            .CreateWithContentAsync(
+                ApiException.CreateMessage(responseMessage.StatusCode, responseMessage.ReasonPhrase),
+                requestMessage,
+                requestMessage.Method,
+                responseMessage,
+                refitSettings,
+                null,
+                cancellationToken)
             .ConfigureAwait(false);
     }
 }

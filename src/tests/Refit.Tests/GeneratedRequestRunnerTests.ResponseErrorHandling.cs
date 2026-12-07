@@ -436,13 +436,15 @@ public partial class GeneratedRequestRunnerTests
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new ThrowingLoadContent(), }));
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = CreateSettings(serializer);
+        settings.MaxResponseContentLength = null;
 
         var thrown = await Assert
             .That(
                 () => GeneratedRequestRunner.SendAsync<GeneratedResult, GeneratedResult>(
                     client,
                     request,
-                    CreateSettings(serializer),
+                    settings,
                     isApiResponse: false,
                     shouldDisposeResponse: true,
                     bufferBody: false,

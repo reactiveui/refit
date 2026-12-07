@@ -110,20 +110,33 @@ public sealed partial class ApiExceptionTests
         await Assert.That(exception.Content!.Length).IsEqualTo(MaxContentLength);
     }
 
-    /// <summary>Verifies an unset maximum length leaves the error body intact.</summary>
+    /// <summary>Verifies an explicit opt-out leaves the error body intact.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MaxExceptionContentLengthUnsetReadsFullBody()
+    public async Task MaxExceptionContentLengthNullReadsFullBody()
     {
-        using var response = CreateErrorResponse(new('a', LongBodyLength));
+        const int largeBodyLength = 100_000;
+        using var response = CreateErrorResponse(new('a', largeBodyLength));
 
         var exception = await ApiException.Create(
             response.RequestMessage!,
             HttpMethod.Get,
             response,
-            new());
+            new() { MaxExceptionContentLength = null });
 
-        await Assert.That(exception.Content!.Length).IsEqualTo(LongBodyLength);
+        await Assert.That(exception.Content!.Length).IsEqualTo(largeBodyLength);
+    }
+
+    /// <summary>Verifies the default limit captures only the leading characters of a large error body.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DefaultMaxExceptionContentLengthCapsTheBody()
+    {
+        const int expectedLimit = 65_536;
+        using var response = CreateErrorResponse(new('a', expectedLimit + 1));
+        var exception = await ApiException.Create(response.RequestMessage!, HttpMethod.Get, response, new());
+
+        await Assert.That(exception.Content!.Length).IsEqualTo(expectedLimit);
     }
 
     /// <summary>Verifies a zero maximum length yields an empty error body.</summary>
