@@ -68,6 +68,17 @@ internal sealed class PaginationTransport : HttpMessageHandler
         base.Dispose(disposing);
     }
 
+    /// <summary>Throws on a platform where this transport cannot stop the browser from following redirects.</summary>
+    /// <exception cref="PlatformNotSupportedException">The platform cannot disable redirect handling.</exception>
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage] // Only a browser takes the throwing branch, and the tests cannot run in one.
+    private static void ThrowIfRedirectsCannotBeDisabled()
+    {
+        if (!CanSendRestricted)
+        {
+            throw new PlatformNotSupportedException("Restricted link pagination requires control over automatic redirects.");
+        }
+    }
+
     /// <summary>Selects the invoker that enforces the redirect policy for the request.</summary>
     /// <param name="request">The request to send.</param>
     /// <returns>The invoker that enforces its redirect policy.</returns>
@@ -80,12 +91,7 @@ internal sealed class PaginationTransport : HttpMessageHandler
     /// <exception cref="ObjectDisposedException">The transport has been disposed.</exception>
     private HttpMessageInvoker GetRestrictedInvoker()
     {
-#if NET6_0_OR_GREATER
-        if (OperatingSystem.IsBrowser())
-        {
-            throw new PlatformNotSupportedException("Restricted link pagination requires control over automatic redirects.");
-        }
-#endif
+        ThrowIfRedirectsCannotBeDisabled();
 
         lock (_gate)
         {

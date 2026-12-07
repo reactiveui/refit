@@ -102,6 +102,143 @@ public sealed class PaginationRedirectGuardTests
         await Task.WhenAll(ServeRedirectsAsync(listener, deadline.Token), CheckRedirectResponsesAsync(client, deadline.Token));
     }
 
+    /// <summary>Verifies the guard sends a restricted request to a transport it cannot inspect only when the caller trusts it.</summary>
+    /// <param name="trustClient">Whether the caller has verified the transport disables redirects.</param>
+    /// <param name="synchronous">Whether the request uses the synchronous send path.</param>
+    /// <param name="cancellationToken">The token that cancels the test.</param>
+    /// <returns>A task that completes after the request has been checked.</returns>
+    [Test]
+    [MatrixDataSource]
+    public async Task GuardSendsToOpaqueTransportOnlyWhenTrusted(bool trustClient, bool synchronous, CancellationToken cancellationToken)
+    {
+        using var transport = new OpaqueTransport();
+        using var request = CreateRestrictedRequest(trustClient);
+        using var invoker = new HttpMessageInvoker(new PaginationRedirectGuard { InnerHandler = transport });
+
+        var send = SendThrough(invoker, request, synchronous, cancellationToken);
+        if (trustClient)
+        {
+            await send();
+            await Assert.That(transport.Requests).IsEqualTo(1);
+        }
+        else
+        {
+            _ = await Assert.That(send).ThrowsExactly<InvalidOperationException>();
+            await Assert.That(transport.Requests).IsEqualTo(0);
+        }
+    }
+
+    /// <summary>Verifies the guard reads <see cref="SocketsHttpHandler.AllowAutoRedirect"/> before sending a restricted request.</summary>
+    /// <param name="allowAutoRedirect">Whether the transport follows redirects.</param>
+    /// <param name="synchronous">Whether the request uses the synchronous send path.</param>
+    /// <param name="cancellationToken">The token that cancels the test.</param>
+    /// <returns>A task that completes after the request has been checked.</returns>
+    [Test]
+    [MatrixDataSource]
+    public async Task GuardChecksSocketsHandlerRedirects(bool allowAutoRedirect, bool synchronous, CancellationToken cancellationToken)
+    {
+        // A failing connection proves the guard let the request reach the transport, without using the network.
+        var sockets = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = allowAutoRedirect,
+            ConnectCallback = static (_, _) => ValueTask.FromException<Stream>(new IOException("The test transport has no network.")),
+        };
+        using var request = CreateRestrictedRequest(trustClient: false);
+        using var invoker = new HttpMessageInvoker(new PaginationRedirectGuard { InnerHandler = sockets });
+
+        var send = SendThrough(invoker, request, synchronous, cancellationToken);
+        if (allowAutoRedirect)
+        {
+            _ = await Assert.That(send).ThrowsExactly<InvalidOperationException>();
+        }
+        else
+        {
+            _ = await Assert.That(send).Throws<HttpRequestException>();
+        }
+    }
+
+    /// <summary>Verifies the default transport routes synchronous ordinary and restricted requests to a real handler.</summary>
+    /// <param name="restricted">Whether the request is a restricted page request.</param>
+    /// <param name="cancellationToken">The token that cancels the test.</param>
+    /// <returns>A task that completes after the request has been checked.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TransportSendsSynchronousRequests(bool restricted, CancellationToken cancellationToken)
+    {
+        // A closed loopback port refuses the connection, which proves the request reached a real handler.
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        var target = new UriBuilder(Uri.UriSchemeHttp, IPAddress.Loopback.ToString(), port).Uri;
+
+        using var transport = new PaginationTransport();
+        using var invoker = new HttpMessageInvoker(transport, disposeHandler: false);
+        using var request = new HttpRequestMessage(HttpMethod.Get, target);
+        if (restricted)
+        {
+            using var client = HttpClientTestFactory.Create(FixtureAddress);
+            PaginationRedirectGuard.Require(client, request, trustClient: true);
+        }
+
+        _ = await Assert.That(SendThrough(invoker, request, synchronous: true, cancellationToken)).Throws<HttpRequestException>();
+    }
+
+    /// <summary>Verifies disposing the default transport twice is safe and stops restricted requests.</summary>
+    /// <param name="cancellationToken">The token that cancels the test.</param>
+    /// <returns>A task that completes after the request has been checked.</returns>
+    [Test]
+    public async Task TransportDisposedTwiceRejectsRestrictedRequests(CancellationToken cancellationToken)
+    {
+        var transport = new PaginationTransport();
+        transport.Dispose();
+        transport.Dispose();
+        using var invoker = new HttpMessageInvoker(transport, disposeHandler: false);
+        using var request = CreateRestrictedRequest(trustClient: true);
+
+        _ = await Assert.That(SendThrough(invoker, request, synchronous: false, cancellationToken)).ThrowsExactly<ObjectDisposedException>();
+    }
+
+    /// <summary>Creates a page request marked as restricted.</summary>
+    /// <param name="trustClient">Whether the caller trusts an uninspectable transport.</param>
+    /// <returns>The marked request.</returns>
+    private static HttpRequestMessage CreateRestrictedRequest(bool trustClient)
+    {
+        using var client = HttpClientTestFactory.Create(FixtureAddress);
+        PaginationRedirectGuard.RegisterClient(client);
+        var request = new HttpRequestMessage(HttpMethod.Get, FixtureAddress);
+        PaginationRedirectGuard.Require(client, request, trustClient);
+        return request;
+    }
+
+    /// <summary>Creates a delegate that sends a request through the synchronous or asynchronous path.</summary>
+    /// <param name="invoker">The invoker over the handler under test.</param>
+    /// <param name="request">The request to send.</param>
+    /// <param name="synchronous">Whether to use <see cref="HttpMessageInvoker.Send"/>.</param>
+    /// <param name="cancellationToken">The token that cancels the request.</param>
+    /// <returns>A delegate that sends the request and disposes the response.</returns>
+    private static Func<Task> SendThrough(HttpMessageInvoker invoker, HttpRequestMessage request, bool synchronous, CancellationToken cancellationToken) =>
+        synchronous
+            ? () =>
+            {
+                SendSynchronously(invoker, request, cancellationToken);
+                return Task.CompletedTask;
+            }
+            : async () =>
+            {
+                using var response = await invoker.SendAsync(request, cancellationToken);
+            };
+
+    /// <summary>Sends a request through <see cref="HttpMessageInvoker.Send"/>, the synchronous path under test.</summary>
+    /// <param name="invoker">The invoker over the handler under test.</param>
+    /// <param name="request">The request to send.</param>
+    /// <param name="cancellationToken">The token that cancels the request.</param>
+    private static void SendSynchronously(HttpMessageInvoker invoker, HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        using var response = invoker.Send(request, cancellationToken);
+    }
+
     /// <summary>Checks the responses to marked and ordinary requests sharing one client.</summary>
     /// <param name="client">The client configured to use the loopback fixture.</param>
     /// <param name="cancellationToken">The token that cancels HTTP requests.</param>
@@ -139,6 +276,24 @@ public sealed class PaginationRedirectGuardTests
             }
 
             await stream.WriteAsync(request?.StartsWith("GET /canonical ", StringComparison.Ordinal) == true ? ok : moved, cancellationToken);
+        }
+    }
+
+    /// <summary>A transport the guard cannot inspect, which records sends without contacting the network.</summary>
+    private sealed class OpaqueTransport : HttpMessageHandler
+    {
+        /// <summary>Gets the number of requests sent through the transport.</summary>
+        internal int Requests { get; private set; }
+
+        /// <inheritdoc/>
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(Send(request, cancellationToken));
+
+        /// <inheritdoc/>
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            return new(HttpStatusCode.OK) { RequestMessage = request };
         }
     }
 
