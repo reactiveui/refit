@@ -736,6 +736,8 @@ internal static partial class RequestExecutionHelpers
     /// <param name="maxBytes">The maximum size in bytes.</param>
     /// <param name="cancellationToken">A token to cancel buffering.</param>
     /// <returns>The stream owned by the buffered content.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is cancelled before or during buffering.</exception>
+    /// <exception cref="HttpRequestException">The response exceeds <paramref name="maxBytes"/>.</exception>
     private static async Task<Stream> BufferResponseContentAsync(HttpContent content, int maxBytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -744,7 +746,19 @@ internal static partial class RequestExecutionHelpers
 #if NET9_0_OR_GREATER
         await content.LoadIntoBufferAsync(maxBytes, cancellationToken).ConfigureAwait(false);
 #else
-        await content.LoadIntoBufferAsync(maxBytes).ConfigureAwait(false);
+        // This overload takes no token, so a server that trickles bytes would keep the read alive after cancellation.
+        // Disposing the content closes its stream and fails the pending read, which is reported as the cancellation.
+        using (cancellationToken.Register(static state => ((HttpContent)state!).Dispose(), content))
+        {
+            try
+            {
+                await content.LoadIntoBufferAsync(maxBytes).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(ex.Message, ex, cancellationToken);
+            }
+        }
 #endif
 
         // HttpContent can skip the bounded copy if a handler has already buffered it.
