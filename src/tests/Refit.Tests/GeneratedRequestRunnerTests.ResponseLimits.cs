@@ -22,7 +22,12 @@ public partial class GeneratedRequestRunnerTests
     /// <returns>A task representing the test.</returns>
     [Test]
     public Task SendAsync_ResponseLimit_UsesActualByteLength(CancellationToken cancellationToken) =>
-        Gen.Select(Gen.OneOf('x', 'é', '日').Array[0, MaxSampleLength], Gen.Int[0, MaxSampleLength], Gen.Int[1, MaxSampleChunk], Gen.OneOf<long?>(null, 0, 1), Gen.Bool)
+        Gen.Select(
+                Gen.OneOf('x', 'é', '日').Array[0, MaxSampleLength],
+                Gen.OneOf(Gen.Int[0, MaxSampleLength].Select(static size => (int?)size), Gen.Const((int?)null)),
+                Gen.Int[1, MaxSampleChunk],
+                Gen.OneOf<long?>(null, 0, 1),
+                Gen.Bool)
             .SampleAsync(async (chars, limit, chunk, declaredLength, useString) =>
             {
                 var body = new string(chars);
@@ -34,7 +39,7 @@ public partial class GeneratedRequestRunnerTests
                 using var client = CreateClient(handler);
                 using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
                 var settings = new RefitSettings { MaxResponseContentLength = limit };
-                var expectedSuccess = bytes.Length <= limit && declaredLength.GetValueOrDefault() <= limit;
+                var expectedSuccess = limit is null || (bytes.Length <= limit && declaredLength.GetValueOrDefault() <= limit);
                 if (useString)
                 {
                     var read = async () => await GeneratedRequestRunner.SendAsync<string, string>(client, request, settings, false, true, false, cancellationToken);
@@ -53,7 +58,10 @@ public partial class GeneratedRequestRunnerTests
                 // ApiResponse separates an unsuccessful read from the HTTP status code.
                 using var result = await GeneratedRequestRunner.SendAsync<ApiResponse<JsonLineRecord>, JsonLineRecord>(client, request, settings, true, false, false, cancellationToken);
                 await Assert.That(result!.Error is null).IsEqualTo(expectedSuccess);
-                await Assert.That(result.Content?.Name).IsEqualTo(expectedSuccess ? body : null);
+
+                // With limits off, deserialization keeps the original empty-body shortcut.
+                var empty = limit is null && declaredLength == 0;
+                await Assert.That(result.Content?.Name).IsEqualTo(expectedSuccess && !empty ? body : null);
             });
 
     /// <summary>Checks both parsers yield each accepted frame, then stop at the first frame outside the limit.</summary>
@@ -61,8 +69,8 @@ public partial class GeneratedRequestRunnerTests
     /// <returns>A task representing the test.</returns>
     [Test]
     public Task StreamingResponse_FrameLimit_IsIndependentOfReadBoundaries(CancellationToken cancellationToken) =>
-        Gen.Select(Gen.Int[1, MaxSampleLength], Gen.Int[1, MaxSampleChunk], Gen.OneOf("\n", "\r\n", "\r"), Gen.Bool, Gen.Bool)
-            .SampleAsync(async (length, chunk, separator, sse, overLimit) =>
+        Gen.Select(Gen.Int[1, MaxSampleLength], Gen.Int[1, MaxSampleChunk], Gen.OneOf("\n", "\r\n", "\r"), Gen.Bool, Gen.Bool, Gen.Bool)
+            .SampleAsync(async (length, chunk, separator, sse, overLimit, disableLimit) =>
             {
                 var lineEnding = !sse && separator == "\r" ? "\r\n" : separator;
                 var value = new string('é', length);
@@ -77,13 +85,13 @@ public partial class GeneratedRequestRunnerTests
                 using var handler = new CapturingHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content }));
                 using var client = CreateClient(handler);
                 using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
-                var settings = new RefitSettings { MaxStreamingFrameLength = frameSize };
+                var settings = new RefitSettings { MaxStreamingFrameLength = disableLimit ? null : frameSize };
 
                 await using var items = GeneratedRequestRunner.StreamAsync<string>(client, request, settings, CancellationToken.None, cancellationToken)
                     .GetAsyncEnumerator(cancellationToken);
                 await Assert.That(await items.MoveNextAsync()).IsTrue();
                 await Assert.That(items.Current).IsEqualTo(value);
-                if (overLimit)
+                if (overLimit && !disableLimit)
                 {
                     await Assert.That(async () => await items.MoveNextAsync()).ThrowsExactly<InvalidDataException>();
                     return;
@@ -93,6 +101,31 @@ public partial class GeneratedRequestRunnerTests
                 await Assert.That(items.Current).IsEqualTo(value);
                 await Assert.That(await items.MoveNextAsync()).IsFalse();
             });
+
+    /// <summary>Verifies an override affects only the Refit client configured with it.</summary>
+    /// <param name="useReflection">Whether to use the reflection request builder.</param>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ResponseLimitOverride_IsPerClient(bool useReflection, CancellationToken cancellationToken)
+    {
+        const string body = "report";
+        using var handler = new CapturingHandler(static (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) }));
+        using var client = CreateClient(handler);
+        var restricted = CreateApi(new() { MaxResponseContentLength = 1 });
+        var expanded = CreateApi(new() { MaxResponseContentLength = body.Length });
+        var unlimited = CreateApi(new() { MaxResponseContentLength = null });
+
+        await Assert.That(await expanded.GetWithCancellationAndReturn(cancellationToken)).IsEqualTo(body);
+        await Assert.That(await unlimited.GetWithCancellationAndReturn(cancellationToken)).IsEqualTo(body);
+        await Assert.That(async () => await restricted.GetWithCancellationAndReturn(cancellationToken)).ThrowsExactly<ApiException>();
+
+        ICancellableApi CreateApi(RefitSettings settings) => useReflection
+            ? RestService.For(client, RequestBuilder.ForType<ICancellableApi>(settings))
+            : RestService.ForGenerated<ICancellableApi>(client, settings);
+    }
 
     /// <summary>Checks that a body buffered by a handler still has to fit the limit.</summary>
     /// <param name="cancellationToken">The test token.</param>

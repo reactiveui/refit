@@ -60,6 +60,27 @@ See [why use Refit](https://www.reactiveui.net/documentation/refit/why-refit/) f
 manual HTTP code and trade-offs. The website records known behavior discrepancies beside
 the affected APIs.
 
+## Response limits
+
+Set these options on the `RefitSettings` for the client that needs a different limit:
+
+| Setting | Default | What it limits |
+| --- | --- | --- |
+| `MaxResponseContentLength` | 16 MiB | Bytes in a response that Refit reads as a string or deserializes. |
+| `MaxStreamingFrameLength` | 1 MiB | Bytes in each JSON line or server-sent event, excluding line endings. |
+| `MaxExceptionContentLength` | 65,536 characters | The leading characters captured in `ApiException.Content`. |
+
+For example, a reports client can accept larger responses and leave the other limits at their defaults:
+
+```csharp
+var settings = new RefitSettings { MaxResponseContentLength = 64 * 1024 * 1024 };
+var reports = RestService.ForGenerated<IReportsApi>(httpClient, settings);
+```
+
+Set any option to `null` to turn off that Refit limit for the client. The body and frame limits
+do not apply to raw `HttpResponseMessage`, `HttpContent`, or `Stream` return values, or to
+incrementally read JSON arrays.
+
 ## Public API map
 
 Use the [full API reference](https://www.reactiveui.net/documentation/refit/api-reference/)

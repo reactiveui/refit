@@ -110,10 +110,13 @@ public sealed partial class ApiExceptionTests
         await Assert.That(exception.Content!.Length).IsEqualTo(MaxContentLength);
     }
 
-    /// <summary>Verifies an explicit opt-out leaves the error body intact.</summary>
+    /// <summary>Verifies a higher limit or an opt-out leaves the error body intact.</summary>
+    /// <param name="disableLimit">Whether to disable the character limit instead of raising it.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MaxExceptionContentLengthNullReadsFullBody()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task MaxExceptionContentLengthOverrideReadsFullBody(bool disableLimit)
     {
         const int largeBodyLength = 100_000;
         using var response = CreateErrorResponse(new('a', largeBodyLength));
@@ -122,7 +125,7 @@ public sealed partial class ApiExceptionTests
             response.RequestMessage!,
             HttpMethod.Get,
             response,
-            new() { MaxExceptionContentLength = null });
+            new() { MaxExceptionContentLength = disableLimit ? null : largeBodyLength });
 
         await Assert.That(exception.Content!.Length).IsEqualTo(largeBodyLength);
     }
