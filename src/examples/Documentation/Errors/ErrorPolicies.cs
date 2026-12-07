@@ -105,9 +105,10 @@ internal static class ErrorPolicies
         IErrorsApi api = RestService.ForGenerated<IErrorsApi>(host.Client, settings);
         using ApiResponse<Person> defaultFailure = await api.GetRejectedResponseAsync(CancellationToken.None);
         SampleCheck.Equal(true, defaultFailure.HasRequestError(out _));
-        SampleCheck.Equal(false, redactorCalled);
-        SampleCheck.Equal(SampleToken, defaultFailure.Error?.RequestMessage.Headers.Authorization?.Parameter);
+        SampleCheck.Equal(true, redactorCalled);
+        SampleCheck.Equal(null, defaultFailure.Error?.RequestMessage.Headers.Authorization);
 
+        redactorCalled = false;
         bool factoryCalled = false;
         RefitSettings customSettings = new(host.Settings.ContentSerializer) { Exceptions = { ExceptionRedactor = redact } };
         customSettings.Exceptions.TransportExceptionFactory = (request, cause, _) =>

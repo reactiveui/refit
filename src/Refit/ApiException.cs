@@ -6,6 +6,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Refit;
 
@@ -237,7 +238,7 @@ public class ApiException : ApiExceptionBase
     /// <param name="refitSettings">Refit settings used to send the request.</param>
     /// <param name="innerException">Add an inner exception to the <see cref="ApiException"/>.</param>
     /// <returns>A newly created <see cref="ApiException"/>.</returns>
-    public static async Task<ApiException> Create(
+    public static Task<ApiException> Create(
         string exceptionMessage,
         HttpRequestMessage message,
         HttpMethod httpMethod,
@@ -246,7 +247,29 @@ public class ApiException : ApiExceptionBase
         Exception? innerException)
     {
         ArgumentExceptionHelper.ThrowIfNull(response);
+        return CreateWithContentAsync(exceptionMessage, message, httpMethod, response, refitSettings, innerException, CancellationToken.None);
+    }
 
+    /// <summary>Creates an exception and captures the response content.</summary>
+    /// <param name="exceptionMessage">The exception message.</param>
+    /// <param name="message">The HTTP request.</param>
+    /// <param name="httpMethod">The HTTP method.</param>
+    /// <param name="response">The HTTP response.</param>
+    /// <param name="refitSettings">The settings for error capture.</param>
+    /// <param name="innerException">The underlying error, if any.</param>
+    /// <param name="cancellationToken">A token to cancel reading the response.</param>
+    /// <returns>The API exception.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="response"/> is null.</exception>
+    public static async Task<ApiException> CreateWithContentAsync(
+        string exceptionMessage,
+        HttpRequestMessage message,
+        HttpMethod httpMethod,
+        HttpResponseMessage response,
+        RefitSettings refitSettings,
+        Exception? innerException,
+        CancellationToken cancellationToken)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(response);
         var exception = new ApiException(
             exceptionMessage,
             message,
@@ -256,7 +279,8 @@ public class ApiException : ApiExceptionBase
             response.ReasonPhrase,
             response.Headers,
             refitSettings,
-            innerException) { RequestContent = GetCapturedRequestContent(message), };
+            innerException)
+        { RequestContent = GetCapturedRequestContent(message), };
 
         if (response.Content is not null)
         {
@@ -264,10 +288,15 @@ public class ApiException : ApiExceptionBase
             {
                 RequestExecutionHelpers.MaterializeContentLength(response.Content);
                 exception.ContentHeaders = response.Content.Headers;
-                exception.Content = await ReadContentCappedAsync(
-                        response.Content,
-                        refitSettings.MaxExceptionContentLength)
-                    .ConfigureAwait(false);
+                if (!RequestExecutionHelpers.IsResponseBufferLimitFailure(response.Content, refitSettings, innerException))
+                {
+                    exception.Content = await ReadContentCappedAsync(
+                            response.Content,
+                            refitSettings.MaxExceptionContentLength,
+                            cancellationToken,
+                            rewind: innerException is not null && response.IsSuccessStatusCode)
+                        .ConfigureAwait(false);
+                }
 
                 // Content.Headers is never null on a real HttpContent, so only the ContentType/MediaType
                 // null cases are meaningful here and both are exercised by the tests.
@@ -278,6 +307,10 @@ public class ApiException : ApiExceptionBase
                 }
 
                 response.Content.Dispose();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception readException)
             {
@@ -376,42 +409,65 @@ public class ApiException : ApiExceptionBase
     /// <summary>Reads the response body as a string, bounding the number of characters when a limit is configured.</summary>
     /// <param name="content">The response content to read.</param>
     /// <param name="maxChars">The maximum number of characters to read, or <see langword="null"/> for unbounded.</param>
+    /// <param name="cancellationToken">A token to cancel reading the response.</param>
+    /// <param name="rewind">Whether a deserializer may have already read the buffered body.</param>
     /// <returns>The (possibly truncated) response body.</returns>
-    internal static async Task<string> ReadContentCappedAsync(HttpContent content, int? maxChars)
+    internal static async Task<string> ReadContentCappedAsync(
+        HttpContent content,
+        int? maxChars,
+        CancellationToken cancellationToken,
+        bool rewind = false)
     {
-        if (maxChars is not { } limit)
+        cancellationToken.ThrowIfCancellationRequested();
+#if NET6_0_OR_GREATER
+        if (maxChars is null)
         {
-            return await content.ReadAsStringAsync().ConfigureAwait(false);
+            return await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         }
+#endif
 
-        if (limit <= 0)
+        if (maxChars <= 0)
         {
             return string.Empty;
         }
 
-        var stream = await content.ReadAsStreamAsync().ConfigureAwait(false);
+        var charset = content.Headers.ContentType?.CharSet;
+        var encoding = string.IsNullOrWhiteSpace(charset) ? Encoding.UTF8 : Encoding.GetEncoding(charset!.Trim('"'));
+        var stream = await GetErrorContentStreamAsync(content, encoding, maxChars, rewind, cancellationToken).ConfigureAwait(false);
 #if NET6_0_OR_GREATER
         await using var streamScope = stream.ConfigureAwait(false);
+        using var reader = new StreamReader(stream, encoding, leaveOpen: true);
 #else
         using var streamScope = stream;
-#endif
-        using var reader = new StreamReader(stream);
-        var buffer = new char[limit];
-        var total = 0;
-        while (total < limit)
+        using var reader = new StreamReader(new CancellationReadStream(stream, cancellationToken), encoding);
+        if (maxChars is null)
         {
+            return await reader.ReadToEndAsync().ConfigureAwait(false);
+        }
+#endif
+        const int readSize = 1024;
+        var limit = maxChars.Value;
+        var buffer = new char[Math.Min(limit, readSize)];
+        var body = new StringBuilder(buffer.Length);
+        while (body.Length < limit)
+        {
+            var count = Math.Min(buffer.Length, limit - body.Length);
+#if NET6_0_OR_GREATER
             var read = await reader
-                .ReadBlockAsync(buffer, total, limit - total)
+                .ReadAsync(buffer.AsMemory(0, count), cancellationToken)
                 .ConfigureAwait(false);
+#else
+            var read = await reader.ReadAsync(buffer, 0, count).ConfigureAwait(false);
+#endif
             if (read == 0)
             {
                 break;
             }
 
-            total += read;
+            _ = body.Append(buffer, 0, read);
         }
 
-        return new(buffer, 0, total);
+        return body.ToString();
     }
 
     /// <summary>Builds the exception message from the status code and reason phrase.</summary>
@@ -437,4 +493,68 @@ public class ApiException : ApiExceptionBase
             ? captured as string
             : null;
 #endif
+
+    /// <summary>Opens the error stream or recovers a prefix of the buffer after a serializer disposed its stream.</summary>
+    /// <param name="content">The response content.</param>
+    /// <param name="encoding">The expected text encoding.</param>
+    /// <param name="maxChars">The maximum number of characters to capture.</param>
+    /// <param name="rewind">Whether a deserializer may have already read the buffered body.</param>
+    /// <param name="cancellationToken">A token to cancel reading the response.</param>
+    /// <returns>The stream to decode.</returns>
+    private static async Task<Stream> GetErrorContentStreamAsync(
+        HttpContent content,
+        Encoding encoding,
+        int? maxChars,
+        bool rewind,
+        CancellationToken cancellationToken)
+    {
+        var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        if (!rewind)
+        {
+            return stream;
+        }
+
+        if (stream.CanSeek)
+        {
+            stream.Position = 0;
+            return stream;
+        }
+
+        if (stream.CanRead || maxChars is not { } limit)
+        {
+            return stream;
+        }
+
+        // HttpContent retains its buffer after the serializer disposes the cached read stream.
+        // Copy only enough bytes to decode the requested prefix, even if a BOM changes the encoding.
+        const int maxPreambleLength = 4;
+        var bytesPerCharacter = Math.Max(maxPreambleLength, encoding.GetMaxByteCount(1));
+        var maxBytes = (int)Math.Min(int.MaxValue, ((long)bytesPerCharacter * limit) + maxPreambleLength);
+        var prefix = new ErrorBodyPrefixStream(maxBytes, cancellationToken);
+        var copied = false;
+        try
+        {
+#if NET6_0_OR_GREATER
+            await content.CopyToAsync(prefix, cancellationToken).ConfigureAwait(false);
+#else
+            await content.CopyToAsync(prefix).ConfigureAwait(false);
+#endif
+            copied = true;
+        }
+        finally
+        {
+            // The caller owns the prefix only when the copy succeeds.
+            if (!copied)
+            {
+#if NET6_0_OR_GREATER
+                await prefix.DisposeAsync().ConfigureAwait(false);
+#else
+                prefix.Dispose();
+#endif
+            }
+        }
+
+        prefix.Position = 0;
+        return prefix;
+    }
 }

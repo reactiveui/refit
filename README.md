@@ -60,6 +60,41 @@ See [why use Refit](https://www.reactiveui.net/documentation/refit/why-refit/) f
 manual HTTP code and trade-offs. The website records known behavior discrepancies beside
 the affected APIs.
 
+## Response limits
+
+Set these options on the `RefitSettings` for the client that needs a different limit:
+
+| Setting | Default | What it limits |
+| --- | --- | --- |
+| `MaxResponseContentLength` | 16 MiB | Bytes in a response that Refit reads as a string or deserializes. |
+| `MaxStreamingFrameLength` | 1 MiB | Bytes in each JSON line or server-sent event, excluding line endings. |
+| `MaxExceptionContentLength` | 65,536 characters | The leading characters captured in `ApiException.Content`. |
+
+For example, a reports client can accept larger responses and leave the other limits at their defaults:
+
+```csharp
+var settings = new RefitSettings { MaxResponseContentLength = 64 * 1024 * 1024 };
+var reports = RestService.ForGenerated<IReportsApi>(httpClient, settings);
+```
+
+Set any option to `null` to turn off that Refit limit for the client. Callers must enforce
+their own read limits for raw `HttpResponseMessage`, `HttpContent`, and `Stream` return values.
+
+Refit decodes a `Task<string>` response as bytes arrive, without buffering a second copy of
+the body. The returned string still needs to fit in memory. For large feeds, declare an
+endpoint returning `IAsyncEnumerable<T>` and process each item as it arrives. Use JSON Lines
+or server-sent events for a per-frame limit. JSON arrays are read incrementally, but the
+frame setting does not cap individual array elements.
+
+To consume the same hardened stream as an `IObservable<T>`, pass the endpoint as a factory:
+
+```csharp
+var reports = StreamingResponse.ToObservable(() => api.StreamReports());
+```
+
+Each subscription makes its own request, and disposing the subscription cancels its stream.
+Existing Refit methods declared as `IObservable<T>` still return one value per response.
+
 ## Public API map
 
 Use the [full API reference](https://www.reactiveui.net/documentation/refit/api-reference/)

@@ -8,11 +8,22 @@ namespace Refit;
 [System.Diagnostics.DebuggerDisplay("RefitExceptionsSettings")]
 public sealed class RefitExceptionsSettings
 {
+    /// <summary>The default maximum number of error body characters to capture.</summary>
+    private const int DefaultMaxExceptionContentLength = 64 * 1024;
+
+    /// <summary>The factory delegate used when the caller has not configured a custom factory.</summary>
+    private readonly Func<HttpResponseMessage, ValueTask<Exception?>> _defaultExceptionFactory;
+
+    /// <summary>The settings used to create HTTP exceptions.</summary>
+    private readonly RefitSettings _settings;
+
     /// <summary>Initializes a new instance of the <see cref="RefitExceptionsSettings"/> class.</summary>
     /// <param name="settings">The settings used when constructing exceptions.</param>
     internal RefitExceptionsSettings(RefitSettings settings)
     {
-        ExceptionFactory = new DefaultApiExceptionFactory(settings).CreateAsync;
+        _settings = settings;
+        _defaultExceptionFactory = new DefaultApiExceptionFactory(settings).CreateAsync;
+        ExceptionFactory = _defaultExceptionFactory;
         TransportExceptionFactory = settings.DefaultTransportExceptionFactory();
     }
 
@@ -42,23 +53,21 @@ public sealed class RefitExceptionsSettings
     /// </remarks>
     public bool CaptureRequestContent { get; set; }
 
-    /// <summary>
-    /// Gets or sets the maximum number of characters of an error response body that are read into
-    /// <see cref="ApiException.Content"/> (defaults to <see langword="null"/>, meaning unbounded).
-    /// </summary>
+    /// <summary>Gets or sets the maximum number of error body characters captured in <see cref="ApiException.Content"/>. Defaults to 65,536.</summary>
     /// <remarks>
     /// Error responses are read with <see cref="HttpCompletionOption.ResponseHeadersRead"/>, so
-    /// <see cref="HttpClient.MaxResponseContentBufferSize"/> does not apply. A hostile or oversized error body can
-    /// therefore drive unbounded memory allocation while constructing the <see cref="ApiException"/>. Set a limit to
-    /// bound that read; the body is truncated to the first <c>value</c> characters.
+    /// <see cref="HttpClient.MaxResponseContentBufferSize"/> does not apply. Set to <see langword="null"/> to capture the full body.
     /// </remarks>
-    public int? MaxExceptionContentLength { get; set; }
+    public int? MaxExceptionContentLength { get; set; } = DefaultMaxExceptionContentLength;
 
     /// <summary>
     /// Gets or sets a hook invoked just before an <see cref="ApiExceptionBase"/> is returned, allowing sensitive data
     /// to be scrubbed before the exception propagates (defaults to <see langword="null"/>).
     /// </summary>
     /// <remarks>
+    /// The built-in HTTP response and transport exception factories invoke this hook.
+    /// A custom factory controls its own redaction.
+    /// <para>
     /// An <see cref="ApiException"/> retains the live request (including the <c>Authorization</c> header and any secret
     /// <c>[Header]</c> values), the optionally captured request body, and the raw response headers (including
     /// <c>Set-Cookie</c>) and body. Logging and telemetry libraries that serialize exceptions by walking properties
@@ -70,6 +79,7 @@ public sealed class RefitExceptionsSettings
     ///     if (ex is ApiException api) api.Content = null;
     /// };
     /// </code>
+    /// </para>
     /// </remarks>
     public Action<ApiExceptionBase>? ExceptionRedactor { get; set; }
 
@@ -88,4 +98,23 @@ public sealed class RefitExceptionsSettings
     /// </para>
     /// </remarks>
     public Func<HttpRequestMessage, Exception, CancellationToken, Exception> TransportExceptionFactory { get; set; }
+
+    /// <summary>Creates an exception, passing cancellation to the default factory.</summary>
+    /// <param name="response">The response to inspect.</param>
+    /// <param name="cancellationToken">A token to cancel reading the response.</param>
+    /// <returns>The exception, or null if none applies.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="response"/> is null.</exception>
+    public ValueTask<Exception?> CreateExceptionAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(response);
+        var factory = ExceptionFactory;
+        if (factory != _defaultExceptionFactory)
+        {
+            return factory(response);
+        }
+
+        return response.IsSuccessStatusCode
+            ? default
+            : DefaultApiExceptionFactory.CreateExceptionAsync(response, _settings, cancellationToken);
+    }
 }

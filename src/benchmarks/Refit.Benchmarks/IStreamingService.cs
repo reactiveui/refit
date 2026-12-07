@@ -16,4 +16,9 @@ public interface IStreamingService
     /// <returns>The deserialized users.</returns>
     [Get("/items")]
     Task<List<User>> GetItemsAsync();
+
+    /// <summary>Reads the response as text.</summary>
+    /// <returns>The decoded response.</returns>
+    [Get("/items")]
+    Task<string> GetItemsTextAsync();
 }

@@ -232,6 +232,7 @@ public partial class GeneratedRequestRunnerTests
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
         var settings = CreateSettings();
+        settings.MaxResponseContentLength = 0;
         var exceptionFactoryCalled = false;
         settings.ExceptionFactory = _ =>
         {
@@ -263,11 +264,13 @@ public partial class GeneratedRequestRunnerTests
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = responseContent, }));
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = CreateSettings();
+        settings.MaxResponseContentLength = 0;
 
         var result = await GeneratedRequestRunner.SendAsync<HttpContent, HttpContent>(
             client,
             request,
-            CreateSettings(),
+            settings,
             isApiResponse: false,
             shouldDisposeResponse: false,
             bufferBody: false,
@@ -286,11 +289,13 @@ public partial class GeneratedRequestRunnerTests
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("streamed-response"), }));
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = CreateSettings();
+        settings.MaxResponseContentLength = 0;
 
         var result = await GeneratedRequestRunner.SendAsync<Stream, Stream>(
             client,
             request,
-            CreateSettings(),
+            settings,
             isApiResponse: false,
             shouldDisposeResponse: false,
             bufferBody: false,
@@ -376,10 +381,10 @@ public partial class GeneratedRequestRunnerTests
         await Assert.That(serializer.DeserializeCallCount).IsEqualTo(1);
     }
 
-    /// <summary>Verifies that best-effort response buffering failures do not prevent serializer deserialization.</summary>
+    /// <summary>Verifies that response buffering can fail without blocking the serializer when limits are disabled.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
-    public async Task SendAsyncIgnoresResponseBufferingFailuresBeforeDeserializing()
+    public async Task SendAsyncIgnoresResponseBufferingFailuresWhenLimitIsDisabled()
     {
         var serializer = new RecordingContentSerializer { DeserializedValue = new GeneratedResult(BufferedResultValue), };
         var handler = new CapturingHandler(
@@ -387,11 +392,13 @@ public partial class GeneratedRequestRunnerTests
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new ThrowingLoadContent(), }));
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = CreateSettings(serializer);
+        settings.MaxResponseContentLength = null;
 
         var result = await GeneratedRequestRunner.SendAsync<GeneratedResult, GeneratedResult>(
             client,
             request,
-            CreateSettings(serializer),
+            settings,
             isApiResponse: false,
             shouldDisposeResponse: true,
             bufferBody: false,

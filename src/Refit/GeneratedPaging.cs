@@ -2,6 +2,8 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace Refit;
 
 /// <summary>Runtime helpers used by source-generated <see cref="PagedAttribute"/> methods.</summary>
@@ -13,6 +15,29 @@ public static class GeneratedPaging
 
     /// <summary>The relation type of the link to the following page.</summary>
     private const string NextRelation = "next";
+
+    /// <summary>Creates the default primary handler for clients with restricted pagination support.</summary>
+    /// <returns>The primary handler.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static HttpMessageHandler CreatePrimaryHandler() => new PaginationTransport();
+
+    /// <summary>Creates the guard for a Refit HTTP client pipeline.</summary>
+    /// <returns>A handler that verifies the transport for restricted page requests.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static DelegatingHandler CreateRedirectGuard() => new PaginationRedirectGuard();
+
+    /// <summary>Registers a client whose pipeline includes the pagination redirect guard.</summary>
+    /// <param name="client">The client that includes the guard.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void RegisterRedirectGuardedClient(HttpClient client) => PaginationRedirectGuard.RegisterClient(client);
+
+    /// <summary>Requires a non-redirecting transport for a restricted page request.</summary>
+    /// <param name="client">The HTTP client that will send the request.</param>
+    /// <param name="request">The request to send.</param>
+    /// <param name="settings">Settings describing a caller-supplied transport.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void RequireNoRedirects(HttpClient client, HttpRequestMessage request, RefitSettings settings) =>
+        PaginationRedirectGuard.Require(client, request, settings.Requests.PaginationClientDisablesAutomaticRedirects);
 
     /// <summary>Computes the offset of the page after one that began at <paramref name="offset"/>, from the total item count.</summary>
     /// <typeparam name="TItem">The item type carried by a page.</typeparam>

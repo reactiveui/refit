@@ -137,6 +137,9 @@ internal static class PagedMethodEmission
         }
 
         var bodyIndent = argumentIndent + SpanBufferEmission.Indent(1);
+        var redirectGuard = paging.Continuation.Origin == PagingOrigin.Any
+            ? string.Empty
+            : $"{bodyIndent}{GeneratedPagingHelper}RequireNoRedirects(this.Client, {names.Request}, {names.Settings});\n";
         return string.Concat(
             parameters,
             "\n",
@@ -162,6 +165,7 @@ internal static class PagedMethodEmission
             ";\n",
             bodyIndent,
             "}\n\n",
+            redirectGuard,
             bodyIndent,
             LiteralEmissionHelpers.ReturnStatementPrefix,
             BuildPageSend(methodModel.Request, names.Request, names, bodyIndent + SpanBufferEmission.Indent(1)),

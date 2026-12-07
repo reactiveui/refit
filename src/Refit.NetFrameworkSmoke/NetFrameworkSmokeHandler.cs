@@ -18,12 +18,20 @@ internal sealed class NetFrameworkSmokeHandler : HttpMessageHandler
     /// <summary>Gets the absolute URI of the most recent request.</summary>
     internal Uri? LastRequestUri { get; private set; }
 
+    /// <summary>Gets the body served for <c>/stalled</c>, which never delivers a byte until it is disposed.</summary>
+    internal StalledResponseStream StalledBody { get; } = new();
+
     /// <inheritdoc/>
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
         LastRequestUri = request.RequestUri;
+
+        if (request.RequestUri?.AbsolutePath == "/stalled")
+        {
+            return new(HttpStatusCode.OK) { Content = new StreamContent(StalledBody) };
+        }
 
         if (request.RequestUri?.AbsolutePath == "/todos")
         {

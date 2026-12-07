@@ -17,6 +17,12 @@ namespace Refit;
     Justification = "The default exception-factory delegate captures the settings instance but is only invoked after construction completes.")]
 public class RefitSettings
 {
+    /// <summary>The default maximum size of a response read into memory.</summary>
+    private const int DefaultMaxResponseContentLength = 16 * 1024 * 1024;
+
+    /// <summary>The default maximum size of a JSON line or server-sent event.</summary>
+    private const int DefaultMaxStreamingFrameLength = 1024 * 1024;
+
     /// <summary>Initializes a new instance of the <see cref="RefitSettings"/> class.</summary>
     public RefitSettings() => Exceptions = new(this);
 
@@ -211,6 +217,30 @@ public class RefitSettings
         set => Exceptions.MaxExceptionContentLength = value;
     }
 
+    /// <summary>Gets or sets the maximum response body size in bytes for deserialized results and strings. Defaults to 16 MiB.</summary>
+    /// <remarks>Set to <see langword="null"/> to disable the limit. Raw response messages, content, and streams are not limited.</remarks>
+    public int? MaxResponseContentLength
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeExceptionHelper.ThrowIfNegative(value.GetValueOrDefault());
+            field = value;
+        }
+    } = DefaultMaxResponseContentLength;
+
+    /// <summary>Gets or sets the maximum size in bytes of a JSON line or server-sent event. Defaults to 1 MiB.</summary>
+    /// <remarks>Line endings are not counted. Set to <see langword="null"/> to disable the limit. JSON arrays are not limited.</remarks>
+    public int? MaxStreamingFrameLength
+    {
+        get;
+        set
+        {
+            ArgumentOutOfRangeExceptionHelper.ThrowIfNegative(value.GetValueOrDefault());
+            field = value;
+        }
+    } = DefaultMaxStreamingFrameLength;
+
     /// <summary>Gets or sets <see cref="RefitExceptionsSettings.ExceptionRedactor"/>.</summary>
     public Action<ApiExceptionBase>? ExceptionRedactor
     {
@@ -372,6 +402,15 @@ public class RefitSettings
     /// other exception in an <see cref="ApiRequestException"/> that captures the request and these settings.
     /// </returns>
     internal Func<HttpRequestMessage, Exception, CancellationToken, Exception> DefaultTransportExceptionFactory() =>
-        (req, ex, ct) =>
-            ex is OperationCanceledException && ct.IsCancellationRequested ? ex : new ApiRequestException(req, req.Method, this, ex);
+        (request, error, cancellationToken) =>
+        {
+            if (error is OperationCanceledException && cancellationToken.IsCancellationRequested)
+            {
+                return error;
+            }
+
+            var exception = new ApiRequestException(request, request.Method, this, error);
+            ExceptionRedactor?.Invoke(exception);
+            return exception;
+        };
 }

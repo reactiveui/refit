@@ -2,9 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-#if !NET9_0_OR_GREATER
 using System.Buffers;
-#endif
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Http.Json;
 using System.Net.ServerSentEvents;
@@ -213,7 +211,6 @@ public sealed class SystemTextJsonContentSerializer(JsonSerializerOptions jsonSe
     internal static bool DeclaredTypeIsPolymorphic(Type type, JsonSerializerOptions jsonSerializerOptions) =>
         GetJsonTypeInfo(type, jsonSerializerOptions).PolymorphismOptions is not null;
 
-#if !NET9_0_OR_GREATER
     /// <summary>Determines whether a buffered line is blank, ignoring a trailing carriage return and treating spaces and tabs as blank.</summary>
     /// <param name="lineBuffer">The buffer holding the line bytes.</param>
     /// <param name="lineStart">The offset of the line.</param>
@@ -250,7 +247,6 @@ public sealed class SystemTextJsonContentSerializer(JsonSerializerOptions jsonSe
         ArrayPool<byte>.Shared.Return(buffer);
         return larger;
     }
-#endif
 
     /// <summary>Gets the JSON type metadata for the given runtime type from the supplied options.</summary>
     /// <param name="type">The runtime type to resolve metadata for.</param>
@@ -361,16 +357,9 @@ public sealed class SystemTextJsonContentSerializer(JsonSerializerOptions jsonSe
         "Design",
         "SST2307:Generic method type parameters should be inferable from the parameters",
         Justification = "Type parameter intentionally specified explicitly by callers.")]
-    internal IAsyncEnumerable<T?> DeserializeJsonLinesAsync<T>(Stream stream, CancellationToken cancellationToken)
-    {
-#if NET9_0_OR_GREATER
-        // .NET 9 added the topLevelValues overload, which reads a stream of whitespace-separated
-        // top-level JSON values - exactly the JSON Lines framing - without per-line buffering.
-        return JsonSerializer.DeserializeAsyncEnumerable(stream, GetJsonTypeInfo<T>(), topLevelValues: true, cancellationToken);
-#else
-        return SystemTextJsonStreamingDeserializer.DeserializeJsonLinesManualAsync<T>(stream, ReadyOptions, cancellationToken);
-#endif
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal IAsyncEnumerable<T?> DeserializeJsonLinesAsync<T>(Stream stream, CancellationToken cancellationToken) =>
+        SystemTextJsonStreamingDeserializer.DeserializeJsonLinesManualAsync<T>(stream, ReadyOptions, cancellationToken);
 
     /// <summary>Streams the JSON <c>data</c> payload of each server-sent event, yielding one deserialized value per event as it arrives.</summary>
     /// <typeparam name="T">The element type each event's <c>data</c> payload is deserialized to.</typeparam>

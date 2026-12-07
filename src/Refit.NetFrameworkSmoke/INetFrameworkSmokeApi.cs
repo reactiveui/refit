@@ -45,4 +45,10 @@ internal interface INetFrameworkSmokeApi
     [Get("/{**path}")]
     [QueryUriFormat(UriFormat.Unescaped)]
     Task<string> GetEncodedUnescapedCatchAllAsync([Encoded] string path);
+
+    /// <summary>Fetches a todo whose response body never arrives.</summary>
+    /// <param name="cancellationToken">A token that cancels the request, including reading the body.</param>
+    /// <returns>The fetched todo; the call only ends when it is cancelled.</returns>
+    [Get("/stalled")]
+    Task<Todo> GetStalledTodoAsync(CancellationToken cancellationToken);
 }

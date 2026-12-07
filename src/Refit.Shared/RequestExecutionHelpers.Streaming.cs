@@ -44,7 +44,7 @@ internal static partial class RequestExecutionHelpers
                     .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                     .ConfigureAwait(false);
 
-                var exception = await settings.ExceptionFactory(response).ConfigureAwait(false);
+                var exception = await settings.Exceptions.CreateExceptionAsync(response, cancellationToken).ConfigureAwait(false);
                 if (exception is not null)
                 {
                     throw exception;
@@ -57,15 +57,17 @@ internal static partial class RequestExecutionHelpers
                 var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
                 await using (stream.ConfigureAwait(false))
                 {
-                    await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, stream, format, cancellationToken)
+                    var framedStream = LimitStreamingFrames(stream, format, settings.MaxStreamingFrameLength);
+                    await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, framedStream ?? stream, format, cancellationToken)
                         .ConfigureAwait(false))
                     {
                         yield return item;
                     }
                 }
 #else
-                using var stream = await content.ReadAsStreamAsync().ConfigureAwait(false);
-                await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, stream, format, cancellationToken)
+                using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                var framedStream = LimitStreamingFrames(stream, format, settings.MaxStreamingFrameLength);
+                await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, framedStream ?? stream, format, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     yield return item;
@@ -129,4 +131,14 @@ internal static partial class RequestExecutionHelpers
             ? StreamingContentFormat.JsonLines
             : StreamingContentFormat.JsonArray;
     }
+
+    /// <summary>Wraps a framed response when a frame limit applies.</summary>
+    /// <param name="stream">The response stream.</param>
+    /// <param name="format">The framing of the stream.</param>
+    /// <param name="maxBytes">The maximum frame size in bytes.</param>
+    /// <returns>The wrapper, if needed.</returns>
+    private static FramedResponseStream? LimitStreamingFrames(Stream stream, StreamingContentFormat format, int? maxBytes) =>
+        format != StreamingContentFormat.JsonArray && maxBytes is { } limit
+            ? new FramedResponseStream(stream, format, limit)
+            : null;
 }
