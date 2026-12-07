@@ -26,4 +26,23 @@ internal interface INetFrameworkSmokeApi
     /// <returns>The raw response body.</returns>
     [Get("/search")]
     Task<string> SearchAsync(string q, int page);
+
+    /// <summary>Fetches a caller-supplied path through a root catch-all.</summary>
+    /// <param name="path">The caller-supplied path.</param>
+    /// <returns>The raw response body.</returns>
+    [Get("/{**path}")]
+    Task<string> GetCatchAllAsync(string path);
+
+    /// <summary>Fetches a caller-encoded path through a root catch-all, used verbatim.</summary>
+    /// <param name="path">The caller-supplied, already encoded path.</param>
+    /// <returns>The raw response body.</returns>
+    [Get("/{**path}")]
+    Task<string> GetEncodedCatchAllAsync([Encoded] string path);
+
+    /// <summary>Fetches a caller-encoded path through a root catch-all that is re-encoded as unescaped.</summary>
+    /// <param name="path">The caller-supplied, already encoded path.</param>
+    /// <returns>The raw response body.</returns>
+    [Get("/{**path}")]
+    [QueryUriFormat(UriFormat.Unescaped)]
+    Task<string> GetEncodedUnescapedCatchAllAsync([Encoded] string path);
 }
