@@ -281,8 +281,11 @@ internal static class PagingSample
         SampleCheck.Equal(before, http.Requests.Count);
     }
 
-    /// <summary>Creates settings whose serializer uses the generated JSON metadata.</summary>
+    /// <summary>Creates settings for the local stubs, which never follow redirects.</summary>
     /// <returns>New settings for a client.</returns>
     private static RefitSettings CreateJsonSettings() =>
-        new(new SystemTextJsonContentSerializer(JsonOptions));
+        new(new SystemTextJsonContentSerializer(JsonOptions))
+        {
+            Requests = { PaginationClientDisablesAutomaticRedirects = true },
+        };
 }

@@ -46,7 +46,9 @@ internal sealed class PagedApiHandler(int totalItems, int pageSize) : HttpMessag
     /// <summary>Creates a client for any Refit interface whose requests reach this server.</summary>
     /// <typeparam name="TApi">The Refit interface.</typeparam>
     /// <returns>The generated client.</returns>
-    internal TApi CreateClientFor<TApi>() => RestService.For<TApi>(HttpClientTestFactory.Create(this, new(Origin)));
+    internal TApi CreateClientFor<TApi>() => RestService.For<TApi>(
+        HttpClientTestFactory.Create(this, new(Origin)),
+        new RefitSettings { Requests = { PaginationClientDisablesAutomaticRedirects = true } });
 
     /// <summary>Creates a client for <see cref="IPagedItemsApi"/> whose requests reach this server.</summary>
     /// <param name="bearerToken">A token sent as the Authorization header of every request the client makes, or <see langword="null"/> for none.</param>

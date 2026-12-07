@@ -80,6 +80,7 @@ namespace Refit.Implementation
                             refitRequest.RequestUri = refitPageLink;
                         }
 
+                        global::Refit.GeneratedPaging.RequireNoRedirects(this.Client, refitRequest, refitSettings);
                         return global::Refit.GeneratedRequestRunner.SendAsync<global::Refit.ApiResponse<global::System.Collections.Generic.List<global::RefitGeneratorTest.IGeneratedClient.Repo>>, global::System.Collections.Generic.List<global::RefitGeneratorTest.IGeneratedClient.Repo>>(
                             this.Client,
                             refitRequest,

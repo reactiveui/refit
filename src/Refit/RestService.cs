@@ -213,28 +213,20 @@ public static class RestService
         ArgumentExceptionHelper.ThrowIfNullOrWhiteSpace(hostUrl);
 #endif
 
-        // check to see if user provided custom auth token
-        HttpMessageHandler? innerHandler = null;
-        if (settings is not null)
+        var innerHandler = settings?.HttpMessageHandlerFactory?.Invoke() ?? new PaginationTransport();
+        if (settings?.AuthorizationHeaderValueGetter is { } authorize)
         {
-            if (settings.HttpMessageHandlerFactory is not null)
-            {
-                innerHandler = settings.HttpMessageHandlerFactory();
-            }
-
-            if (settings.AuthorizationHeaderValueGetter is not null)
-            {
-                innerHandler = new AuthenticatedHttpClientHandler(
-                    settings.AuthorizationHeaderValueGetter,
-                    innerHandler);
-            }
+            innerHandler = new AuthenticatedHttpClientHandler(authorize, innerHandler);
         }
 
         // Under RFC 3986 resolution the trailing slash is significant (it controls whether a relative path is
         // appended to or replaces the base path), so preserve the host URL as supplied. The legacy mode trims it
         // because it prepends the base path itself.
         var baseAddress = settings?.UrlResolution == UrlResolutionMode.Rfc3986 ? hostUrl : hostUrl.TrimEnd('/');
-        return new(innerHandler ?? new HttpClientHandler()) { BaseAddress = new(baseAddress) };
+        var guard = new PaginationRedirectGuard { InnerHandler = innerHandler };
+        var client = new HttpClient(guard) { BaseAddress = new(baseAddress) };
+        PaginationRedirectGuard.RegisterClient(client);
+        return client;
     }
 
     /// <summary>Runs the generated-factory registrations declared by the assembly that owns a Refit interface.</summary>

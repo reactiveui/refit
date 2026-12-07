@@ -17,7 +17,9 @@ internal static class HttpClientFactoryHandlers
         Func<IServiceProvider, ISettingsFor> settingsResolver)
     {
         _ = builder.ConfigurePrimaryHttpMessageHandler(serviceProvider =>
-            settingsResolver(serviceProvider).Settings?.HttpMessageHandlerFactory?.Invoke() ?? new HttpClientHandler());
+            settingsResolver(serviceProvider).Settings?.HttpMessageHandlerFactory?.Invoke() ?? GeneratedPaging.CreatePrimaryHandler());
+
+        AddPaginationRedirectGuard(builder);
 
         _ = builder.ConfigureAdditionalHttpMessageHandlers((handlers, serviceProvider) =>
         {
@@ -28,6 +30,14 @@ internal static class HttpClientFactoryHandlers
 
             handlers.Add(new AuthenticatedHttpClientHandler(null, getToken));
         });
+    }
+
+    /// <summary>Installs the redirect guard and registers clients that use it.</summary>
+    /// <param name="builder">The HTTP client builder to configure.</param>
+    internal static void AddPaginationRedirectGuard(IHttpClientBuilder builder)
+    {
+        _ = builder.AddHttpMessageHandler(GeneratedPaging.CreateRedirectGuard);
+        _ = builder.ConfigureHttpClient(GeneratedPaging.RegisterRedirectGuardedClient);
     }
 
     /// <summary>Builds the inner HTTP message handler from the supplied settings, if any.</summary>
@@ -47,7 +57,7 @@ internal static class HttpClientFactoryHandlers
             {
                 innerHandler = new AuthenticatedHttpClientHandler(
                     settings.AuthorizationHeaderValueGetter,
-                    innerHandler);
+                    innerHandler ?? GeneratedPaging.CreatePrimaryHandler());
             }
         }
 

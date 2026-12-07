@@ -123,6 +123,8 @@ public static class PagedEnumerable
     /// A relative link resolves against the request URI of a page that is an <see cref="IApiResponse"/>, otherwise
     /// against the previous link, otherwise against the first origin the policy allows. A refused link surfaces as an
     /// <see cref="InvalidOperationException"/> once the consumer has finished with the page that carried it.
+    /// The policy validates links passed to the fetch delegate. To enforce origin restrictions for redirects too,
+    /// the delegate must disable automatic redirects or check each redirect against the same policy.
     /// </remarks>
     public static PagedEnumerable<TPage, TItem> FromLinks<TPage, TItem>(
         NextLinkOriginPolicy originPolicy,

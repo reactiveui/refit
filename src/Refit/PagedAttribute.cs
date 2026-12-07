@@ -18,6 +18,9 @@ namespace Refit;
 /// follows links, names <see cref="Next"/> or <see cref="NextHeader"/>, and states which origins a link may point at with
 /// one of <see cref="Origins"/>, <see cref="SameOrigin"/> or <see cref="AnyOrigin"/>. The method cannot declare a
 /// cancellation token, because enumeration supplies it, and cannot be generic.
+/// Requests using <see cref="Origins"/> or <see cref="SameOrigin"/> do not follow HTTP redirects. For a supplied
+/// <see cref="HttpClient"/>, disable redirects in its handler pipeline and set
+/// <see cref="RefitRequestsSettings.PaginationClientDisablesAutomaticRedirects"/>.
 /// </remarks>
 /// <example>
 /// <code>
