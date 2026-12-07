@@ -372,6 +372,15 @@ public class RefitSettings
     /// other exception in an <see cref="ApiRequestException"/> that captures the request and these settings.
     /// </returns>
     internal Func<HttpRequestMessage, Exception, CancellationToken, Exception> DefaultTransportExceptionFactory() =>
-        (req, ex, ct) =>
-            ex is OperationCanceledException && ct.IsCancellationRequested ? ex : new ApiRequestException(req, req.Method, this, ex);
+        (request, error, cancellationToken) =>
+        {
+            if (error is OperationCanceledException && cancellationToken.IsCancellationRequested)
+            {
+                return error;
+            }
+
+            var exception = new ApiRequestException(request, request.Method, this, error);
+            ExceptionRedactor?.Invoke(exception);
+            return exception;
+        };
 }
