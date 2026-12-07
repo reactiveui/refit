@@ -72,6 +72,32 @@ public class ExceptionFactoryTests
         await handler.VerifyAllCalledAsync();
     }
 
+    /// <summary>Verifies that the default factory, called directly, creates no exception for a successful response.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task DefaultFactoryReturnsNullForSuccessfulResponse()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "http://api/succeeded");
+        using var response = new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request };
+        var settings = new RefitSettings();
+
+        var exception = await settings.ExceptionFactory(response);
+
+        await Assert.That(exception).IsNull();
+    }
+
+    /// <summary>Verifies that the default factory, called directly, creates no exception when there is no response.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task DefaultFactoryReturnsNullForMissingResponse()
+    {
+        var factory = new DefaultApiExceptionFactory(new RefitSettings());
+
+        var exception = await factory.CreateAsync(null!);
+
+        await Assert.That(exception).IsNull();
+    }
+
     /// <summary>Verifies that the factory-returned exception is thrown from a void call.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
