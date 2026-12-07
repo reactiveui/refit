@@ -24,6 +24,27 @@ public sealed class FramedResponseStreamTests
         await Assert.That(() => stream.Seek(0, SeekOrigin.Begin)).ThrowsExactly<NotSupportedException>();
         await Assert.That(() => stream.SetLength(0)).ThrowsExactly<NotSupportedException>();
         await Assert.That(() => stream.Write([], 0, 0)).ThrowsExactly<NotSupportedException>();
+        await Assert.That(stream.Flush).ThrowsNothing();
+    }
+
+    /// <summary>Verifies the array-based asynchronous read applies the same frame limit as the memory-based read.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ReadAsync_ArrayOverload_EnforcesTheFrameLimit(CancellationToken cancellationToken)
+    {
+        var firstLine = "x\n"u8.ToArray();
+        await using var inner = new MemoryStream([.. firstLine, .. "yy\n"u8]);
+        await using var stream = new FramedResponseStream(inner, StreamingContentFormat.JsonLines, 1);
+        var buffer = new byte[firstLine.Length];
+
+        // A method group reaches the array overload that older parsers call.
+        Func<byte[], int, int, CancellationToken, Task<int>> readAsync = stream.ReadAsync;
+
+        // "x\n" fits; "yy" returns the accepted "y" first and reports the oversized frame on the next read.
+        await Assert.That(await readAsync(buffer, 0, buffer.Length, cancellationToken)).IsEqualTo(firstLine.Length);
+        await Assert.That(await readAsync(buffer, 0, buffer.Length, cancellationToken)).IsEqualTo(1);
+        await Assert.That(async () => await readAsync(buffer, 0, buffer.Length, cancellationToken)).ThrowsExactly<InvalidDataException>();
     }
 
     /// <summary>Verifies synchronous reads enforce the limit without rejecting frames ending in CRLF.</summary>

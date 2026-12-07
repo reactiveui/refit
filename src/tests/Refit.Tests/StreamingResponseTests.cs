@@ -98,6 +98,24 @@ public class StreamingResponseTests
         await Assert.That(observer.Terminated.Task.IsCompleted).IsFalse();
     }
 
+    /// <summary>Verifies an observable delivers every item and completes when the sequence ends.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObservableStreaming_FiniteSequence_Completes(CancellationToken cancellationToken)
+    {
+        var observer = new RecordingObserver<int>();
+
+        using (StreamingResponse.ToObservable(static () => CountAsync(ExpectedId3)).Subscribe(observer))
+        {
+            await observer.Terminated.Task.WaitAsync(StreamTimeout, cancellationToken);
+        }
+
+        await Assert.That(observer.Snapshot()).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(observer.Error).IsNull();
+    }
+
     /// <summary>Verifies streaming works through the reflection (non-inline) path for a dynamic route.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -389,6 +407,18 @@ public class StreamingResponseTests
         }
 
         await Assert.That(ids).IsEquivalentTo([ExpectedId8]);
+    }
+
+    /// <summary>Yields the numbers from one up to a count, one at a time.</summary>
+    /// <param name="count">The last number to yield.</param>
+    /// <returns>The numbers in order.</returns>
+    private static async IAsyncEnumerable<int> CountAsync(int count)
+    {
+        for (var value = 1; value <= count; value++)
+        {
+            await Task.Yield();
+            yield return value;
+        }
     }
 
     /// <summary>Creates a streaming fixture backed by a mock handler returning the given payload.</summary>

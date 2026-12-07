@@ -531,6 +531,7 @@ public class ApiException : ApiExceptionBase
         var bytesPerCharacter = Math.Max(maxPreambleLength, encoding.GetMaxByteCount(1));
         var maxBytes = (int)Math.Min(int.MaxValue, ((long)bytesPerCharacter * limit) + maxPreambleLength);
         var prefix = new ErrorBodyPrefixStream(maxBytes, cancellationToken);
+        var copied = false;
         try
         {
 #if NET6_0_OR_GREATER
@@ -538,17 +539,22 @@ public class ApiException : ApiExceptionBase
 #else
             await content.CopyToAsync(prefix).ConfigureAwait(false);
 #endif
-            prefix.Position = 0;
-            return prefix;
+            copied = true;
         }
-        catch
+        finally
         {
+            // The caller owns the prefix only when the copy succeeds.
+            if (!copied)
+            {
 #if NET6_0_OR_GREATER
-            await prefix.DisposeAsync().ConfigureAwait(false);
+                await prefix.DisposeAsync().ConfigureAwait(false);
 #else
-            prefix.Dispose();
+                prefix.Dispose();
 #endif
-            throw;
+            }
         }
+
+        prefix.Position = 0;
+        return prefix;
     }
 }

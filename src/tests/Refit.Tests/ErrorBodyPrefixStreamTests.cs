@@ -30,4 +30,19 @@ public sealed class ErrorBodyPrefixStreamTests
 
         await Assert.That(stream.ToArray()).IsEquivalentTo(expected);
     }
+
+    /// <summary>Verifies copying buffered HTTP content, which writes through the array overload, keeps only the prefix.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task CopyFromContent_OverLimit_RetainsOnlyThePrefix(CancellationToken cancellationToken)
+    {
+        var expected = "prefix"u8.ToArray();
+        using var content = new ByteArrayContent("prefix and more"u8.ToArray());
+        await using var stream = new ErrorBodyPrefixStream(expected.Length, cancellationToken);
+
+        await content.CopyToAsync(stream, cancellationToken);
+
+        await Assert.That(stream.ToArray()).IsEquivalentTo(expected);
+    }
 }

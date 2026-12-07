@@ -110,7 +110,7 @@ internal sealed class FramedResponseStream(Stream inner, StreamingContentFormat 
         if (requestedData && bytes.IsEmpty && format == StreamingContentFormat.ServerSentEvents && _ssePreambleBytes > maxBytes)
         {
             _limitExceeded = true;
-            ThrowIfLimitExceeded();
+            throw CreateLimitException();
         }
 
         for (var index = 0; index < bytes.Length; index++)
@@ -124,12 +124,7 @@ internal sealed class FramedResponseStream(Stream inner, StreamingContentFormat 
             }
 
             _limitExceeded = true;
-            if (index == 0)
-            {
-                ThrowIfLimitExceeded();
-            }
-
-            return index;
+            return index == 0 ? throw CreateLimitException() : index;
         }
 
         return bytes.Length;
@@ -215,7 +210,12 @@ internal sealed class FramedResponseStream(Stream inner, StreamingContentFormat 
     {
         if (_limitExceeded)
         {
-            throw new InvalidDataException($"The streaming response frame exceeds the configured limit of {maxBytes} bytes.");
+            throw CreateLimitException();
         }
     }
+
+    /// <summary>Creates the error for a frame larger than the configured limit.</summary>
+    /// <returns>The frame-limit error.</returns>
+    private InvalidDataException CreateLimitException() =>
+        new($"The streaming response frame exceeds the configured limit of {maxBytes} bytes.");
 }

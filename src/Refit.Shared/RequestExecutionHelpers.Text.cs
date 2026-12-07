@@ -45,7 +45,7 @@ internal static partial class RequestExecutionHelpers
     /// <param name="stream">The stream owned by the caller.</param>
     /// <param name="maxBytes">The configured limit, or null when unlimited.</param>
     /// <param name="requestCancellationToken">The cancellation token used by legacy stream readers.</param>
-    private sealed class TextResponseReadStream(Stream stream, int? maxBytes, CancellationToken requestCancellationToken) : DelegatingStream(stream, ownsInnerStream: false)
+    internal sealed class TextResponseReadStream(Stream stream, int? maxBytes, CancellationToken requestCancellationToken) : DelegatingStream(stream, ownsInnerStream: false)
     {
         /// <summary>The configured limit, used when reporting an oversized response.</summary>
         private readonly int _maxBytes = maxBytes.GetValueOrDefault();
