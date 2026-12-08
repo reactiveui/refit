@@ -110,18 +110,37 @@ public sealed partial class ApiExceptionTests
         await Assert.That(exception.Content!.Length).IsEqualTo(MaxContentLength);
     }
 
-    /// <summary>Verifies an unset maximum length leaves the error body intact.</summary>
+    /// <summary>Verifies the finite default maximum truncates an oversized error body.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task MaxExceptionContentLengthUnsetReadsFullBody()
+    public async Task DefaultMaxExceptionContentLengthTruncatesOversizedBody()
     {
-        using var response = CreateErrorResponse(new('a', LongBodyLength));
+        var settings = new RefitSettings();
+        var defaultLimit = settings.MaxExceptionContentLength!.Value;
+        using var response = CreateErrorResponse(new('a', defaultLimit + 1));
 
         var exception = await ApiException.Create(
             response.RequestMessage!,
             HttpMethod.Get,
             response,
-            new());
+            settings);
+
+        await Assert.That(exception.Content!.Length).IsEqualTo(defaultLimit);
+    }
+
+    /// <summary>Verifies callers can explicitly opt out when they intentionally need the complete error body.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MaxExceptionContentLengthNullReadsFullBody()
+    {
+        using var response = CreateErrorResponse(new('a', LongBodyLength));
+        var settings = new RefitSettings { MaxExceptionContentLength = null };
+
+        var exception = await ApiException.Create(
+            response.RequestMessage!,
+            HttpMethod.Get,
+            response,
+            settings);
 
         await Assert.That(exception.Content!.Length).IsEqualTo(LongBodyLength);
     }

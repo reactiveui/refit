@@ -117,6 +117,46 @@ public class StreamingResponseTests
         await Assert.That(ids).IsEquivalentTo([ExpectedId10, ExpectedId20]);
     }
 
+    /// <summary>Verifies one oversized JSON Lines frame is rejected before the streaming serializer sees it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RejectsOversizedJsonLinesFrame()
+    {
+        var fixture = CreateFixture(
+            "application/x-ndjson",
+            "{\"id\":123}\n",
+            maxStreamingFrameLength: 4);
+
+        await Assert
+            .That(async () =>
+            {
+                await foreach (var item in fixture.GetLines())
+                {
+                    _ = item;
+                }
+            })
+            .ThrowsExactly<ResponseContentLimitExceededException>();
+    }
+
+    /// <summary>Verifies many bounded JSON Lines frames remain incremental when their total exceeds the frame limit.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StreamsManyBoundedJsonLinesFrames()
+    {
+        var fixture = CreateFixture(
+            "application/x-ndjson",
+            "{\"id\":1}\n{\"id\":2}\n{\"id\":3}\n",
+            maxStreamingFrameLength: 10);
+
+        var ids = new List<int>();
+        await foreach (var item in fixture.GetLines())
+        {
+            ids.Add(item!.Id);
+        }
+
+        await Assert.That(ids).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
+    }
+
     /// <summary>Verifies a server-sent events response yields one item per <c>data</c> event.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -131,6 +171,46 @@ public class StreamingResponseTests
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2]);
+    }
+
+    /// <summary>Verifies one oversized server-sent event is rejected before its payload is materialized.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RejectsOversizedServerSentEvent()
+    {
+        var fixture = CreateFixture(
+            EventStreamMediaType,
+            "data: {\"id\":123}\n\n",
+            maxStreamingFrameLength: 8);
+
+        await Assert
+            .That(async () =>
+            {
+                await foreach (var item in fixture.GetEvents())
+                {
+                    _ = item;
+                }
+            })
+            .ThrowsExactly<ResponseContentLimitExceededException>();
+    }
+
+    /// <summary>Verifies the frame limit does not impose a total limit on incremental JSON-array streaming.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StreamsJsonArrayOutsideFrameLimit()
+    {
+        var fixture = CreateFixture(
+            JsonMediaType,
+            ThreeItemJson,
+            maxStreamingFrameLength: 1);
+
+        var ids = new List<int>();
+        await foreach (var item in fixture.GetArray())
+        {
+            ids.Add(item!.Id);
+        }
+
+        await Assert.That(ids).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
     }
 
     /// <summary>Verifies server-sent events stream through the reflection (non-inline) path for a dynamic route.</summary>
@@ -367,11 +447,20 @@ public class StreamingResponseTests
     /// <param name="payload">The response body.</param>
     /// <param name="serializer">An optional content serializer; the default is used when null.</param>
     /// <returns>The streaming API fixture.</returns>
-    private static IStreamingApi CreateFixture(string mediaType, string payload, IHttpContentSerializer? serializer = null)
+    private static IStreamingApi CreateFixture(
+        string mediaType,
+        string payload,
+        IHttpContentSerializer? serializer = null,
+        int? maxStreamingFrameLength = null)
     {
         var handler = new StubHttp { { new RouteMatcher { Template = "*", Reusable = true }, Reply.Content(new StringContent(payload, System.Text.Encoding.UTF8, mediaType)) }, };
 
         var settings = serializer is null ? new RefitSettings() : new RefitSettings(serializer);
+        if (maxStreamingFrameLength is not null)
+        {
+            settings.MaxStreamingFrameLength = maxStreamingFrameLength;
+        }
+
         settings.HttpMessageHandlerFactory = () => handler;
         return RestService.For<IStreamingApi>(BaseUrl, settings);
     }

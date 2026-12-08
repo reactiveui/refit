@@ -232,6 +232,7 @@ public partial class GeneratedRequestRunnerTests
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
         var settings = CreateSettings();
+        settings.MaxResponseContentLength = 0;
         var exceptionFactoryCalled = false;
         settings.ExceptionFactory = _ =>
         {
@@ -263,11 +264,13 @@ public partial class GeneratedRequestRunnerTests
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = responseContent, }));
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = CreateSettings();
+        settings.MaxResponseContentLength = 0;
 
         var result = await GeneratedRequestRunner.SendAsync<HttpContent, HttpContent>(
             client,
             request,
-            CreateSettings(),
+            settings,
             isApiResponse: false,
             shouldDisposeResponse: false,
             bufferBody: false,
@@ -286,11 +289,13 @@ public partial class GeneratedRequestRunnerTests
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("streamed-response"), }));
         using var client = CreateClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, RelativeResourcePath);
+        var settings = CreateSettings();
+        settings.MaxResponseContentLength = 0;
 
         var result = await GeneratedRequestRunner.SendAsync<Stream, Stream>(
             client,
             request,
-            CreateSettings(),
+            settings,
             isApiResponse: false,
             shouldDisposeResponse: false,
             bufferBody: false,

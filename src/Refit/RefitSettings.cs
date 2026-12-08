@@ -17,6 +17,18 @@ namespace Refit;
     Justification = "The default exception-factory delegate captures the settings instance but is only invoked after construction completes.")]
 public class RefitSettings
 {
+    /// <summary>The default maximum buffered response body size, in bytes.</summary>
+    private const long DefaultMaxResponseContentLength = 16 * 1024 * 1024;
+
+    /// <summary>The default maximum streaming frame size, in bytes.</summary>
+    private const int DefaultMaxStreamingFrameLength = 1024 * 1024;
+
+    /// <summary>The configured maximum buffered response body size.</summary>
+    private long? _maxResponseContentLength = DefaultMaxResponseContentLength;
+
+    /// <summary>The configured maximum streaming frame size.</summary>
+    private int? _maxStreamingFrameLength = DefaultMaxStreamingFrameLength;
+
     /// <summary>Initializes a new instance of the <see cref="RefitSettings"/> class.</summary>
     public RefitSettings() => Exceptions = new(this);
 
@@ -209,6 +221,53 @@ public class RefitSettings
     {
         get => Exceptions.MaxExceptionContentLength;
         set => Exceptions.MaxExceptionContentLength = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum number of response body bytes Refit buffers before deserializing a materialized
+    /// response (defaults to 16 MiB). Set to <see langword="null"/> to opt out of the limit.
+    /// </summary>
+    /// <remarks>
+    /// The limit applies to the bytes actually read, including chunked content and content expanded by a decompression
+    /// handler. Responses returned as <see cref="HttpResponseMessage"/>, <see cref="HttpContent"/>, or <see cref="Stream"/>
+    /// remain caller-owned and are not buffered or limited by Refit.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
+    public long? MaxResponseContentLength
+    {
+        get => _maxResponseContentLength;
+        set
+        {
+            if (value < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "The response content limit cannot be negative.");
+            }
+
+            _maxResponseContentLength = value;
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum number of bytes in one JSON Lines or server-sent event frame (defaults to 1 MiB).
+    /// Set to <see langword="null"/> to opt out of the limit.
+    /// </summary>
+    /// <remarks>
+    /// The limit resets at each frame boundary, so the total length of a streamed response remains unbounded.
+    /// Streaming a top-level JSON array remains incremental and is not subject to this framing limit.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
+    public int? MaxStreamingFrameLength
+    {
+        get => _maxStreamingFrameLength;
+        set
+        {
+            if (value < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "The streaming frame limit cannot be negative.");
+            }
+
+            _maxStreamingFrameLength = value;
+        }
     }
 
     /// <summary>Gets or sets <see cref="RefitExceptionsSettings.ExceptionRedactor"/>.</summary>

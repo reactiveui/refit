@@ -82,7 +82,9 @@ internal static partial class RequestExecutionHelpers
                 .SendAsync(request, token)
                 .ConfigureAwait(false);
 
-            var exception = await settings.ExceptionFactory(response).ConfigureAwait(false);
+            var exception = await settings.Exceptions
+                .CreateExceptionAsync(response, token)
+                .ConfigureAwait(false);
             if (exception is null)
             {
                 return;
@@ -147,7 +149,7 @@ internal static partial class RequestExecutionHelpers
             disposeResponse = options.ShouldDisposeResponse;
 
             var exception = typeof(T) != typeof(HttpResponseMessage)
-                ? await settings.ExceptionFactory(response).ConfigureAwait(false)
+                ? await settings.Exceptions.CreateExceptionAsync(response, token).ConfigureAwait(false)
                 : null;
 
             // A non-ApiResponse error hands ownership of the response to the thrown exception, so it must outlive this scope.
@@ -469,9 +471,18 @@ internal static partial class RequestExecutionHelpers
                         .ConfigureAwait(false)
                     : default;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
-            exception = await CreateDeserializationExceptionAsync(request, response, settings, ex)
+            exception = await CreateDeserializationExceptionAsync(
+                    request,
+                    response,
+                    settings,
+                    ex,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -532,7 +543,8 @@ internal static partial class RequestExecutionHelpers
                 request.Method,
                 response,
                 settings,
-                ex).ConfigureAwait(false);
+                ex,
+                cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -541,12 +553,14 @@ internal static partial class RequestExecutionHelpers
     /// <param name="response">The response message.</param>
     /// <param name="settings">The Refit settings to use.</param>
     /// <param name="exception">The original exception.</param>
+    /// <param name="cancellationToken">A token to cancel exception-content capture.</param>
     /// <returns>The wrapped exception, or null when a configured factory returns null.</returns>
     internal static async ValueTask<Exception?> CreateDeserializationExceptionAsync(
         HttpRequestMessage request,
         HttpResponseMessage response,
         RefitSettings settings,
-        Exception exception) =>
+        Exception exception,
+        CancellationToken cancellationToken) =>
         settings.DeserializationExceptionFactory is not null
             ? await settings.DeserializationExceptionFactory(response, exception)
                 .ConfigureAwait(false)
@@ -556,7 +570,8 @@ internal static partial class RequestExecutionHelpers
                 request.Method,
                 response,
                 settings,
-                exception).ConfigureAwait(false);
+                exception,
+                cancellationToken).ConfigureAwait(false);
 
     /// <summary>Deserializes the response content into the requested type.</summary>
     /// <typeparam name="T">The type to deserialize into.</typeparam>
@@ -592,6 +607,15 @@ internal static partial class RequestExecutionHelpers
             var stream = (object)
                 await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             return (T)stream;
+        }
+
+        if (settings.MaxResponseContentLength is { } maxResponseContentLength)
+        {
+            content = new BoundedResponseContent(
+                content,
+                maxResponseContentLength,
+                cancellationToken);
+            response.Content = content;
         }
 
         if (typeof(T) == typeof(string))
@@ -700,6 +724,10 @@ internal static partial class RequestExecutionHelpers
         try
         {
             await content.LoadIntoBufferAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (ResponseContentLimitExceededException)
+        {
+            throw;
         }
         catch (Exception bufferingException)
         {

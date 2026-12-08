@@ -44,7 +44,9 @@ internal static partial class RequestExecutionHelpers
                     .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                     .ConfigureAwait(false);
 
-                var exception = await settings.ExceptionFactory(response).ConfigureAwait(false);
+                var exception = await settings.Exceptions
+                    .CreateExceptionAsync(response, cancellationToken)
+                    .ConfigureAwait(false);
                 if (exception is not null)
                 {
                     throw exception;
@@ -57,7 +59,8 @@ internal static partial class RequestExecutionHelpers
                 var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
                 await using (stream.ConfigureAwait(false))
                 {
-                    await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, stream, format, cancellationToken)
+                    using var framingStream = CreateFramingStream(stream, format, settings, cancellationToken);
+                    await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, framingStream ?? stream, format, cancellationToken)
                         .ConfigureAwait(false))
                     {
                         yield return item;
@@ -65,7 +68,8 @@ internal static partial class RequestExecutionHelpers
                 }
 #else
                 using var stream = await content.ReadAsStreamAsync().ConfigureAwait(false);
-                await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, stream, format, cancellationToken)
+                using var framingStream = CreateFramingStream(stream, format, settings, cancellationToken);
+                await foreach (var item in ReadStream<T>(streamingSerializer, settings, request, framingStream ?? stream, format, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     yield return item;
@@ -129,4 +133,20 @@ internal static partial class RequestExecutionHelpers
             ? StreamingContentFormat.JsonLines
             : StreamingContentFormat.JsonArray;
     }
+
+    /// <summary>Creates a frame-counting stream for formats that buffer one remote frame at a time.</summary>
+    /// <param name="stream">The unbuffered response stream.</param>
+    /// <param name="format">The detected streaming format.</param>
+    /// <param name="settings">The Refit settings containing the frame limit.</param>
+    /// <param name="cancellationToken">The effective request cancellation token.</param>
+    /// <returns>A frame-counting wrapper, or <see langword="null"/> for JSON arrays or an explicit opt-out.</returns>
+    internal static FramingReadStream? CreateFramingStream(
+        Stream stream,
+        StreamingContentFormat format,
+        RefitSettings settings,
+        CancellationToken cancellationToken) =>
+        format != StreamingContentFormat.JsonArray
+        && settings.MaxStreamingFrameLength is { } maxFrameLength
+            ? new FramingReadStream(stream, format, maxFrameLength, cancellationToken)
+            : null;
 }

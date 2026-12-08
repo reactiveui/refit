@@ -194,7 +194,31 @@ public class ApiException : ApiExceptionBase
         HttpMethod httpMethod,
         HttpResponseMessage response,
         RefitSettings refitSettings,
-        Exception? innerException)
+        Exception? innerException) =>
+        Create(
+            message,
+            httpMethod,
+            response,
+            refitSettings,
+            innerException,
+            CancellationToken.None);
+
+    /// <summary>Create an instance of <see cref="ApiException"/> with request cancellation.</summary>
+    /// <param name="message">The HTTP Request message used to send the request.</param>
+    /// <param name="httpMethod">The HTTP method used to send the request.</param>
+    /// <param name="response">The HTTP Response message.</param>
+    /// <param name="refitSettings">Refit settings used to send the request.</param>
+    /// <param name="innerException">Add an inner exception to the <see cref="ApiException"/>.</param>
+    /// <param name="cancellationToken">The effective request cancellation token.</param>
+    /// <returns>A newly created <see cref="ApiException"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="response"/> carries a success status code, so there is no failure to represent.</exception>
+    internal static Task<ApiException> Create(
+        HttpRequestMessage message,
+        HttpMethod httpMethod,
+        HttpResponseMessage response,
+        RefitSettings refitSettings,
+        Exception? innerException,
+        CancellationToken cancellationToken)
     {
         ArgumentExceptionHelper.ThrowIfNull(response);
 
@@ -210,7 +234,8 @@ public class ApiException : ApiExceptionBase
             httpMethod,
             response,
             refitSettings,
-            innerException);
+            innerException,
+            cancellationToken);
     }
 
     /// <summary>Create an instance of <see cref="ApiException"/> with a custom exception message.</summary>
@@ -243,7 +268,34 @@ public class ApiException : ApiExceptionBase
         HttpMethod httpMethod,
         HttpResponseMessage response,
         RefitSettings refitSettings,
-        Exception? innerException)
+        Exception? innerException) =>
+        await Create(
+                exceptionMessage,
+                message,
+                httpMethod,
+                response,
+                refitSettings,
+                innerException,
+                CancellationToken.None)
+            .ConfigureAwait(false);
+
+    /// <summary>Create an instance of <see cref="ApiException"/> with a custom message and request cancellation.</summary>
+    /// <param name="exceptionMessage">A custom exception message.</param>
+    /// <param name="message">The HTTP Request message used to send the request.</param>
+    /// <param name="httpMethod">The HTTP method used to send the request.</param>
+    /// <param name="response">The HTTP Response message.</param>
+    /// <param name="refitSettings">Refit settings used to send the request.</param>
+    /// <param name="innerException">Add an inner exception to the <see cref="ApiException"/>.</param>
+    /// <param name="cancellationToken">The effective request cancellation token.</param>
+    /// <returns>A newly created <see cref="ApiException"/>.</returns>
+    internal static async Task<ApiException> Create(
+        string exceptionMessage,
+        HttpRequestMessage message,
+        HttpMethod httpMethod,
+        HttpResponseMessage response,
+        RefitSettings refitSettings,
+        Exception? innerException,
+        CancellationToken cancellationToken)
     {
         ArgumentExceptionHelper.ThrowIfNull(response);
 
@@ -266,7 +318,8 @@ public class ApiException : ApiExceptionBase
                 exception.ContentHeaders = response.Content.Headers;
                 exception.Content = await ReadContentCappedAsync(
                         response.Content,
-                        refitSettings.MaxExceptionContentLength)
+                        refitSettings.MaxExceptionContentLength,
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 // Content.Headers is never null on a real HttpContent, so only the ContentType/MediaType
@@ -278,6 +331,10 @@ public class ApiException : ApiExceptionBase
                 }
 
                 response.Content.Dispose();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception readException)
             {
@@ -376,33 +433,46 @@ public class ApiException : ApiExceptionBase
     /// <summary>Reads the response body as a string, bounding the number of characters when a limit is configured.</summary>
     /// <param name="content">The response content to read.</param>
     /// <param name="maxChars">The maximum number of characters to read, or <see langword="null"/> for unbounded.</param>
+    /// <param name="cancellationToken">A token to cancel the response read.</param>
     /// <returns>The (possibly truncated) response body.</returns>
-    internal static async Task<string> ReadContentCappedAsync(HttpContent content, int? maxChars)
+    internal static async Task<string> ReadContentCappedAsync(
+        HttpContent content,
+        int? maxChars,
+        CancellationToken cancellationToken = default)
     {
-        if (maxChars is not { } limit)
-        {
-            return await content.ReadAsStringAsync().ConfigureAwait(false);
-        }
-
-        if (limit <= 0)
+        cancellationToken.ThrowIfCancellationRequested();
+        if (maxChars is <= 0)
         {
             return string.Empty;
         }
 
-        var stream = await content.ReadAsStreamAsync().ConfigureAwait(false);
-#if NET6_0_OR_GREATER
-        await using var streamScope = stream.ConfigureAwait(false);
-#else
-        using var streamScope = stream;
-#endif
+        var contentStream = await content
+            .ReadAsStreamAsync(cancellationToken)
+            .ConfigureAwait(false);
+        using var stream = new CancellationAwareReadStream(contentStream, cancellationToken);
         using var reader = new StreamReader(stream);
+        if (maxChars is not { } limit)
+        {
+#if NET8_0_OR_GREATER
+            return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+#else
+            return await reader.ReadToEndAsync().ConfigureAwait(false);
+#endif
+        }
+
         var buffer = new char[limit];
         var total = 0;
         while (total < limit)
         {
+#if NET8_0_OR_GREATER
             var read = await reader
-                .ReadBlockAsync(buffer, total, limit - total)
+                .ReadAsync(buffer.AsMemory(total, limit - total), cancellationToken)
                 .ConfigureAwait(false);
+#else
+            var read = await reader
+                .ReadAsync(buffer, total, limit - total)
+                .ConfigureAwait(false);
+#endif
             if (read == 0)
             {
                 break;

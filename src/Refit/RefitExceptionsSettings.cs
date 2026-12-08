@@ -8,11 +8,15 @@ namespace Refit;
 [System.Diagnostics.DebuggerDisplay("RefitExceptionsSettings")]
 public sealed class RefitExceptionsSettings
 {
+    /// <summary>The default exception factory, retained so internal callers can pass their cancellation token.</summary>
+    private readonly DefaultApiExceptionFactory _defaultExceptionFactory;
+
     /// <summary>Initializes a new instance of the <see cref="RefitExceptionsSettings"/> class.</summary>
     /// <param name="settings">The settings used when constructing exceptions.</param>
     internal RefitExceptionsSettings(RefitSettings settings)
     {
-        ExceptionFactory = new DefaultApiExceptionFactory(settings).CreateAsync;
+        _defaultExceptionFactory = new DefaultApiExceptionFactory(settings);
+        ExceptionFactory = _defaultExceptionFactory.CreateAsync;
         TransportExceptionFactory = settings.DefaultTransportExceptionFactory();
     }
 
@@ -44,15 +48,16 @@ public sealed class RefitExceptionsSettings
 
     /// <summary>
     /// Gets or sets the maximum number of characters of an error response body that are read into
-    /// <see cref="ApiException.Content"/> (defaults to <see langword="null"/>, meaning unbounded).
+    /// <see cref="ApiException.Content"/> (defaults to 65,536 characters). Set to <see langword="null"/> to opt out.
     /// </summary>
     /// <remarks>
     /// Error responses are read with <see cref="HttpCompletionOption.ResponseHeadersRead"/>, so
-    /// <see cref="HttpClient.MaxResponseContentBufferSize"/> does not apply. A hostile or oversized error body can
-    /// therefore drive unbounded memory allocation while constructing the <see cref="ApiException"/>. Set a limit to
-    /// bound that read; the body is truncated to the first <c>value</c> characters.
+    /// <see cref="HttpClient.MaxResponseContentBufferSize"/> does not apply. This independent limit prevents a hostile
+    /// error body from driving unbounded allocation while constructing the <see cref="ApiException"/>; the body is
+    /// truncated to the first <c>value</c> characters. Setting it to <see langword="null"/> explicitly restores the
+    /// former unbounded behavior.
     /// </remarks>
-    public int? MaxExceptionContentLength { get; set; }
+    public int? MaxExceptionContentLength { get; set; } = 64 * 1024;
 
     /// <summary>
     /// Gets or sets a hook invoked just before an <see cref="ApiExceptionBase"/> is returned, allowing sensitive data
@@ -88,4 +93,15 @@ public sealed class RefitExceptionsSettings
     /// </para>
     /// </remarks>
     public Func<HttpRequestMessage, Exception, CancellationToken, Exception> TransportExceptionFactory { get; set; }
+
+    /// <summary>Invokes the configured exception factory, passing the request token to Refit's default factory.</summary>
+    /// <param name="response">The response to inspect.</param>
+    /// <param name="cancellationToken">The effective request cancellation token.</param>
+    /// <returns>The configured exception, or <see langword="null"/> for a successful response.</returns>
+    internal ValueTask<Exception?> CreateExceptionAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken) =>
+        ExceptionFactory == _defaultExceptionFactory.CreateAsync
+            ? _defaultExceptionFactory.CreateAsync(response, cancellationToken)
+            : ExceptionFactory(response);
 }
