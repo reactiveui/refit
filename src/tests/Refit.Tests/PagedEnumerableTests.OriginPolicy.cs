@@ -9,11 +9,11 @@ namespace Refit.Tests;
 /// <summary>Verifies a next link is followed only where the explicit origin policy allows, so credentials go nowhere else.</summary>
 public partial class PagedEnumerableTests
 {
-    /// <summary>The bearer token the client attaches to every request it makes.</summary>
-    private const string Secret = "secret-token";
-
     /// <summary>A link that points at a host other than the API's.</summary>
     private const string ForeignLink = "https://evil.example.net/link/items?page=1";
+
+    /// <summary>The marker the client sends in the Authorization header of every request it makes.</summary>
+    private static readonly string ClientMarker = Guid.NewGuid().ToString("N");
 
     /// <summary>Verifies a link to another origin is refused after the current page's items, and never requested.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
@@ -22,7 +22,7 @@ public partial class PagedEnumerableTests
     {
         var server = new PagedApiHandler(TotalItems, PageSize) { NextLinkForPage = static _ => ForeignLink };
 
-        var (seen, failure) = await CollectUntilFailureAsync(LinkItems(server.CreateClient(Secret), SameOrigin));
+        var (seen, failure) = await CollectUntilFailureAsync(LinkItems(server.CreateClient(ClientMarker), SameOrigin));
 
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
         await Assert.That(failure!.Message.Contains("evil.example.net", StringComparison.Ordinal)).IsTrue();
@@ -39,7 +39,7 @@ public partial class PagedEnumerableTests
     {
         var server = new PagedApiHandler(TotalItems, PageSize) { NextLinkForPage = static _ => "http://api.example.com/link/items?page=1" };
 
-        var (_, failure) = await CollectUntilFailureAsync(LinkItems(server.CreateClient(Secret), SameOrigin));
+        var (_, failure) = await CollectUntilFailureAsync(LinkItems(server.CreateClient(ClientMarker), SameOrigin));
 
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
         await Assert.That(server.Requests.Count).IsEqualTo(1);
@@ -52,7 +52,7 @@ public partial class PagedEnumerableTests
     {
         var server = new PagedApiHandler(TotalItems, PageSize) { NextLinkForPage = static _ => "https://user:pw@api.example.com/link/items?page=1" };
 
-        var (_, failure) = await CollectUntilFailureAsync(LinkItems(server.CreateClient(Secret), SameOrigin));
+        var (_, failure) = await CollectUntilFailureAsync(LinkItems(server.CreateClient(ClientMarker), SameOrigin));
 
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
         await Assert.That(server.Requests.Count).IsEqualTo(1);
@@ -65,10 +65,10 @@ public partial class PagedEnumerableTests
     {
         var server = new PagedApiHandler(TotalItems, PageSize);
 
-        var items = await CollectAsync(LinkItems(server.CreateClient(Secret), SameOrigin));
+        var items = await CollectAsync(LinkItems(server.CreateClient(ClientMarker), SameOrigin));
 
         await Assert.That(Ids(items)).IsEqualTo(AllIds);
-        await Assert.That(server.Requests.All(static request => request.Authorization == $"Bearer {Secret}")).IsTrue();
+        await Assert.That(server.Requests.All(static request => request.Authorization == $"Bearer {ClientMarker}")).IsTrue();
     }
 
     /// <summary>Verifies an allow-list with several origins follows a link to any of them.</summary>
@@ -92,10 +92,10 @@ public partial class PagedEnumerableTests
     {
         var server = new PagedApiHandler(TotalItems, PageSize) { NextLinkForPage = static page => page == 0 ? ForeignLink : $"{PagedApiHandler.Origin}/link/items?page={page + 1}" };
 
-        var items = await CollectAsync(LinkItems(server.CreateClient(Secret), NextLinkOriginPolicy.Unrestricted));
+        var items = await CollectAsync(LinkItems(server.CreateClient(ClientMarker), NextLinkOriginPolicy.Unrestricted));
 
         await Assert.That(Ids(items)).IsEqualTo(AllIds);
-        await Assert.That(server.Requests.Any(static request => request.Uri.Host == "evil.example.net" && request.Authorization == $"Bearer {Secret}")).IsTrue();
+        await Assert.That(server.Requests.Any(static request => request.Uri.Host == "evil.example.net" && request.Authorization == $"Bearer {ClientMarker}")).IsTrue();
     }
 
     /// <summary>Verifies a relative link on a page that is not a response resolves against the first allowed origin.</summary>
