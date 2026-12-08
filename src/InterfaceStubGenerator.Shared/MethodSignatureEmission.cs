@@ -41,9 +41,9 @@ internal static class MethodSignatureEmission
 
         // A multipart method builds a MultipartFormDataContent from its parts; every other method has at most one body
         // parameter (a multipart method never carries one), so the two paths never both apply.
-        var contentSource = plan.BodyParameter is null
-            ? string.Empty
-            : BodyContentEmission.BuildInlineContent(plan, interfaceModel.Options.SupportsNullable, emission, 1);
+        var contentSource = plan.BodyParameter is { } bodyParameter
+            ? BodyContentEmission.BuildInlineContent(plan, bodyParameter, interfaceModel.Options.SupportsNullable, emission, 1)
+            : string.Empty;
         if (request.Body.IsMultipart)
         {
             contentSource = MultipartContentEmission.BuildInlineMultipartContent(request, requestLocal, settingsLocal, plan.Locals, 1);
@@ -115,9 +115,9 @@ internal static class MethodSignatureEmission
 
         // A multipart method builds a MultipartFormDataContent from its parts; every other method has at most one body
         // parameter (a multipart method never carries one), so the two paths never both apply.
-        var contentSource = plan.BodyParameter is null
-            ? string.Empty
-            : BodyContentEmission.BuildInlineContent(plan, interfaceModel.Options.SupportsNullable, plan.Emission, 0);
+        var contentSource = plan.BodyParameter is { } bodyParameter
+            ? BodyContentEmission.BuildInlineContent(plan, bodyParameter, interfaceModel.Options.SupportsNullable, plan.Emission, 0)
+            : string.Empty;
         if (request.Body.IsMultipart)
         {
             contentSource = MultipartContentEmission.BuildInlineMultipartContent(request, requestLocal, settingsLocal, plan.Locals, 0);

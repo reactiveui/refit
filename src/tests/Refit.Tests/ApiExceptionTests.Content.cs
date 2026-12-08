@@ -15,15 +15,16 @@ public sealed partial class ApiExceptionTests
     public async Task SyncGetContentAsDeserializesContent()
     {
         using var response = CreateErrorResponse(ValueJson);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
 
         var model = ReadContentSynchronously(exception);
 
-        await Assert.That(model!.Value).IsEqualTo(ExpectedValue);
+        await Assert.That(model?.Value).IsEqualTo(ExpectedValue);
     }
 
     /// <summary>Verifies the synchronous GetContentAs returns default when there is no body.</summary>
@@ -32,8 +33,9 @@ public sealed partial class ApiExceptionTests
     public async Task SyncGetContentAsReturnsDefaultWhenNoContent()
     {
         using var response = CreateErrorResponse(" ");
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -47,8 +49,9 @@ public sealed partial class ApiExceptionTests
     public async Task SyncTryGetContentAsReturnsTrueAndValue()
     {
         using var response = CreateErrorResponse(ValueJson);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -56,7 +59,7 @@ public sealed partial class ApiExceptionTests
         var ok = exception.TryGetContentAs<ResponseModel>(out var model);
 
         await Assert.That(ok).IsTrue();
-        await Assert.That(model!.Value).IsEqualTo(ExpectedValue);
+        await Assert.That(model?.Value).IsEqualTo(ExpectedValue);
     }
 
     /// <summary>Verifies TryGetContentAs returns false for missing or malformed content.</summary>
@@ -66,8 +69,10 @@ public sealed partial class ApiExceptionTests
     {
         using var empty = CreateErrorResponse(" ");
         using var invalid = CreateErrorResponse("not json");
-        var emptyException = await ApiException.Create(empty.RequestMessage!, HttpMethod.Get, empty, new());
-        var invalidException = await ApiException.Create(invalid.RequestMessage!, HttpMethod.Get, invalid, new());
+        var requestMessage = await Assert.That(empty.RequestMessage).IsNotNull();
+        var emptyException = await ApiException.Create(requestMessage, HttpMethod.Get, empty, new());
+        var requestMessage2 = await Assert.That(invalid.RequestMessage).IsNotNull();
+        var invalidException = await ApiException.Create(requestMessage2, HttpMethod.Get, invalid, new());
 
         await Assert.That(emptyException.TryGetContentAs<ResponseModel>(out var missing)).IsFalse();
         await Assert.That(missing).IsNull();
@@ -82,8 +87,9 @@ public sealed partial class ApiExceptionTests
     {
         using var response = CreateErrorResponse(ValueJson);
         var settings = new RefitSettings(new AsyncOnlySerializer());
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             settings);
@@ -101,13 +107,14 @@ public sealed partial class ApiExceptionTests
         using var response = CreateErrorResponse(new('a', LongBodyLength));
         var settings = new RefitSettings { MaxExceptionContentLength = MaxContentLength };
 
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             settings);
 
-        await Assert.That(exception.Content!.Length).IsEqualTo(MaxContentLength);
+        await Assert.That(exception.Content?.Length).IsEqualTo(MaxContentLength);
     }
 
     /// <summary>Verifies a higher limit or an opt-out leaves the error body intact.</summary>
@@ -121,13 +128,14 @@ public sealed partial class ApiExceptionTests
         const int largeBodyLength = 100_000;
         using var response = CreateErrorResponse(new('a', largeBodyLength));
 
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new() { MaxExceptionContentLength = disableLimit ? null : largeBodyLength });
 
-        await Assert.That(exception.Content!.Length).IsEqualTo(largeBodyLength);
+        await Assert.That(exception.Content?.Length).IsEqualTo(largeBodyLength);
     }
 
     /// <summary>Verifies the default limit captures only the leading characters of a large error body.</summary>
@@ -137,9 +145,10 @@ public sealed partial class ApiExceptionTests
     {
         const int expectedLimit = 65_536;
         using var response = CreateErrorResponse(new('a', expectedLimit + 1));
-        var exception = await ApiException.Create(response.RequestMessage!, HttpMethod.Get, response, new());
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
+        var exception = await ApiException.Create(requestMessage, HttpMethod.Get, response, new());
 
-        await Assert.That(exception.Content!.Length).IsEqualTo(expectedLimit);
+        await Assert.That(exception.Content?.Length).IsEqualTo(expectedLimit);
     }
 
     /// <summary>Verifies a zero maximum length yields an empty error body.</summary>
@@ -151,8 +160,9 @@ public sealed partial class ApiExceptionTests
         using var response = CreateErrorResponse(new('a', bodyLength));
         var settings = new RefitSettings { MaxExceptionContentLength = 0 };
 
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             settings);
@@ -169,13 +179,14 @@ public sealed partial class ApiExceptionTests
         using var response = CreateErrorResponse(new('a', bodyLength));
         var settings = new RefitSettings { MaxExceptionContentLength = LongBodyLength };
 
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             settings);
 
-        await Assert.That(exception.Content!.Length).IsEqualTo(bodyLength);
+        await Assert.That(exception.Content?.Length).IsEqualTo(bodyLength);
     }
 
     /// <summary>Verifies the error body is still read when the response carries no content type.</summary>
@@ -184,10 +195,11 @@ public sealed partial class ApiExceptionTests
     public async Task CreateReadsContentWhenContentTypeMissing()
     {
         using var response = CreateErrorResponse("{\"Value\":1}");
-        response.Content!.Headers.ContentType = null;
+        response.Content.Headers.ContentType = null;
 
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -204,7 +216,7 @@ public sealed partial class ApiExceptionTests
         using var response = new HttpResponseMessage(HttpStatusCode.BadRequest) { RequestMessage = new(HttpMethod.Get, ExampleUri), Content = new AsyncReadContent("{\"Value\":7}"), };
 
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            response.RequestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -253,7 +265,7 @@ public sealed partial class ApiExceptionTests
         // HttpContent.CopyToAsync wraps the IOException from the content.
         var failure = await Assert.That(async () => await ApiException.ReadContentCappedAsync(content, 1, cancellationToken, rewind: true))
             .ThrowsExactly<HttpRequestException>();
-        await Assert.That(failure!.InnerException).IsTypeOf<IOException>();
+        await Assert.That(failure?.InnerException).IsTypeOf<IOException>();
     }
 
     /// <summary>Exercises the synchronous content API independently of async factory setup.</summary>

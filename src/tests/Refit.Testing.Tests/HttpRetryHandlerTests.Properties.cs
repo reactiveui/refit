@@ -183,8 +183,10 @@ public partial class HttpRetryHandlerTests
     private static StubResponse ScriptedReply(HttpStatusCode? status, int hint, List<(byte[] Body, string? Header)> attempts) =>
         Reply.From(async (request, token) =>
         {
-            var body = await request.Content!.ReadAsByteArrayAsync(token);
-            attempts.Add((body, request.Content.Headers.ContentType?.MediaType));
+            var content = await Assert.That(request.Content).IsNotNull();
+            var body = await content.ReadAsByteArrayAsync(token);
+            var content2 = await Assert.That(request.Content).IsNotNull();
+            attempts.Add((body, content2.Headers.ContentType?.MediaType));
             if (status is null)
             {
                 throw new HttpRequestException("Scripted transport failure");

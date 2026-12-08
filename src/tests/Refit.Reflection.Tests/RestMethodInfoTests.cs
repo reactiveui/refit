@@ -246,7 +246,7 @@ public partial class RestMethodInfoTests
 
         await Assert.That(fixture.BodyParameterInfo).IsNotNull();
         await Assert.That(fixture.QueryParameterMap).IsEmpty();
-        await Assert.That(fixture.BodyParameterInfo!.Item3).IsEqualTo(1);
+        await Assert.That(fixture.BodyParameterInfo?.Item3).IsEqualTo(1);
     }
 
     /// <summary>Verifies the authorize parameter is located and indexed correctly.</summary>
@@ -269,7 +269,7 @@ public partial class RestMethodInfoTests
 
         await Assert.That(fixture.AuthorizeParameterInfo).IsNotNull();
         await Assert.That(fixture.QueryParameterMap).IsEmpty();
-        await Assert.That(fixture.AuthorizeParameterInfo!.Item2).IsEqualTo(1);
+        await Assert.That(fixture.AuthorizeParameterInfo?.Item2).IsEqualTo(1);
     }
 
     /// <summary>Verifies URL-encoded content is allowed and reflected in the body serialization method.</summary>
@@ -288,7 +288,7 @@ public partial class RestMethodInfoTests
 
         await Assert.That(fixture.BodyParameterInfo).IsNotNull();
         await Assert.That(fixture.QueryParameterMap).IsEmpty();
-        await Assert.That(fixture.BodyParameterInfo!.Item1).IsEqualTo(BodySerializationMethod.UrlEncoded);
+        await Assert.That(fixture.BodyParameterInfo?.Item1).IsEqualTo(BodySerializationMethod.UrlEncoded);
     }
 
     /// <summary>Verifies hardcoded headers are parsed into the headers dictionary.</summary>
@@ -353,11 +353,11 @@ public partial class RestMethodInfoTests
         var input = typeof(IRestMethodInfoTests);
         var method = input.GetMethods().First(static x => x.Name == nameof(IRestMethodInfoTests.FetchSomeStuff));
         var missingInput = typeof(IMissingHttpMethodApi);
-        var missingHttpMethod = missingInput.GetMethod(nameof(IMissingHttpMethodApi.MethodWithoutHttpMethod))!;
+        var missingHttpMethod = await Assert.That(missingInput.GetMethod(nameof(IMissingHttpMethodApi.MethodWithoutHttpMethod))).IsNotNull();
 
-        await Assert.That(() => new RestMethodInfoInternal(null!, method))
+        await Assert.That(() => new RestMethodInfoInternal(NullArgument.Of<Type>(), method))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => new RestMethodInfoInternal(input, null!))
+        await Assert.That(() => new RestMethodInfoInternal(input, NullArgument.Of<System.Reflection.MethodInfo>()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => new RestMethodInfoInternal(missingInput, missingHttpMethod))
             .ThrowsExactly<InvalidOperationException>();

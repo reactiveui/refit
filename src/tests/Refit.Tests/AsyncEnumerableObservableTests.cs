@@ -210,7 +210,7 @@ public partial class AsyncEnumerableObservableTests
     {
         var observable = new AsyncEnumerableObservable<int>(Count(ValueCount, null, default));
 
-        await Assert.That(() => observable.Subscribe(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => observable.Subscribe(NullArgument.Of<IObserver<int>>())).Throws<ArgumentNullException>();
     }
 
     /// <summary>Produces the numbers from zero.</summary>

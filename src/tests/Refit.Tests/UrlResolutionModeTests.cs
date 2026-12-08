@@ -22,7 +22,7 @@ public class UrlResolutionModeTests
     public async Task Rfc3986AppendsRelativePathToBasePath()
     {
         var captured = await CaptureRfcRequestAsync(BaseAddress, static api => api.GetValuesRelative());
-        await Assert.That(captured!.AbsoluteUri).IsEqualTo("http://foo/api/v1/values");
+        await Assert.That(captured?.AbsoluteUri).IsEqualTo("http://foo/api/v1/values");
     }
 
     /// <summary>Verifies a dynamic segment is expanded and appended under RFC 3986.</summary>
@@ -32,7 +32,7 @@ public class UrlResolutionModeTests
     {
         const int userId = 7;
         var captured = await CaptureRfcRequestAsync(BaseAddress, static api => api.GetUser(userId));
-        await Assert.That(captured!.AbsoluteUri).IsEqualTo("http://foo/api/v1/users/7");
+        await Assert.That(captured?.AbsoluteUri).IsEqualTo("http://foo/api/v1/users/7");
     }
 
     /// <summary>Verifies a leading-slash relative path replaces the base address path under RFC 3986.</summary>
@@ -41,7 +41,7 @@ public class UrlResolutionModeTests
     public async Task Rfc3986LeadingSlashReplacesBasePath()
     {
         var captured = await CaptureRfcRequestAsync(BaseAddress, static api => api.GetValuesAbsolute());
-        await Assert.That(captured!.AbsoluteUri).IsEqualTo("http://foo/values");
+        await Assert.That(captured?.AbsoluteUri).IsEqualTo("http://foo/values");
     }
 
     /// <summary>Verifies template and dynamic query parameters are both preserved under RFC 3986.</summary>
@@ -51,7 +51,7 @@ public class UrlResolutionModeTests
     {
         const int pageNumber = 3;
         var captured = await CaptureRfcRequestAsync(BaseAddress, static api => api.GetValuesWithQuery(pageNumber));
-        await Assert.That(captured!.AbsoluteUri).IsEqualTo("http://foo/api/v1/values?active=true&page=3");
+        await Assert.That(captured?.AbsoluteUri).IsEqualTo("http://foo/api/v1/values?active=true&page=3");
     }
 
     /// <summary>Verifies a leading-slash-less route still throws under the default legacy mode. Generated request building

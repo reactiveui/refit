@@ -35,14 +35,18 @@ internal static class RefitPackageLayout
     /// <summary>Resolves the build output an analyzer is packed from.</summary>
     /// <param name="analyzer">The packaged analyzer.</param>
     /// <returns>The absolute path, which may not exist when the component has not been built.</returns>
+    /// <exception cref="InvalidOperationException">The test binary or the Refit project is not where the repository layout puts it.</exception>
     internal static string ResolveBuildOutput(PackagedAnalyzer analyzer)
     {
         // The test binary sits in bin/<Configuration>/<tfm>, and the analyzers are packed from the
         // matching bin/<Configuration>/netstandard2.0 of their own projects.
-        var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
+        var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name
+                            ?? throw new InvalidOperationException("The test binary is not inside a configuration folder.");
         var relative = analyzer.SourcePath.Replace("$(Configuration)", configuration, StringComparison.Ordinal);
+        var refitDirectory = Path.GetDirectoryName(FindRepositoryFile("Refit/Refit.csproj"))
+                             ?? throw new InvalidOperationException("The Refit project file has no parent folder.");
 
-        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(FindRepositoryFile("Refit/Refit.csproj"))!, relative));
+        return Path.GetFullPath(Path.Combine(refitDirectory, relative));
     }
 
     /// <summary>Resolves a path under the repository source directory.</summary>

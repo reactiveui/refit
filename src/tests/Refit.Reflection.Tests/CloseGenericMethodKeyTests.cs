@@ -12,13 +12,18 @@ public sealed partial class CloseGenericMethodKeyTests
     [Test]
     public async Task ComparesMethodAndTypes()
     {
-        var openMethod = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.GenericMethod))!;
-        var otherOpenMethod = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.OtherGenericMethod))!;
-        var value = new CloseGenericMethodKey(openMethod, [typeof(string), typeof(int)]);
-        var same = new CloseGenericMethodKey(openMethod, [typeof(string), typeof(int)]);
-        var differentMethod = new CloseGenericMethodKey(otherOpenMethod, [typeof(string), typeof(int)]);
-        var differentLength = new CloseGenericMethodKey(openMethod, [typeof(string)]);
-        var differentType = new CloseGenericMethodKey(openMethod, [typeof(string), typeof(long)]);
+        var openMethod = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.GenericMethod));
+        var otherOpenMethod = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.OtherGenericMethod));
+        var openMethod2 = await Assert.That(openMethod).IsNotNull();
+        var value = new CloseGenericMethodKey(openMethod2, [typeof(string), typeof(int)]);
+        var openMethod3 = await Assert.That(openMethod).IsNotNull();
+        var same = new CloseGenericMethodKey(openMethod3, [typeof(string), typeof(int)]);
+        var otherOpenMethod2 = await Assert.That(otherOpenMethod).IsNotNull();
+        var differentMethod = new CloseGenericMethodKey(otherOpenMethod2, [typeof(string), typeof(int)]);
+        var openMethod4 = await Assert.That(openMethod).IsNotNull();
+        var differentLength = new CloseGenericMethodKey(openMethod4, [typeof(string)]);
+        var openMethod5 = await Assert.That(openMethod).IsNotNull();
+        var differentType = new CloseGenericMethodKey(openMethod5, [typeof(string), typeof(long)]);
 
         await Assert.That(value.Equals(same)).IsTrue();
         await Assert.That(value.Equals((object)same)).IsTrue();

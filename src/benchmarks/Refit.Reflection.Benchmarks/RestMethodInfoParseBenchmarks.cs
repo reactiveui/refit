@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -20,7 +21,7 @@ namespace Refit.Reflection.Benchmarks;
 public class RestMethodInfoParseBenchmarks
 {
     /// <summary>The settings used when parsing method metadata.</summary>
-    private RefitSettings _settings = null!;
+    private RefitSettings? _settings;
 
     /// <summary>Initializes the settings before the benchmarks run.</summary>
     [GlobalSetup]
@@ -31,47 +32,47 @@ public class RestMethodInfoParseBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object ParseDynamicRoute() =>
-        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.UserByIdAsync), _settings);
+        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.UserByIdAsync), GlobalSetupState.Require(_settings));
 
     /// <summary>Parses a method with several scalar query parameters.</summary>
     /// <returns>The parsed method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object ParseScalarQuery() =>
-        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ScalarQueryAsync), _settings);
+        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ScalarQueryAsync), GlobalSetupState.Require(_settings));
 
     /// <summary>Parses a method whose object argument is flattened into the query string.</summary>
     /// <returns>The parsed method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object ParseObjectQuery() =>
-        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ObjectQueryAsync), _settings);
+        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ObjectQueryAsync), GlobalSetupState.Require(_settings));
 
     /// <summary>Parses a method with static, per-parameter, collection and authorization headers.</summary>
     /// <returns>The parsed method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object ParseHeaderMethod() =>
-        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.HeaderAsync), _settings);
+        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.HeaderAsync), GlobalSetupState.Require(_settings));
 
     /// <summary>Parses a method that serializes an object body.</summary>
     /// <returns>The parsed method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object ParseBodyMethod() =>
-        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.CreateUserAsync), _settings);
+        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.CreateUserAsync), GlobalSetupState.Require(_settings));
 
     /// <summary>Parses a multipart upload method.</summary>
     /// <returns>The parsed method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object ParseMultipartMethod() =>
-        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.UploadAsync), _settings);
+        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.UploadAsync), GlobalSetupState.Require(_settings));
 
     /// <summary>Parses a method whose route is bound to a nested object property chain.</summary>
     /// <returns>The parsed method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object ParseNestedObjectPath() =>
-        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.NestedPathAsync), _settings);
+        ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.NestedPathAsync), GlobalSetupState.Require(_settings));
 }

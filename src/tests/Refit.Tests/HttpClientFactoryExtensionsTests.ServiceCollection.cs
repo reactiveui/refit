@@ -110,12 +110,12 @@ public partial class HttpClientFactoryExtensionsTests
             static o => o.Serializer = new(EmptySerializerOptions));
         _ = serviceCollection.AddRefitClient<IFooWithOtherAttribute>(
             static _ =>
-                new() { ContentSerializer = _.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer!, });
+                new() { ContentSerializer = _.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer, });
         var serviceProvider = serviceCollection.BuildServiceProvider();
         await Assert.That(
             serviceProvider
                 .GetRequiredService<SettingsFor<IFooWithOtherAttribute>>()
-                .Settings!.ContentSerializer).IsSameReferenceAs(
+                .Settings?.ContentSerializer).IsSameReferenceAs(
             serviceProvider.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer);
     }
 
@@ -130,12 +130,12 @@ public partial class HttpClientFactoryExtensionsTests
         _ = serviceCollection.AddRefitClient(
             typeof(IFooWithOtherAttribute),
             static _ =>
-                new() { ContentSerializer = _.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer!, });
+                new() { ContentSerializer = _.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer, });
         var serviceProvider = serviceCollection.BuildServiceProvider();
         await Assert.That(
             serviceProvider
                 .GetRequiredService<SettingsFor<IFooWithOtherAttribute>>()
-                .Settings!.ContentSerializer).IsSameReferenceAs(
+                .Settings?.ContentSerializer).IsSameReferenceAs(
             serviceProvider.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer);
     }
 
@@ -152,7 +152,7 @@ public partial class HttpClientFactoryExtensionsTests
         await Assert.That(
             serviceProvider
                 .GetRequiredService<SettingsFor<IFooWithOtherAttribute>>()
-                .Settings!.ContentSerializer).IsSameReferenceAs(contentSerializer);
+                .Settings?.ContentSerializer).IsSameReferenceAs(contentSerializer);
     }
 
     /// <summary>Verifies the <see cref="Type"/> overload uses settings supplied statically at registration time.</summary>
@@ -170,7 +170,7 @@ public partial class HttpClientFactoryExtensionsTests
         await Assert.That(
             serviceProvider
                 .GetRequiredService<SettingsFor<IFooWithOtherAttribute>>()
-                .Settings!.ContentSerializer).IsSameReferenceAs(contentSerializer);
+                .Settings?.ContentSerializer).IsSameReferenceAs(contentSerializer);
     }
 
     /// <summary>Verifies keyed generic service-collection registrations can use static settings and a named HTTP client.</summary>
@@ -192,8 +192,8 @@ public partial class HttpClientFactoryExtensionsTests
         var serviceProvider = services.BuildServiceProvider();
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<SettingsFor<IFooWithOtherAttribute>>(ServiceKey)
-                .Settings!
-                .ContentSerializer).IsSameReferenceAs(contentSerializer);
+                .Settings
+                ?.ContentSerializer).IsSameReferenceAs(contentSerializer);
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<IRequestBuilder<IFooWithOtherAttribute>>(ServiceKey))
             .IsNotNull();
@@ -211,7 +211,7 @@ public partial class HttpClientFactoryExtensionsTests
         var builder = services.AddKeyedRefitClient(
             typeof(IFooWithOtherAttribute),
             ServiceKey,
-            static serviceProvider => new() { ContentSerializer = serviceProvider.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer!, },
+            static serviceProvider => new() { ContentSerializer = serviceProvider.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer, },
             ServiceClientName);
 
         await Assert.That(builder.Name).IsEqualTo(ServiceClientName);
@@ -219,8 +219,8 @@ public partial class HttpClientFactoryExtensionsTests
         var serviceProvider = services.BuildServiceProvider();
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<SettingsFor<IFooWithOtherAttribute>>(ServiceKey)
-                .Settings!
-                .ContentSerializer).IsSameReferenceAs(
+                .Settings
+                ?.ContentSerializer).IsSameReferenceAs(
             serviceProvider.GetRequiredService<IOptions<ClientOptions>>().Value.Serializer);
     }
 
@@ -239,8 +239,8 @@ public partial class HttpClientFactoryExtensionsTests
         var serviceProvider = services.BuildServiceProvider();
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<SettingsFor<IFooWithOtherAttribute>>(ServiceKey)
-                .Settings!
-                .ContentSerializer).IsSameReferenceAs(contentSerializer);
+                .Settings
+                ?.ContentSerializer).IsSameReferenceAs(contentSerializer);
     }
 
     /// <summary>Verifies service-collection overloads reject missing required arguments.</summary>
@@ -254,9 +254,9 @@ public partial class HttpClientFactoryExtensionsTests
         await AssertValidServicesRejectNullInterfaceAndSettings(services);
         await AssertValidServicesRejectNullKeyedInterface(services);
 
-        services = null!;
-        await AssertNullServicesRejectTypeAndGenericOverloads(services);
-        await AssertNullServicesRejectKeyedOverloads(services);
+        var nullServices = NullArgument.Of<IServiceCollection>();
+        await AssertNullServicesRejectTypeAndGenericOverloads(nullServices);
+        await AssertNullServicesRejectKeyedOverloads(nullServices);
     }
 
     /// <summary>Verifies service-collection overloads that accept client names pass those names through.</summary>
@@ -333,20 +333,20 @@ public partial class HttpClientFactoryExtensionsTests
         var serviceProvider = services.BuildServiceProvider();
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<SettingsFor<IFooWithOtherAttribute>>(GenericSettingsName)
-                .Settings!
-                .ContentSerializer).IsSameReferenceAs(genericSettingsSerializer);
+                .Settings
+                ?.ContentSerializer).IsSameReferenceAs(genericSettingsSerializer);
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<SettingsFor<IFooWithOtherAttribute>>("generic-factory-named")
-                .Settings!
-                .ContentSerializer).IsSameReferenceAs(genericFactorySerializer);
+                .Settings
+                ?.ContentSerializer).IsSameReferenceAs(genericFactorySerializer);
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<SettingsFor<IFooWithOtherAttribute>>("type-settings-named")
-                .Settings!
-                .ContentSerializer).IsSameReferenceAs(typeNamedSerializer);
+                .Settings
+                ?.ContentSerializer).IsSameReferenceAs(typeNamedSerializer);
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<SettingsFor<IFooWithOtherAttribute>>(TypeFactoryName)
-                .Settings!
-                .ContentSerializer).IsSameReferenceAs(typeFactorySerializer);
+                .Settings
+                ?.ContentSerializer).IsSameReferenceAs(typeFactorySerializer);
         await Assert.That(
             serviceProvider.GetRequiredKeyedService<IRequestBuilder<IFooWithOtherAttribute>>(TypeNoneKey))
             .IsNotNull();

@@ -66,7 +66,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetArray())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
@@ -126,7 +126,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetGroupArray("g1"))
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([ExpectedId4, ExpectedId5]);
@@ -142,7 +142,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetLines())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
@@ -158,7 +158,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetLines())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([ExpectedId10, ExpectedId20]);
@@ -174,7 +174,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetEvents())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2]);
@@ -190,7 +190,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetGroupEvents("g1"))
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2]);
@@ -207,14 +207,14 @@ public class StreamingResponseTests
         var generated = new List<int>();
         await foreach (var item in generatedFixture.GetEvents())
         {
-            generated.Add(item!.Id);
+            generated.Add(item.Id);
         }
 
         var reflectionFixture = CreateFixture(EventStreamMediaType, body);
         var reflection = new List<int>();
         await foreach (var item in reflectionFixture.GetGroupEvents("g1"))
         {
-            reflection.Add(item!.Id);
+            reflection.Add(item.Id);
         }
 
         await Assert.That(generated).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
@@ -234,7 +234,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetEvents())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2]);
@@ -315,7 +315,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetArray())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2]);
@@ -339,7 +339,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetLines())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
@@ -355,7 +355,7 @@ public class StreamingResponseTests
         await using var enumerator = fixture.GetArray().GetAsyncEnumerator();
 
         await Assert.That(await enumerator.MoveNextAsync()).IsTrue();
-        await Assert.That(enumerator.Current!.Id).IsEqualTo(1);
+        await Assert.That(enumerator.Current.Id).IsEqualTo(1);
     }
 
     /// <summary>Verifies disposing a JSON Lines stream after one item returns the pooled reader buffer.</summary>
@@ -371,7 +371,7 @@ public class StreamingResponseTests
         await using var enumerator = fixture.GetLines().GetAsyncEnumerator();
 
         await Assert.That(await enumerator.MoveNextAsync()).IsTrue();
-        await Assert.That(enumerator.Current!.Id).IsEqualTo(1);
+        await Assert.That(enumerator.Current.Id).IsEqualTo(1);
     }
 
     /// <summary>Verifies a response with no content type is treated as a JSON array.</summary>
@@ -387,7 +387,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetArray())
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([ExpectedId7]);
@@ -403,7 +403,7 @@ public class StreamingResponseTests
         var ids = new List<int>();
         await foreach (var item in fixture.GetGroupArrayCancellable("g1", CancellationToken.None))
         {
-            ids.Add(item!.Id);
+            ids.Add(item.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([ExpectedId8]);

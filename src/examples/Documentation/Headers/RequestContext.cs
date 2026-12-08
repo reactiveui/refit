@@ -48,7 +48,7 @@ internal static class RequestContext
             return new(System.Net.HttpStatusCode.NoContent);
         }));
         await api.SaveAsync(new(1, "Ada"), "call-tenant", CancellationToken.None);
-        ReadSentContext(sent!);
+        ReadSentContext(sent ?? throw new InvalidOperationException("The stub records the sent request."));
         await host.Http.VerifyAllCalledAsync();
     }
 

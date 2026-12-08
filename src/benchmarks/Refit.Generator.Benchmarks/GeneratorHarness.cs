@@ -136,8 +136,11 @@ internal static class GeneratorHarness
     /// <summary>Resolves the Refit base HTTP method attribute symbol for a compilation.</summary>
     /// <param name="compilation">The compilation to resolve against.</param>
     /// <returns>The resolved attribute symbol.</returns>
+    /// <exception cref="InvalidOperationException">The compilation does not reference Refit.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static INamedTypeSymbol GetHttpMethodBaseAttributeSymbol(CSharpCompilation compilation) =>
-        compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)!;
+        compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)
+        ?? throw new InvalidOperationException($"'{HttpMethodAttributeMetadataName}' is not in the compilation.");
 
     /// <summary>Resolves <c>System.IFormattable</c> for a compilation.</summary>
     /// <param name="compilation">The compilation to resolve against.</param>
@@ -160,7 +163,7 @@ internal static class GeneratorHarness
             var symbol = model.GetDeclaredSymbol(method);
             if (Parser.IsRefitMethod(symbol, httpAttribute))
             {
-                result.Add(symbol!);
+                result.Add(symbol);
             }
         }
 

@@ -15,7 +15,7 @@ public class TransportExceptionBenchmarks
     private readonly HttpRequestException _failure = new("Transport failed.");
 
     /// <summary>The client settings reused across requests.</summary>
-    private RefitSettings _settings = null!;
+    private RefitSettings? _settings;
 
     /// <summary>Gets or sets whether the client redacts authorization headers.</summary>
     [Params(false, true)]
@@ -28,7 +28,7 @@ public class TransportExceptionBenchmarks
         _settings = new();
         if (Redact)
         {
-            _settings.ExceptionRedactor = static exception => exception.RequestMessage.Headers.Authorization = null;
+            GlobalSetupState.Require(_settings).ExceptionRedactor = static exception => exception.RequestMessage.Headers.Authorization = null;
         }
     }
 
@@ -39,6 +39,6 @@ public class TransportExceptionBenchmarks
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example/items");
         request.Headers.Authorization = new("Bearer", "sample-token");
-        return _settings.TransportExceptionFactory(request, _failure, CancellationToken.None);
+        return GlobalSetupState.Require(_settings).TransportExceptionFactory(request, _failure, CancellationToken.None);
     }
 }

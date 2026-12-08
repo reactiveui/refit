@@ -42,12 +42,13 @@ public partial class XmlContentSerializerTests
 
         var root =
             document[nameof(Dto)] ?? throw new InvalidOperationException("Root element was not found");
+        var innerText = await Assert.That(root[nameof(Dto.CreatedOn)]?.InnerText).IsNotNull();
         await Assert.That(
             XmlConvert.ToDateTime(
-                root[nameof(Dto.CreatedOn)]!.InnerText,
+                innerText,
                 XmlDateTimeSerializationMode.Utc)).IsEqualTo(dto.CreatedOn);
-        await Assert.That(root[nameof(Dto.Identifier)]!.InnerText).IsEqualTo(dto.Identifier);
-        await Assert.That(root[nameof(Dto.Name)]!.InnerText).IsEqualTo(dto.Name);
+        await Assert.That(root[nameof(Dto.Identifier)]?.InnerText).IsEqualTo(dto.Identifier);
+        await Assert.That(root[nameof(Dto.Name)]?.InnerText).IsEqualTo(dto.Name);
     }
 
     /// <summary>Verifies attribute overrides rename the serialized root element.</summary>
@@ -152,14 +153,17 @@ public partial class XmlContentSerializerTests
     {
         var sut = new XmlContentSerializer();
 
-        await Assert.That(static () => new XmlContentSerializer(null!)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => sut.ToHttpContent<Dto>(null!)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => SerializerFieldNames.Resolve(sut, null!)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(SerializerFieldNames.Resolve(sut, typeof(XmlFieldNameDto).GetProperty(nameof(XmlFieldNameDto.Element))!))
+        await Assert.That(static () => new XmlContentSerializer(NullArgument.Of<XmlContentSerializerSettings>())).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => sut.ToHttpContent(NullArgument.Of<Dto>())).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => SerializerFieldNames.Resolve(sut, NullArgument.Of<System.Reflection.PropertyInfo>())).ThrowsExactly<ArgumentNullException>();
+        var propertyValue = await Assert.That(typeof(XmlFieldNameDto).GetProperty(nameof(XmlFieldNameDto.Element))).IsNotNull();
+        await Assert.That(SerializerFieldNames.Resolve(sut, propertyValue))
             .IsEqualTo("element-name");
-        await Assert.That(SerializerFieldNames.Resolve(sut, typeof(XmlFieldNameDto).GetProperty(nameof(XmlFieldNameDto.Attribute))!))
+        var propertyValue2 = await Assert.That(typeof(XmlFieldNameDto).GetProperty(nameof(XmlFieldNameDto.Attribute))).IsNotNull();
+        await Assert.That(SerializerFieldNames.Resolve(sut, propertyValue2))
             .IsEqualTo("attribute-name");
-        await Assert.That(SerializerFieldNames.Resolve(sut, typeof(XmlFieldNameDto).GetProperty(nameof(XmlFieldNameDto.Unannotated))!))
+        var propertyValue3 = await Assert.That(typeof(XmlFieldNameDto).GetProperty(nameof(XmlFieldNameDto.Unannotated))).IsNotNull();
+        await Assert.That(SerializerFieldNames.Resolve(sut, propertyValue3))
             .IsNull();
     }
 
@@ -181,8 +185,8 @@ public partial class XmlContentSerializerTests
         await Assert.That(writerOnly.WriterSettings.Async).IsTrue();
         await Assert.That(both.ReaderSettings.Async).IsTrue();
         await Assert.That(both.WriterSettings.Async).IsTrue();
-        await Assert.That(() => both.ReaderSettings = null!).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => both.WriterSettings = null!).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => both.ReaderSettings = NullArgument.Of<XmlReaderSettings>()).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => both.WriterSettings = NullArgument.Of<XmlWriterSettings>()).ThrowsExactly<ArgumentNullException>();
 
         both.ReaderSettings = readerSettings;
         both.WriterSettings = writerSettings;
@@ -230,7 +234,7 @@ public partial class XmlContentSerializerTests
         // XmlSerializer wraps the underlying "DTD is prohibited" XmlException in an InvalidOperationException.
         var exception = await Assert.That(() => sut.FromHttpContentAsync<Dto>(new StringContent(xxe)))
             .ThrowsExactly<InvalidOperationException>();
-        await Assert.That(exception!.InnerException).IsTypeOf<XmlException>();
+        await Assert.That(exception?.InnerException).IsTypeOf<XmlException>();
     }
 
     /// <summary>Builds a populated <see cref="Dto"/> instance for the tests.</summary>

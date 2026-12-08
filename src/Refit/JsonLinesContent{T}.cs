@@ -177,6 +177,8 @@ public sealed class JsonLinesContent<T> : HttpContent
             return WriteItemsAsync(_items, stream, cancellationToken);
         }
 
+        // Each constructor sets exactly one of the two sequences, so this one is present when the other is not.
+        var asyncItems = _asyncItems ?? throw new InvalidOperationException($"This {nameof(JsonLinesContent)}<{typeof(T).Name}> has no sequence to write.");
         if (Interlocked.Exchange(ref _asyncItemsTaken, 1) != 0)
         {
             throw new InvalidOperationException(
@@ -184,7 +186,7 @@ public sealed class JsonLinesContent<T> : HttpContent
                 + "It is not buffered for a repeat send; build a new request from a fresh sequence.");
         }
 
-        return WriteAsyncItemsAsync(_asyncItems!, stream, cancellationToken);
+        return WriteAsyncItemsAsync(asyncItems, stream, cancellationToken);
     }
 
     /// <summary>Writes a synchronous sequence, one element per line.</summary>

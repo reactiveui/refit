@@ -38,8 +38,8 @@ public partial class HttpClientFactoryExtensionsTests
             GeneratedServiceKey);
 
         var generated = await Assert.That(resolved).IsTypeOf<GeneratedSettingsFactoryApiClient>();
-        await Assert.That(generated!.Settings).IsSameReferenceAs(settings);
-        await Assert.That(generated.Client.BaseAddress).IsEqualTo(new("http://generated-keyed/"));
+        await Assert.That(generated?.Settings).IsSameReferenceAs(settings);
+        await Assert.That(generated?.Client?.BaseAddress).IsEqualTo(new("http://generated-keyed/"));
     }
 
     /// <summary>Verifies the keyed generated-only registration is not resolvable without the key.</summary>
@@ -72,14 +72,14 @@ public partial class HttpClientFactoryExtensionsTests
         _ = serviceCollection.AddSingleton(new ClientOptions { Serializer = serializer });
         _ = serviceCollection.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(
             GeneratedServiceKey,
-            static provider => new RefitSettings(provider.GetRequiredService<ClientOptions>().Serializer!));
+            static provider => new RefitSettings(provider.GetRequiredService<ClientOptions>().Serializer));
 
         var serviceProvider = serviceCollection.BuildServiceProvider();
         var resolved = serviceProvider.GetRequiredKeyedService<IGeneratedSettingsFactoryApi>(
             GeneratedServiceKey);
 
         var generated = await Assert.That(resolved).IsTypeOf<GeneratedSettingsFactoryApiClient>();
-        await Assert.That(generated!.Settings.ContentSerializer).IsSameReferenceAs(serializer);
+        await Assert.That(generated?.Settings?.ContentSerializer).IsSameReferenceAs(serializer);
     }
 
     /// <summary>Verifies the key-only overload resolves a client with default settings and the default primary handler.</summary>
@@ -101,7 +101,7 @@ public partial class HttpClientFactoryExtensionsTests
         var generated = await Assert.That(resolved).IsTypeOf<GeneratedSettingsFactoryApiClient>();
 
         // No settings were supplied, so ForGenerated receives a fresh default RefitSettings instance.
-        await Assert.That(generated!.Settings).IsNotNull();
+        await Assert.That(generated?.Settings).IsNotNull();
     }
 
     /// <summary>Verifies the settings-and-name overload honors the custom client name and builds the handler from the supplied settings.</summary>
@@ -127,7 +127,7 @@ public partial class HttpClientFactoryExtensionsTests
             GeneratedServiceKey);
 
         var generated = await Assert.That(resolved).IsTypeOf<GeneratedSettingsFactoryApiClient>();
-        await Assert.That(generated!.Settings).IsSameReferenceAs(settings);
+        await Assert.That(generated?.Settings).IsSameReferenceAs(settings);
     }
 
     /// <summary>Verifies the settings-factory-and-name overload honors the custom client name.</summary>
@@ -207,7 +207,7 @@ public partial class HttpClientFactoryExtensionsTests
     [Test]
     public async Task AddKeyedRefitGeneratedClientRejectsNullArguments()
     {
-        IServiceCollection nullServices = null!;
+        var nullServices = NullArgument.Of<IServiceCollection>();
 
         await Assert.That(
                 () => nullServices.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(GeneratedServiceKey))
@@ -238,27 +238,27 @@ public partial class HttpClientFactoryExtensionsTests
         var services = new ServiceCollection();
 
         await Assert.That(
-                () => services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(null!))
+                () => services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(null))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(
-                    null!,
+                    null,
                     new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(
-                    null!,
+                    null,
                     new RefitSettings(),
                     ServiceClientName))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(
-                    null!,
+                    null,
                     static _ => null))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(
-                    null!,
+                    null,
                     static _ => null,
                     ServiceClientName))
             .ThrowsExactly<ArgumentNullException>();

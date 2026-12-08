@@ -50,7 +50,7 @@ public static class RestService
         ArgumentExceptionHelper.ThrowIfNull(factory);
 
         GeneratedFactory<T>.Factory = factory;
-        _generatedFactories[typeof(T)] = (client, requestBuilder) => factory(client, requestBuilder)!;
+        _generatedFactories[typeof(T)] = (client, requestBuilder) => factory(client, requestBuilder) ?? throw GeneratedFactoryReturnedNull(typeof(T));
     }
 
     /// <summary>Registers a source-generated Refit implementation factory that does not need the reflection request builder.</summary>
@@ -62,7 +62,7 @@ public static class RestService
         ArgumentExceptionHelper.ThrowIfNull(factory);
 
         GeneratedSettingsFactory<T>.Factory = factory;
-        _generatedSettingsFactories[typeof(T)] = (client, settings) => factory(client, settings)!;
+        _generatedSettingsFactories[typeof(T)] = (client, settings) => factory(client, settings) ?? throw GeneratedFactoryReturnedNull(typeof(T));
     }
 
     /// <summary>Registers the reflection fallbacks Refit.Reflection supplies for values the source generator cannot see at compile time.</summary>
@@ -254,7 +254,7 @@ public static class RestService
         HttpClient client,
         RefitSettings settings,
         Action<Type> runRegistrations,
-        out T instance)
+        [MaybeNullWhen(false)] out T instance)
     {
         if (TryCreateGeneratedClient(client, settings, out instance))
         {
@@ -278,7 +278,7 @@ public static class RestService
         HttpClient client,
         RefitSettings settings,
         Action<Type> runRegistrations,
-        out object instance)
+        [NotNullWhen(true)] out object? instance)
     {
         if (TryCreateGeneratedClient(refitInterfaceType, client, settings, out instance))
         {
@@ -296,7 +296,7 @@ public static class RestService
     /// <param name="settings"><see cref="RefitSettings"/> to use to configure the generated client.</param>
     /// <param name="instance">The created implementation.</param>
     /// <returns><see langword="true"/> when a factory was registered.</returns>
-    private static bool TryCreateGeneratedClient<T>(HttpClient client, RefitSettings settings, out T instance)
+    private static bool TryCreateGeneratedClient<T>(HttpClient client, RefitSettings settings, [MaybeNullWhen(false)] out T instance)
     {
         if (TryCreateInlineClient(client, settings, out instance))
         {
@@ -315,7 +315,7 @@ public static class RestService
             return true;
         }
 
-        instance = default!;
+        instance = default;
         return false;
     }
 
@@ -329,7 +329,7 @@ public static class RestService
         Type refitInterfaceType,
         HttpClient client,
         RefitSettings settings,
-        out object instance)
+        [NotNullWhen(true)] out object? instance)
     {
         if (TryCreateInlineClient(refitInterfaceType, client, settings, out instance))
         {
@@ -342,7 +342,7 @@ public static class RestService
             return true;
         }
 
-        instance = default!;
+        instance = default;
         return false;
     }
 
@@ -352,7 +352,7 @@ public static class RestService
     /// <param name="settings"><see cref="RefitSettings"/> to use to configure the generated client.</param>
     /// <param name="instance">The created implementation.</param>
     /// <returns><see langword="true"/> when a settings factory was registered.</returns>
-    private static bool TryCreateInlineClient<T>(HttpClient client, RefitSettings settings, out T instance)
+    private static bool TryCreateInlineClient<T>(HttpClient client, RefitSettings settings, [MaybeNullWhen(false)] out T instance)
     {
         if (GeneratedSettingsFactory<T>.Factory is { } settingsFactory)
         {
@@ -366,7 +366,7 @@ public static class RestService
             return true;
         }
 
-        instance = default!;
+        instance = default;
         return false;
     }
 
@@ -380,7 +380,7 @@ public static class RestService
         Type refitInterfaceType,
         HttpClient client,
         RefitSettings settings,
-        out object instance)
+        [NotNullWhen(true)] out object? instance)
     {
         if (_generatedSettingsFactories.TryGetValue(refitInterfaceType, out var settingsFactory))
         {
@@ -388,9 +388,15 @@ public static class RestService
             return true;
         }
 
-        instance = default!;
+        instance = default;
         return false;
     }
+
+    /// <summary>Creates the exception for a generated factory that returned no implementation.</summary>
+    /// <param name="refitInterfaceType">The Refit interface type.</param>
+    /// <returns>The exception to throw.</returns>
+    private static InvalidOperationException GeneratedFactoryReturnedNull(Type refitInterfaceType) =>
+        new($"The generated factory for {refitInterfaceType.FullName} returned null.");
 
     /// <summary>Holds the typed generated factory for a single Refit interface.</summary>
     /// <typeparam name="T">The Refit interface type.</typeparam>

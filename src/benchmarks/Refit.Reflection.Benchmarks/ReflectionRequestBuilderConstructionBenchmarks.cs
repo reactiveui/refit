@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -26,28 +27,28 @@ public class ReflectionRequestBuilderConstructionBenchmarks
     private static readonly Type[] _genericArguments = [typeof(string)];
 
     /// <summary>The settings used across the benchmarks.</summary>
-    private RefitSettings _settings = null!;
+    private RefitSettings? _settings;
 
     /// <summary>A prebuilt request builder used by the per-method resolution and delegate benchmarks.</summary>
-    private RequestBuilderImplementation _builder = null!;
+    private RequestBuilderImplementation? _builder;
 
     /// <summary>The open generic method metadata closed by the generic-closing benchmark.</summary>
-    private RestMethodInfoInternal _genericMethod = null!;
+    private RestMethodInfoInternal? _genericMethod;
 
     /// <summary>The candidate method list filtered by the overload-filtering benchmark.</summary>
-    private List<RestMethodInfoInternal> _candidateMethods = null!;
+    private List<RestMethodInfoInternal>? _candidateMethods;
 
     /// <summary>Prepares the settings, builder and method metadata before the benchmarks run.</summary>
     [GlobalSetup]
     public void Setup()
     {
         _settings = ReflectionBenchmarkFixtures.CreateSettings();
-        _builder = new(typeof(IReflectionRequestService), _settings);
-        _genericMethod = ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.TypedItemAsync), _settings);
+        _builder = new(typeof(IReflectionRequestService), GlobalSetupState.Require(_settings));
+        _genericMethod = ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.TypedItemAsync), GlobalSetupState.Require(_settings));
         _candidateMethods =
         [
-            ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.UserByIdAsync), _settings),
-            ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ScalarQueryAsync), _settings),
+            ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.UserByIdAsync), GlobalSetupState.Require(_settings)),
+            ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ScalarQueryAsync), GlobalSetupState.Require(_settings)),
         ];
     }
 
@@ -55,28 +56,28 @@ public class ReflectionRequestBuilderConstructionBenchmarks
     /// <returns>The constructed request builder.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public object ConstructBuilder() => new RequestBuilderImplementation(typeof(IReflectionRequestService), _settings);
+    public object ConstructBuilder() => new RequestBuilderImplementation(typeof(IReflectionRequestService), GlobalSetupState.Require(_settings));
 
     /// <summary>Resolves a method by name and parameter types.</summary>
     /// <returns>The resolved method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object FindMatchingRestMethodInfo() =>
-        _builder.FindMatchingRestMethodInfo(nameof(IReflectionRequestService.UserByIdAsync), _singleIntParameter, null);
+        GlobalSetupState.Require(_builder).FindMatchingRestMethodInfo(nameof(IReflectionRequestService.UserByIdAsync), _singleIntParameter, null);
 
     /// <summary>Filters the candidate methods by parameter count and generic arity.</summary>
     /// <returns>The number of matching candidates, returned to retain the filtered array.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public int FilterPossibleMethods() =>
-        RequestBuilderImplementation.FilterPossibleMethods(_candidateMethods, _singleIntParameter, null).Length;
+        RequestBuilderImplementation.FilterPossibleMethods(GlobalSetupState.Require(_candidateMethods), _singleIntParameter, null).Length;
 
     /// <summary>Closes the generic method over a concrete type argument.</summary>
     /// <returns>The closed method metadata.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object CloseGenericMethodIfNeeded() =>
-        _builder.CloseGenericMethodIfNeeded(_genericMethod, _genericArguments);
+        GlobalSetupState.Require(_builder).CloseGenericMethodIfNeeded(GlobalSetupState.Require(_genericMethod), _genericArguments);
 
     /// <summary>Resolves a private delegate factory method by name.</summary>
     /// <returns>The resolved factory method.</returns>
@@ -90,5 +91,5 @@ public class ReflectionRequestBuilderConstructionBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Func<HttpClient, object[], object?> BuildRestResultFuncForMethod() =>
-        _builder.BuildRestResultFuncForMethod(nameof(IReflectionRequestService.UserByIdAsync));
+        GlobalSetupState.Require(_builder).BuildRestResultFuncForMethod(nameof(IReflectionRequestService.UserByIdAsync));
 }

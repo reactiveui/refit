@@ -83,8 +83,8 @@ public partial class MultipartTests
 
                 await Assert.That(parts).HasSingleItem();
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo(StreamName);
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsEqualTo(StreamName);
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo(StreamName);
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsEqualTo(StreamName);
 
                 await using var str = await parts[0].ReadAsStreamAsync();
                 await using var src = GetTestFileStream(TestFilePath);
@@ -112,8 +112,8 @@ public partial class MultipartTests
 
                 await Assert.That(parts).HasSingleItem();
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo(StreamName);
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsEqualTo(StreamName);
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo(StreamName);
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsEqualTo(StreamName);
 
                 await using var str = await parts[0].ReadAsStreamAsync();
                 await using var src = GetTestFileStream(TestFilePath);
@@ -149,8 +149,8 @@ public partial class MultipartTests
 
                 await Assert.That(parts).HasSingleItem();
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo("bytes");
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsEqualTo("bytes");
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo("bytes");
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsEqualTo("bytes");
                 await Assert.That(parts[0].Headers.ContentType).IsNull();
                 await using var str = await parts[0].ReadAsStreamAsync();
                 await using var src = GetTestFileStream(TestFilePath);
@@ -187,8 +187,8 @@ public partial class MultipartTests
 
                 await Assert.That(parts.Count).IsEqualTo(expectedPartCount);
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo(FileInfosName);
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsEqualTo(name);
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo(FileInfosName);
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsEqualTo(name);
                 await Assert.That(parts[0].Headers.ContentType).IsNull();
                 await using (var str = await parts[0].ReadAsStreamAsync())
                 {
@@ -196,8 +196,8 @@ public partial class MultipartTests
                     await Assert.That(StreamsEqual(src, str)).IsTrue();
                 }
 
-                await Assert.That(parts[1].Headers.ContentDisposition!.Name).IsEqualTo(FileInfosName);
-                await Assert.That(parts[1].Headers.ContentDisposition!.FileName).IsEqualTo(name);
+                await Assert.That(parts[1].Headers.ContentDisposition?.Name).IsEqualTo(FileInfosName);
+                await Assert.That(parts[1].Headers.ContentDisposition?.FileName).IsEqualTo(name);
                 await Assert.That(parts[1].Headers.ContentType).IsNull();
                 await using (var str = await parts[1].ReadAsStreamAsync())
                 {
@@ -205,8 +205,8 @@ public partial class MultipartTests
                     await Assert.That(StreamsEqual(src, str)).IsTrue();
                 }
 
-                await Assert.That(parts[additionalFilePartIndex].Headers.ContentDisposition!.Name).IsEqualTo("anotherFile");
-                await Assert.That(parts[additionalFilePartIndex].Headers.ContentDisposition!.FileName).IsEqualTo(name);
+                await Assert.That(parts[additionalFilePartIndex].Headers.ContentDisposition?.Name).IsEqualTo("anotherFile");
+                await Assert.That(parts[additionalFilePartIndex].Headers.ContentDisposition?.FileName).IsEqualTo(name);
                 await Assert.That(parts[additionalFilePartIndex].Headers.ContentType).IsNull();
                 await using var additionalStr = await parts[additionalFilePartIndex].ReadAsStreamAsync();
                 await using var additionalSrc = GetTestFileStream(TestFilePath);
@@ -251,10 +251,10 @@ public partial class MultipartTests
 
                 await Assert.That(parts).HasSingleItem();
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo("SomeStringAlias");
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsNull();
-                await Assert.That(parts[0].Headers.ContentType!.MediaType).IsEqualTo(PlainTextMediaType);
-                await Assert.That(parts[0].Headers.ContentType!.CharSet).IsEqualTo(Utf8CharSet);
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo("SomeStringAlias");
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsNull();
+                await Assert.That(parts[0].Headers.ContentType?.MediaType).IsEqualTo(PlainTextMediaType);
+                await Assert.That(parts[0].Headers.ContentType?.CharSet).IsEqualTo(Utf8CharSet);
                 var str = await parts[0].ReadAsStringAsync();
                 await Assert.That(str).IsEqualTo(text);
             },
@@ -284,11 +284,11 @@ public partial class MultipartTests
 
                 await Assert.That(parts.Count).IsEqualTo(expectedPartCount);
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo("id");
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo("id");
                 var idText = await parts[0].ReadAsStringAsync();
                 await Assert.That(idText).IsEqualTo(id.ToString());
 
-                await Assert.That(parts[1].Headers.ContentDisposition!.Name).IsEqualTo("timestamp");
+                await Assert.That(parts[1].Headers.ContentDisposition?.Name).IsEqualTo("timestamp");
                 var timestampText = await parts[1].ReadAsStringAsync();
                 await Assert
                     .That(timestampText)
@@ -312,7 +312,7 @@ public partial class MultipartTests
             Asserts = static async content =>
             {
                 var parts = content.ToList();
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo("id");
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo("id");
                 await Assert.That(await parts[0].ReadAsStringAsync()).IsEqualTo(string.Empty);
             },
         };
@@ -343,7 +343,7 @@ public partial class MultipartTests
                 // multipart.
                 const int expectedRequestPropertyCount = 4;
 
-                await Assert.That(message.Headers.Authorization!.ToString()).IsEqualTo(someHeader);
+                await Assert.That(message.Headers.Authorization?.ToString()).IsEqualTo(someHeader);
 
 #if NET6_0_OR_GREATER
                 await Assert.That(message.Options.Count()).IsEqualTo(expectedRequestPropertyCount);
@@ -363,10 +363,10 @@ public partial class MultipartTests
 
                 await Assert.That(parts).HasSingleItem();
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo("SomeStringAlias");
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsNull();
-                await Assert.That(parts[0].Headers.ContentType!.MediaType).IsEqualTo(PlainTextMediaType);
-                await Assert.That(parts[0].Headers.ContentType!.CharSet).IsEqualTo(Utf8CharSet);
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo("SomeStringAlias");
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsNull();
+                await Assert.That(parts[0].Headers.ContentType?.MediaType).IsEqualTo(PlainTextMediaType);
+                await Assert.That(parts[0].Headers.ContentType?.CharSet).IsEqualTo(Utf8CharSet);
                 var str = await parts[0].ReadAsStringAsync();
                 await Assert.That(str).IsEqualTo(text);
             },
@@ -475,11 +475,13 @@ public partial class MultipartTests
                 await RequestAsserts(request);
             }
 
-            var content = request.Content as MultipartFormDataContent;
-            await Assert.That(content).IsTypeOf<MultipartFormDataContent>();
-            await Assert.That(Asserts).IsNotNull();
+            if (request.Content is not MultipartFormDataContent content)
+            {
+                throw new InvalidOperationException("The request did not carry multipart form content.");
+            }
 
-            await Asserts!(content!);
+            var asserts = Asserts ?? throw new InvalidOperationException("The test set no multipart assertions.");
+            await asserts(content);
 
             return new(HttpStatusCode.OK);
         }

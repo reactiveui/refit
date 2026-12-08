@@ -57,7 +57,7 @@ public sealed class StreamingTests
                     // RequestCapture.None (set below) means StubHttp never buffered the body ahead of
                     // time, so this line genuinely runs before ProducePeople() has finished.
                     producedWhenServerStartedReading = peopleProducedSoFar;
-                    uploadedJson = await request.Content!.ReadAsStringAsync(cancellationToken);
+                    uploadedJson = request.Content is { } upload ? await upload.ReadAsStringAsync(cancellationToken) : null;
                     return new HttpResponseMessage(HttpStatusCode.Accepted);
                 })
             },

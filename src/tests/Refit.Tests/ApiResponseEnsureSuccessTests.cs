@@ -73,13 +73,13 @@ public sealed class ApiResponseEnsureSuccessTests
     [Test]
     public async Task EnsureSuccessExtensionsRejectNullResponse()
     {
-        const IApiResponse<string> nullResponse = null!;
+        var nullResponse = NullArgument.Of<IApiResponse<string>>();
 
         await Assert
-            .That(static async () => await nullResponse.EnsureSuccessStatusCodeAsync())
+            .That(async () => await nullResponse.EnsureSuccessStatusCodeAsync())
             .ThrowsExactly<ArgumentNullException>();
         await Assert
-            .That(static async () => await nullResponse.EnsureSuccessfulAsync())
+            .That(async () => await nullResponse.EnsureSuccessfulAsync())
             .ThrowsExactly<ArgumentNullException>();
     }
 
@@ -143,13 +143,13 @@ public sealed class ApiResponseEnsureSuccessTests
     [Test]
     public async Task NonGenericEnsureSuccessGuardsRejectNullResponse()
     {
-        const IApiResponse nullResponse = null!;
+        var nullResponse = NullArgument.Of<IApiResponse>();
 
         await Assert
-            .That(static async () => await nullResponse.EnsureSuccessStatusCodeAsync())
+            .That(async () => await nullResponse.EnsureSuccessStatusCodeAsync())
             .ThrowsExactly<ArgumentNullException>();
         await Assert
-            .That(static async () => await nullResponse.EnsureSuccessfulAsync())
+            .That(async () => await nullResponse.EnsureSuccessfulAsync())
             .ThrowsExactly<ArgumentNullException>();
     }
 }

@@ -89,7 +89,7 @@ public sealed class RouteTableFeatureTests
 
         var sent = await handler.LastRequestBodyAsync<NewUser>();
 
-        await Assert.That(sent!.Login).IsEqualTo("mona");
+        await Assert.That(sent?.Login).IsEqualTo("mona");
         await handler.VerifyAllCalledAsync();
     }
 

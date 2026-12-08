@@ -38,7 +38,7 @@ public partial class GeneratedRequestRunnerTests
         GeneratedRequestRunner.SetHeader(request, "Content-Language", ContentLanguageValue, validateHeaders: false);
 
         await Assert.That(request.Content).IsNotNull();
-        await Assert.That(request.Content!.Headers.ContentLanguage).IsCollectionEqualTo([ContentLanguageValue]);
+        await Assert.That(request.Content?.Headers?.ContentLanguage).IsCollectionEqualTo([ContentLanguageValue]);
     }
 
     /// <summary>Verifies that generated header assignment removes existing content headers before adding replacements.</summary>
@@ -301,7 +301,8 @@ public partial class GeneratedRequestRunnerTests
             bufferBody: false,
             CancellationToken.None);
 
-        using var reader = new StreamReader(result!);
+        var result2 = await Assert.That(result).IsNotNull();
+        using var reader = new StreamReader(result2);
         await Assert.That(await reader.ReadToEndAsync()).IsEqualTo("streamed-response");
     }
 
@@ -376,8 +377,8 @@ public partial class GeneratedRequestRunnerTests
             bufferBody: false,
             CancellationToken.None);
 
-        await Assert.That(result!.IsSuccessful).IsTrue();
-        await Assert.That(result.Content).IsEqualTo(new(SuccessResultValue));
+        await Assert.That(result?.IsSuccessful).IsTrue();
+        await Assert.That(result?.Content).IsEqualTo(new(SuccessResultValue));
         await Assert.That(serializer.DeserializeCallCount).IsEqualTo(1);
     }
 

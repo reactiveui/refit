@@ -160,13 +160,25 @@ public class ApiException : ApiExceptionBase
     /// <summary>Gets or sets the HTTP response content as a string.</summary>
     /// <remarks>
     /// This is the raw, unredacted response body. The setter exists so that
-    /// <see cref="RefitSettings.ExceptionRedactor"/> can scrub it before the exception propagates.
+    /// <see cref="RefitSettings.ExceptionRedactor"/> can scrub it before the exception propagates. Setting it also
+    /// clears the problem details a <see cref="ValidationApiException"/> parsed from the old body.
     /// </remarks>
-    public string? Content { get; set; }
+    public string? Content
+    {
+        get;
+        set
+        {
+            field = value;
+            ParsedProblemDetails = null;
+        }
+    }
 
     /// <summary>Gets a value indicating whether the response has content.</summary>
     [MemberNotNullWhen(true, nameof(Content))]
     public bool HasContent => !string.IsNullOrWhiteSpace(Content);
+
+    /// <summary>Gets or sets the problem details parsed from <see cref="Content"/>, which a change to the body clears.</summary>
+    internal ProblemDetails? ParsedProblemDetails { get; set; }
 
     /// <summary>Create an instance of <see cref="ApiException"/>.</summary>
     /// <param name="message">The HTTP Request message used to send the request.</param>
@@ -336,7 +348,7 @@ public class ApiException : ApiExceptionBase
     public async Task<T?> GetContentAsAsync<T>() =>
         HasContent
             ? await RefitSettings
-                .ContentSerializer.FromHttpContentAsync<T>(new StringContent(Content!))
+                .ContentSerializer.FromHttpContentAsync<T>(new StringContent(Content))
                 .ConfigureAwait(false)
             : default;
 
@@ -368,7 +380,7 @@ public class ApiException : ApiExceptionBase
                 + $"implement {nameof(ISynchronousContentDeserializer)}; use {nameof(GetContentAsAsync)} instead.");
         }
 
-        return synchronousDeserializer.DeserializeFromString<T>(Content!);
+        return synchronousDeserializer.DeserializeFromString<T>(Content);
     }
 
     /// <summary>
@@ -395,7 +407,7 @@ public class ApiException : ApiExceptionBase
 
         try
         {
-            content = synchronousDeserializer.DeserializeFromString<T>(Content!);
+            content = synchronousDeserializer.DeserializeFromString<T>(Content);
         }
         catch (Exception)
         {
@@ -432,7 +444,9 @@ public class ApiException : ApiExceptionBase
         }
 
         var charset = content.Headers.ContentType?.CharSet;
-        var encoding = string.IsNullOrWhiteSpace(charset) ? Encoding.UTF8 : Encoding.GetEncoding(charset!.Trim('"'));
+        var encoding = charset is not null && !string.IsNullOrWhiteSpace(charset)
+            ? Encoding.GetEncoding(charset.Trim('"'))
+            : Encoding.UTF8;
         var stream = await GetErrorContentStreamAsync(content, encoding, maxChars, rewind, cancellationToken).ConfigureAwait(false);
 #if NET6_0_OR_GREATER
         await using var streamScope = stream.ConfigureAwait(false);

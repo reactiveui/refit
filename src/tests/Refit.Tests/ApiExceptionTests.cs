@@ -61,9 +61,9 @@ public sealed partial class ApiExceptionTests
 
         await Assert.That(() => (Task)ApiException.Create(request, HttpMethod.Get, success, new()))
             .ThrowsExactly<ArgumentException>();
-        await Assert.That(() => (Task)ApiException.Create(MessageText, request, HttpMethod.Get, null!, new()))
+        await Assert.That(() => (Task)ApiException.Create(MessageText, request, HttpMethod.Get, NullArgument.Of<HttpResponseMessage>(), new()))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => (Task)ApiException.Create(request, HttpMethod.Get, null!, new(), null))
+        await Assert.That(() => (Task)ApiException.Create(request, HttpMethod.Get, NullArgument.Of<HttpResponseMessage>(), new(), null))
             .ThrowsExactly<ArgumentNullException>();
     }
 
@@ -98,22 +98,25 @@ public sealed partial class ApiExceptionTests
     {
         using var response = CreateErrorResponse(ValueJson);
         var settings = new RefitSettings();
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             settings);
+        var requestMessage2 = await Assert.That(response.RequestMessage).IsNotNull();
         var derived = new DerivedApiException(
             CustomMessage,
-            response.RequestMessage!,
+            requestMessage2,
             HttpMethod.Get,
             "content",
             HttpStatusCode.Conflict,
             "Conflict",
             response.Headers,
             settings);
+        var requestMessage3 = await Assert.That(response.RequestMessage).IsNotNull();
         var emptyDerived = new DerivedApiException(
-            response.RequestMessage!,
+            requestMessage3,
             HttpMethod.Get,
             null,
             HttpStatusCode.BadRequest,
@@ -124,7 +127,7 @@ public sealed partial class ApiExceptionTests
         var model = await exception.GetContentAsAsync<ResponseModel>();
         var missing = await emptyDerived.GetContentAsAsync<ResponseModel>();
 
-        await Assert.That(model!.Value).IsEqualTo(ExpectedValue);
+        await Assert.That(model?.Value).IsEqualTo(ExpectedValue);
         await Assert.That(missing).IsNull();
         await Assert.That(derived.Message).IsEqualTo(CustomMessage);
         await Assert.That(derived.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
@@ -142,12 +145,13 @@ public sealed partial class ApiExceptionTests
 
         await Assert.That(messageOnly.Message).IsEqualTo(MessageText);
         await Assert.That(withInner.InnerException).IsSameReferenceAs(inner);
-        await Assert.That(static () => ValidationApiException.Create(null!))
+        await Assert.That(static () => ValidationApiException.Create(NullArgument.Of<ApiException>()))
             .ThrowsExactly<ArgumentNullException>();
 
         using var emptyResponse = CreateErrorResponse(" ");
+        var requestMessage = await Assert.That(emptyResponse.RequestMessage).IsNotNull();
         var emptyException = await ApiException.Create(
-            emptyResponse.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             emptyResponse,
             new());
@@ -163,8 +167,9 @@ public sealed partial class ApiExceptionTests
         using var response = CreateErrorResponse(
             "{\"title\":\"invalid\",\"status\":400,\"errors\":{\"Name\":[\"Required\"]}}",
             ProblemJsonMediaType);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var apiException = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -172,9 +177,10 @@ public sealed partial class ApiExceptionTests
         var validationException = SynchronousCompatibility.CreateValidation(apiException);
 
         await Assert.That(validationException.Content).IsNotNull();
-        await Assert.That(validationException.Content!.Title).IsEqualTo("invalid");
-        await Assert.That(validationException.Content.Status).IsEqualTo(ExpectedStatusCode);
-        await Assert.That(validationException.Content.Errors["Name"][0]).IsEqualTo("Required");
+        await Assert.That(validationException.Content?.Title).IsEqualTo("invalid");
+        await Assert.That(validationException.Content?.Status).IsEqualTo(ExpectedStatusCode);
+        await Assert.That(validationException.Content?.Errors).IsNotNull();
+        await Assert.That(validationException.Content?.Errors?["Name"][0]).IsEqualTo("Required");
     }
 
     /// <summary>Verifies the synchronous ValidationApiException factory hydrates problem detail extensions and scalar errors.</summary>
@@ -204,27 +210,28 @@ public sealed partial class ApiExceptionTests
             }
             """,
             ProblemJsonMediaType);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var apiException = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
 
         var validationException = SynchronousCompatibility.CreateValidation(apiException);
 
-        await Assert.That(validationException.Content).IsNotNull();
-        await Assert.That(validationException.Content!.Type).IsNull();
-        await Assert.That(validationException.Content.Detail).IsNull();
-        await Assert.That(validationException.Content.Instance).IsNull();
-        await Assert.That(validationException.Content.Errors["Name"]).IsEmpty();
-        await Assert.That(validationException.Content.Errors["Count"][0]).IsEqualTo("42");
-        await Assert.That((bool)validationException.Content.Extensions["enabled"]).IsTrue();
-        await Assert.That((bool)validationException.Content.Extensions["disabled"]).IsFalse();
-        await Assert.That(validationException.Content.Extensions["integer"]).IsEqualTo((long)ExpectedIntegerExtension);
-        await Assert.That(validationException.Content.Extensions["fraction"]).IsEqualTo(ExpectedFractionExtension);
-        await Assert.That(validationException.Content.Extensions["timestamp"]).IsTypeOf<DateTime>();
-        await Assert.That(validationException.Content.Extensions[MessageText]).IsEqualTo("hello");
-        await Assert.That(validationException.Content.Extensions["metadata"]).IsTypeOf<JsonElement>();
+        var content = await Assert.That(validationException.Content).IsNotNull();
+        await Assert.That(content.Type).IsNull();
+        await Assert.That(content.Detail).IsNull();
+        await Assert.That(content.Instance).IsNull();
+        await Assert.That(content.Errors["Name"]).IsEmpty();
+        await Assert.That(content.Errors["Count"][0]).IsEqualTo("42");
+        await Assert.That(content.Extensions["enabled"] is true).IsTrue();
+        await Assert.That(content.Extensions["disabled"] is false).IsTrue();
+        await Assert.That(content.Extensions["integer"]).IsEqualTo((long)ExpectedIntegerExtension);
+        await Assert.That(content.Extensions["fraction"]).IsEqualTo(ExpectedFractionExtension);
+        await Assert.That(content.Extensions["timestamp"]).IsTypeOf<DateTime>();
+        await Assert.That(content.Extensions[MessageText]).IsEqualTo("hello");
+        await Assert.That(content.Extensions["metadata"]).IsTypeOf<JsonElement>();
     }
 
     /// <summary>Verifies the synchronous ValidationApiException factory ignores malformed validation error bags.</summary>
@@ -235,8 +242,9 @@ public sealed partial class ApiExceptionTests
         using var response = CreateErrorResponse(
             "{\"title\":\"invalid\",\"errors\":\"not-an-object\"}",
             ProblemJsonMediaType);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var apiException = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -244,7 +252,7 @@ public sealed partial class ApiExceptionTests
         var validationException = SynchronousCompatibility.CreateValidation(apiException);
 
         await Assert.That(validationException.Content).IsNotNull();
-        await Assert.That(validationException.Content!.Errors).IsEmpty();
+        await Assert.That(validationException.Content?.Errors).IsEmpty();
     }
 
     /// <summary>Verifies the synchronous ValidationApiException factory rejects non-object problem details.</summary>
@@ -253,8 +261,9 @@ public sealed partial class ApiExceptionTests
     public async Task ValidationApiExceptionCreateRejectsNonObjectProblemDetails()
     {
         using var response = CreateErrorResponse("[1,2,3]", ProblemJsonMediaType);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var apiException = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -267,7 +276,7 @@ public sealed partial class ApiExceptionTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ValidationApiExceptionInnerConstructorRejectsNullInnerException() =>
-        await Assert.That(static () => new ValidationApiException(MessageText, null!))
+        await Assert.That(static () => new ValidationApiException(MessageText, NullArgument.Of<Exception>()))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies the inner-exception request constructor rejects a null inner exception, since its message
@@ -278,7 +287,7 @@ public sealed partial class ApiExceptionTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, ExampleUri);
 
-        await Assert.That(() => new ApiRequestException(request, HttpMethod.Post, new(), null!))
+        await Assert.That(() => new ApiRequestException(request, HttpMethod.Post, new(), NullArgument.Of<Exception>()))
             .ThrowsExactly<ArgumentNullException>();
     }
 
@@ -295,8 +304,9 @@ public sealed partial class ApiExceptionTests
             "{\"type\":\"about:blank\",\"title\":\"Bad Request\",\"status\":400}",
             mediaType);
 
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -310,13 +320,15 @@ public sealed partial class ApiExceptionTests
     public async Task RequestContentCapturedWhenOptionPresent()
     {
         using var response = CreateErrorResponse("{}");
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         GeneratedRequestRunner.AddRequestProperty(
-            response.RequestMessage!,
+            requestMessage,
             HttpRequestMessageOptions.RequestContent,
             "{\"sent\":true}");
 
+        var requestMessage2 = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage2,
             HttpMethod.Get,
             response,
             new());
@@ -331,8 +343,9 @@ public sealed partial class ApiExceptionTests
     public async Task RequestContentAbsentWhenNotCaptured()
     {
         using var response = CreateErrorResponse("{}");
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -349,8 +362,9 @@ public sealed partial class ApiExceptionTests
         using var response = CreateErrorResponse("{\"title\":\"invalid\"}", ProblemJsonMediaType);
         var settings = new RefitSettings(new AsyncYieldingSerializer());
 
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             settings);
@@ -365,9 +379,11 @@ public sealed partial class ApiExceptionTests
     {
         using var response = CreateErrorResponse("{\"secret\":\"value\"}");
         var credential = Convert.ToHexString(RandomNumberGenerator.GetBytes(CredentialBytes));
-        response.RequestMessage!.Headers.Authorization = new("Bearer", credential);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
+        requestMessage.Headers.Authorization = new("Bearer", credential);
+        var requestMessage2 = await Assert.That(response.RequestMessage).IsNotNull();
         GeneratedRequestRunner.AddRequestProperty(
-            response.RequestMessage!,
+            requestMessage2,
             HttpRequestMessageOptions.RequestContent,
             $$"""{"password":"{{credential}}"}""");
         var settings = new RefitSettings
@@ -380,8 +396,9 @@ public sealed partial class ApiExceptionTests
             },
         };
 
+        var requestMessage3 = await Assert.That(response.RequestMessage).IsNotNull();
         var exception = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage3,
             HttpMethod.Get,
             response,
             settings);

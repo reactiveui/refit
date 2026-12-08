@@ -170,8 +170,9 @@ public class PipelineModelTests
             return false;
         }
 
-        var type = compilation.GetTypeByMetadataName(value.GetType().FullName!);
-        return type is not null && ContainsCompilerType(type, [with(SymbolEqualityComparer.Default)]);
+        return value.GetType().FullName is { } fullName
+               && compilation.GetTypeByMetadataName(fullName) is { } type
+               && ContainsCompilerType(type, [with(SymbolEqualityComparer.Default)]);
     }
 
     /// <summary>Walks the cached value's type graph through Roslyn rather than runtime reflection.</summary>

@@ -8,6 +8,7 @@ using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Refit.Benchmarks;
 using Refit.Generator;
 
 namespace Refit.Generator.Benchmarks;
@@ -25,16 +26,16 @@ public class QueryObjectExpansionBenchmarks
     private const int FallbackProperties = QueryObjectPropertyParsing.MaxInlineProperties + 1;
 
     /// <summary>The compilation that contains the query object.</summary>
-    private Compilation _compilation = null!;
+    private Compilation? _compilation;
 
     /// <summary>The fresh generator driver.</summary>
-    private CSharpGeneratorDriver _driver = null!;
+    private CSharpGeneratorDriver? _driver;
 
     /// <summary>The method whose query parameter is classified.</summary>
-    private IMethodSymbol _method = null!;
+    private IMethodSymbol? _method;
 
     /// <summary>The HTTP method attribute used by the inline classifier.</summary>
-    private INamedTypeSymbol _httpMethodAttribute = null!;
+    private INamedTypeSymbol? _httpMethodAttribute;
 
     /// <summary>The formattable type used by the inline classifier.</summary>
     private INamedTypeSymbol? _formattable;
@@ -78,12 +79,16 @@ public class QueryObjectExpansionBenchmarks
     [Benchmark]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool ClassifyQueryRequest() =>
-        InlineRequestClassification.CanBuildRequestInline(_method, _httpMethodAttribute, _formattable);
+        InlineRequestClassification.CanBuildRequestInline(
+            GlobalSetupState.Require(_method),
+            GlobalSetupState.Require(_httpMethodAttribute),
+            _formattable);
 
     /// <summary>Runs the generator for the query object and consumes the result.</summary>
     /// <returns>The driver holding the generated implementation.</returns>
     [Benchmark]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public GeneratorDriver GenerateQueryRequest() =>
-        _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+        GlobalSetupState.Require(_driver)
+            .RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 }

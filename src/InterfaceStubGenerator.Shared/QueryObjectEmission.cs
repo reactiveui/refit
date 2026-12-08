@@ -54,7 +54,7 @@ internal static class QueryObjectEmission
             ? $"@{parameter.Identity.Name}{QueryParameterEmission.NullableValueAccess}"
             : $"@{parameter.Identity.Name}";
         var scope = new QueryParameterEmission.ObjectFlattenScope(accessExpr, null, query.NestingDelimiter, string.Empty, indent);
-        AppendObjectPropertyList(sb, context, (query.ObjectProperties!), scope, emission);
+        AppendObjectPropertyList(sb, context, query.ObjectProperties ?? [], scope, emission);
 
         if (!guarded)
         {
@@ -738,9 +738,11 @@ internal static class QueryObjectEmission
         var keyLocal = $"{emission.QueryValueLocal}_key";
         var itemIndent = foreachIndent;
 
+        // The key comes from [Query] metadata, possibly in a referenced assembly, so it is emitted as an escaped
+        // string literal rather than inside an interpolated string where a quote or brace would become C# syntax.
         _ = sb.Append(itemIndent).Append("var ").Append(keyLocal).Append(" = ")
-            .Append("$").Append('"').Append(query.Key)
-            .Append("[{").Append(idxLocal).Append(".ToString(global::System.Globalization.CultureInfo.InvariantCulture)").Append("}]").Append('"').AppendLine(";");
+            .Append(Emitter.ToCSharpStringLiteral($"{query.Key}[")).Append(" + ").Append(idxLocal)
+            .Append(".ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \"]\"").AppendLine(";");
 
         if (query.Rendering.ElementCanBeNull)
         {
@@ -754,7 +756,7 @@ internal static class QueryObjectEmission
         // PreEscapedKeys tells every leaf property to use AddPreEscapedKey so the brackets in the key are not re-encoded.
         var context = new QueryParameterEmission.QueryObjectContext(parameter, providerField, null, Emitter.ToLowerInvariantString(query.Rendering.PreEncoded), true);
         var scope = new QueryParameterEmission.ObjectFlattenScope(emission.QueryValueLocal, keyLocal, query.NestingDelimiter, $"_{parameter.Identity.Name}", itemIndent);
-        AppendObjectPropertyList(sb, context, (query.ObjectProperties!), scope, emission);
+        AppendObjectPropertyList(sb, context, query.ObjectProperties ?? [], scope, emission);
 
         if (!query.Rendering.ElementCanBeNull)
         {

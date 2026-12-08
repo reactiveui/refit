@@ -103,7 +103,7 @@ public sealed class InternalsVisibleToGenerationTests
 
         await Assert.That(result.CompilesWithoutErrors).IsTrue();
         await Assert.That(generatedType).IsNotNull();
-        await Assert.That(generatedType!.ContainingType.Name).IsEqualTo("GeneratedReflection_Probe");
+        await Assert.That(generatedType?.ContainingType?.Name).IsEqualTo("GeneratedReflection_Probe");
     }
 
     /// <summary>Verifies an unnamed compilation falls back to the historical single-assembly container name, so

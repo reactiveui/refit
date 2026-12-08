@@ -25,7 +25,7 @@ public sealed class EscapedIdentifierBindingTests
 
         var request = await harness.InvokeAsync("ByNamespace", ["system"]);
 
-        await Assert.That(request.RequestUri!.PathAndQuery).IsEqualTo("/lookup/system");
+        await Assert.That(request.RequestUri?.PathAndQuery).IsEqualTo("/lookup/system");
     }
 
     /// <summary>Verifies keyword query parameters bind under their unescaped names.</summary>
@@ -38,7 +38,7 @@ public sealed class EscapedIdentifierBindingTests
 
         var request = await harness.InvokeAsync("Query", ["alpha", "beta"]);
 
-        await Assert.That(request.RequestUri!.PathAndQuery).IsEqualTo("/query?class=alpha&event=beta");
+        await Assert.That(request.RequestUri?.PathAndQuery).IsEqualTo("/query?class=alpha&event=beta");
     }
 
     /// <summary>Verifies a keyword header parameter sets its header value.</summary>
@@ -123,7 +123,8 @@ public sealed class EscapedIdentifierBindingTests
         [RequiresUnreferencedCode("Reflects over generated types and members.")]
         public async Task<HttpRequestMessage> InvokeAsync(string methodName, object?[] args)
         {
-            var task = (Task)interfaceType.GetMethod(methodName)!.Invoke(generatedApi, args)!;
+            var methodValue = await Assert.That(interfaceType.GetMethod(methodName)).IsNotNull();
+            var task = ReflectionResult.As<Task>(methodValue.Invoke(generatedApi, args));
             await task.ConfigureAwait(false);
             return handler.TakeLastRequest();
         }

@@ -18,7 +18,7 @@ public sealed class FallbackExplanationLocateTests
     [Test]
     public async Task MissingAttributeFallsBackToTheMethodLocation()
     {
-        var (_, method) = CreateMethod();
+        var (_, method) = await CreateMethodAsync();
 
         var location = FallbackExplanation.Locate(
             method,
@@ -33,8 +33,9 @@ public sealed class FallbackExplanationLocateTests
     [Test]
     public async Task AttributeWithoutSyntaxFallsBackToTheMethodLocation()
     {
-        var (compilation, method) = CreateMethod();
-        var metadataAttribute = compilation.GetTypeByMetadataName("System.DateTime")!.GetAttributes()[0];
+        var (compilation, method) = await CreateMethodAsync();
+        var dateTime = await Assert.That(compilation.GetTypeByMetadataName("System.DateTime")).IsNotNull();
+        var metadataAttribute = dateTime.GetAttributes()[0];
 
         var location = FallbackExplanation.Locate(
             method,
@@ -53,7 +54,8 @@ public sealed class FallbackExplanationLocateTests
             "LocateTests",
             [CSharpSyntaxTree.ParseText("interface I { [System.Obsolete] void M(); }")],
             [MetadataReference.CreateFromFile(FindCoreLibrary())]);
-        var method = (IMethodSymbol)compilation.GetTypeByMetadataName("I")!.GetMembers("M")[0];
+        var type = await Assert.That(compilation.GetTypeByMetadataName("I")).IsNotNull();
+        var method = (IMethodSymbol)type.GetMembers("M")[0];
         var attribute = method.GetAttributes()[0];
 
         var location = FallbackExplanation.Locate(
@@ -61,20 +63,22 @@ public sealed class FallbackExplanationLocateTests
             InlineFallback.ForMethod(InlineFallbackReason.UnreadableHttpMethod),
             attribute);
 
-        var attributeSyntax = await attribute.ApplicationSyntaxReference!.GetSyntaxAsync();
+        var syntaxReference = await Assert.That(attribute.ApplicationSyntaxReference).IsNotNull();
+        var attributeSyntax = await syntaxReference.GetSyntaxAsync();
 
         await Assert.That(location).IsEqualTo(attributeSyntax.GetLocation());
     }
 
     /// <summary>Compiles an interface with one method.</summary>
     /// <returns>The compilation and the method symbol.</returns>
-    private static (CSharpCompilation Compilation, IMethodSymbol Method) CreateMethod()
+    private static async Task<(CSharpCompilation Compilation, IMethodSymbol Method)> CreateMethodAsync()
     {
         var compilation = CSharpCompilation.Create(
             "LocateTests",
             [CSharpSyntaxTree.ParseText("interface I { void M(); }")],
             [MetadataReference.CreateFromFile(FindCoreLibrary())]);
-        var method = (IMethodSymbol)compilation.GetTypeByMetadataName("I")!.GetMembers("M")[0];
+        var type = await Assert.That(compilation.GetTypeByMetadataName("I")).IsNotNull();
+        var method = (IMethodSymbol)type.GetMembers("M")[0];
         return (compilation, method);
     }
 
@@ -83,7 +87,11 @@ public sealed class FallbackExplanationLocateTests
     /// <exception cref="InvalidOperationException">The runtime does not list a core library.</exception>
     private static string FindCoreLibrary()
     {
-        var trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+        if (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not string trusted)
+        {
+            throw new InvalidOperationException("The runtime lists no trusted platform assemblies.");
+        }
+
         foreach (var path in trusted.Split(Path.PathSeparator))
         {
             if (path.EndsWith(CoreLibraryFileName, StringComparison.Ordinal))

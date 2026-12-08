@@ -237,8 +237,8 @@ internal static class MethodSignatureParsing
     {
         foreach (var attribute in methodSymbol.GetAttributes())
         {
-            var attributeClass = attribute.AttributeClass!;
-            if (attributeClass.Name == attributeName
+            if (attribute.AttributeClass is { } attributeClass
+                && attributeClass.Name == attributeName
                 && RequestParameterParsingHelpers.IsInNamespace(attributeClass, "System.Diagnostics.CodeAnalysis"))
             {
                 return true;

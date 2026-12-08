@@ -43,18 +43,20 @@ public sealed class ReturnTypeAdapterTests
         // Build through the reflection request builder directly so the generated inline path is not taken.
         var builder = new RequestBuilderImplementation<IDeferredCallApi>(settings);
         var invoke = builder.BuildRestResultFuncForMethod(nameof(IDeferredCallApi.GetUser));
-        var deferred = (DeferredCall<AdapterUser>)invoke(client, [UserId])!;
+        var deferred = (DeferredCall<AdapterUser>?)invoke(client, [UserId]);
 
         // The adapter surfaces the call synchronously, so nothing is sent until it is invoked.
         await Assert.That(handler.MessagesSent).IsEqualTo(0);
 
-        var user = await deferred.InvokeAsync(CancellationToken.None);
+        var deferred2 = await Assert.That(deferred).IsNotNull();
+        var user = await deferred2.InvokeAsync(CancellationToken.None);
         await Assert.That(handler.MessagesSent).IsEqualTo(1);
-        await Assert.That(user!.Id).IsEqualTo(UserId);
+        await Assert.That(user.Id).IsEqualTo(UserId);
         await Assert.That(user.Name).IsEqualTo(UserName);
 
         // The reflection builder rebuilds the request on each invocation, so the deferred call re-runs.
-        _ = await deferred.InvokeAsync(CancellationToken.None);
+        var deferred3 = await Assert.That(deferred).IsNotNull();
+        _ = await deferred3.InvokeAsync(CancellationToken.None);
         await Assert.That(handler.MessagesSent).IsEqualTo(SendsAfterTwoInvocations);
     }
 
@@ -74,11 +76,12 @@ public sealed class ReturnTypeAdapterTests
         var invoke = builder.BuildRestResultFuncForMethod(nameof(IDeferredCallApi.GetUserCancellable));
 
         using var methodTokenSource = new CancellationTokenSource();
-        var deferred = (DeferredCall<AdapterUser>)invoke(client, [UserId, methodTokenSource.Token])!;
+        var deferred = (DeferredCall<AdapterUser>?)invoke(client, [UserId, methodTokenSource.Token]);
 
-        var user = await deferred.InvokeAsync(CancellationToken.None);
+        var deferred2 = await Assert.That(deferred).IsNotNull();
+        var user = await deferred2.InvokeAsync(CancellationToken.None);
         await Assert.That(handler.MessagesSent).IsEqualTo(1);
-        await Assert.That(user!.Id).IsEqualTo(UserId);
+        await Assert.That(user.Id).IsEqualTo(UserId);
     }
 
     /// <summary>Verifies the generated inline path surfaces a compile-time-discovered adapter's custom return type and
@@ -100,7 +103,7 @@ public sealed class ReturnTypeAdapterTests
 
         var user = await deferred.InvokeAsync(CancellationToken.None);
         await Assert.That(handler.MessagesSent).IsEqualTo(1);
-        await Assert.That(user!.Id).IsEqualTo(UserId);
+        await Assert.That(user.Id).IsEqualTo(UserId);
         await Assert.That(user.Name).IsEqualTo(UserName);
     }
 }

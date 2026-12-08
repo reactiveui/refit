@@ -273,7 +273,8 @@ public sealed class GeneratedNestedFormTests
         /// <inheritdoc/>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Path = request.RequestUri!.AbsolutePath;
+            var requestUri = await Assert.That(request.RequestUri).IsNotNull();
+            Path = requestUri.AbsolutePath;
             Body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
             return new(HttpStatusCode.OK) { Content = new StringContent("\"ok\"") };
         }
@@ -284,6 +285,6 @@ public sealed class GeneratedNestedFormTests
     {
         /// <inheritdoc/>
         public override string? Format(object? value, string? formatString) =>
-            value is Enum ? value.ToString()!.ToUpperInvariant() : base.Format(value, formatString);
+            value is Enum enumValue ? enumValue.ToString().ToUpperInvariant() : base.Format(value, formatString);
     }
 }

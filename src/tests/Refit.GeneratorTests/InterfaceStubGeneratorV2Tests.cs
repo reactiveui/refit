@@ -70,7 +70,7 @@ public sealed class InterfaceStubGeneratorV2Tests
     [Arguments(false)]
     public async Task CombineCandidateMethods_OneEmptySide_ReturnsOtherArray(bool standardIsEmpty)
     {
-        var method = (MethodDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration("void Fetch();")!;
+        var method = ParseMethod("void Fetch();");
         ImmutableArray<MethodDeclarationSyntax> methods = [method];
 
         var result = InterfaceStubGeneratorV2.CombineCandidateMethods(
@@ -96,8 +96,8 @@ public sealed class InterfaceStubGeneratorV2Tests
     [Test]
     public async Task CombineCandidateMethods_NonEmptyInputs_PreservesOrderAndDuplicates()
     {
-        var standard = (MethodDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration("void Fetch();")!;
-        var custom = (MethodDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration("void CustomFetch();")!;
+        var standard = ParseMethod("void Fetch();");
+        var custom = ParseMethod("void CustomFetch();");
 
         var result = InterfaceStubGeneratorV2.CombineCandidateMethods(([standard], [custom, standard]));
 
@@ -107,4 +107,12 @@ public sealed class InterfaceStubGeneratorV2Tests
         await Assert.That(result[1]).IsSameReferenceAs(custom);
         await Assert.That(result[2]).IsSameReferenceAs(standard);
     }
+
+    /// <summary>Parses the source of one method declaration.</summary>
+    /// <param name="source">The method source.</param>
+    /// <returns>The parsed method.</returns>
+    /// <exception cref="ArgumentException"><paramref name="source"/> is not a method declaration.</exception>
+    private static MethodDeclarationSyntax ParseMethod(string source) =>
+        SyntaxFactory.ParseMemberDeclaration(source) as MethodDeclarationSyntax
+        ?? throw new ArgumentException("The source is not a method declaration.", nameof(source));
 }

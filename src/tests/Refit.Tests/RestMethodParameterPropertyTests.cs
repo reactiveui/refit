@@ -12,9 +12,10 @@ public sealed class RestMethodParameterPropertyTests
     [Test]
     public async Task SinglePropertyConstructorExposesOneElementChain()
     {
-        var property = typeof(Sample).GetProperty(nameof(Sample.Id))!;
+        var property = typeof(Sample).GetProperty(nameof(Sample.Id));
 
-        var parameterProperty = new RestMethodParameterProperty("id", property);
+        var propertyValue = await Assert.That(property).IsNotNull();
+        var parameterProperty = new RestMethodParameterProperty("id", propertyValue);
 
         await Assert.That(parameterProperty.Name).IsEqualTo("id");
         await Assert.That(parameterProperty.PropertyInfo).IsSameReferenceAs(property);
@@ -26,8 +27,8 @@ public sealed class RestMethodParameterPropertyTests
     [Test]
     public async Task ChainConstructorSurfacesLastLinkAsBoundProperty()
     {
-        var outer = typeof(Sample).GetProperty(nameof(Sample.Inner))!;
-        var inner = typeof(Inner).GetProperty(nameof(Inner.Id))!;
+        var outer = await Assert.That(typeof(Sample).GetProperty(nameof(Sample.Inner))).IsNotNull();
+        var inner = await Assert.That(typeof(Inner).GetProperty(nameof(Inner.Id))).IsNotNull();
 
         var parameterProperty = new RestMethodParameterProperty("inner.id", [outer, inner]);
 

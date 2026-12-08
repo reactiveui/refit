@@ -62,7 +62,7 @@ internal sealed class FormValueMultimap : IEnumerable<KeyValuePair<string?, stri
         }
 
         ReflectionHooks.RequireFormObjectFlattener()
-            .AddObject(this, source, sourceType!, settings, null, DefaultNestingDelimiter, 0);
+            .AddObject(this, source, sourceType ?? source.GetType(), settings, null, DefaultNestingDelimiter, 0);
     }
 
     /// <summary>Gets the content serializer used to resolve field names.</summary>
@@ -317,8 +317,8 @@ internal sealed class FormValueMultimap : IEnumerable<KeyValuePair<string?, stri
     /// <summary>Leaves the most recently entered complex value, restoring the recursion path for the next sibling.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void ExitComplex() =>
-        // _ancestors is non-null here: TryEnterComplex allocated it and pushed the matching value.
-        _ancestors!.RemoveAt(_ancestors.Count - 1);
+        // TryEnterComplex allocated _ancestors and pushed the matching value before this runs.
+        _ancestors?.RemoveAt(_ancestors.Count - 1);
 
     /// <summary>Adds a collection-valued property using the resolved collection format.</summary>
     /// <param name="fieldName">The resolved form field name.</param>

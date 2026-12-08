@@ -197,7 +197,7 @@ internal static class Emitter
         // This generator assembly always carries a name and version, so no placeholder fallback is reachable.
         var assemblyName = typeof(Emitter).Assembly.GetName();
         return
-            $"[global::System.CodeDom.Compiler.GeneratedCodeAttribute({ToCSharpStringLiteral(assemblyName.Name!)}, {ToCSharpStringLiteral(assemblyName.Version!.ToString())})]";
+            $"[global::System.CodeDom.Compiler.GeneratedCodeAttribute({ToCSharpStringLiteral(assemblyName.Name)}, {ToCSharpStringLiteral(assemblyName.Version.ToString())})]";
     }
 
     /// <summary>Escapes text for generated XML documentation comments.</summary>

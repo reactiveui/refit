@@ -45,7 +45,7 @@ internal static class TestHelper
             .DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .Single(x => x.Identifier.Text == memberName);
-        var updatedMemberDeclaration = SyntaxFactory.ParseMemberDeclaration(newMember)!;
+        var updatedMemberDeclaration = ParseDeclaration(newMember);
 
         var newRoot = syntaxTree.GetCompilationUnitRoot().ReplaceNode(memberDeclaration, updatedMemberDeclaration);
         var newTree = syntaxTree.WithRootAndOptions(newRoot, syntaxTree.Options);
@@ -70,7 +70,7 @@ internal static class TestHelper
             .DescendantNodes()
             .OfType<TypeDeclarationSyntax>()
             .Single(x => x.Identifier.Text == typeName);
-        var updatedTypeDeclaration = SyntaxFactory.ParseMemberDeclaration(newDeclaration)!;
+        var updatedTypeDeclaration = ParseDeclaration(newDeclaration);
 
         var newRoot = root.ReplaceNode(typeDeclaration, updatedTypeDeclaration);
         var newTree = tree.WithRootAndOptions(newRoot, tree.Options);
@@ -95,7 +95,7 @@ internal static class TestHelper
             .DescendantNodes()
             .OfType<LocalDeclarationStatementSyntax>()
             .Single(x => x.Declaration.Variables.Any(x => x.Identifier.ToString() == variableName));
-        var updatedMemberDeclaration = SyntaxFactory.ParseStatement(newDeclaration)!;
+        var updatedMemberDeclaration = SyntaxFactory.ParseStatement(newDeclaration);
 
         var newRoot = syntaxTree.GetCompilationUnitRoot().ReplaceNode(memberDeclaration, updatedMemberDeclaration);
         var newTree = syntaxTree.WithRootAndOptions(newRoot, syntaxTree.Options);
@@ -165,4 +165,12 @@ internal static class TestHelper
             .Reason;
         await Assert.That(actualStepReason).IsEqualTo(expectedStepReason);
     }
+
+    /// <summary>Parses the source of one member declaration.</summary>
+    /// <param name="source">The declaration source.</param>
+    /// <returns>The parsed declaration.</returns>
+    /// <exception cref="ArgumentException"><paramref name="source"/> is not a member declaration.</exception>
+    private static MemberDeclarationSyntax ParseDeclaration(string source) =>
+        SyntaxFactory.ParseMemberDeclaration(source)
+        ?? throw new ArgumentException("The replacement source is not a member declaration.", nameof(source));
 }

@@ -551,7 +551,8 @@ public sealed partial class RefitInterfaceAnalyzerTests
             """);
 
         var unbound = diagnostics.Single(static diagnostic => diagnostic.Id == UnboundRoutePlaceholderDiagnosticId);
-        var text = await unbound.Location.SourceTree!.GetTextAsync();
+        var sourceTree = await Assert.That(unbound.Location.SourceTree).IsNotNull();
+        var text = await sourceTree.GetTextAsync();
         var message = unbound.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
 
         await Assert.That(text.ToString(unbound.Location.SourceSpan)).IsEqualTo("{id}");
@@ -573,7 +574,8 @@ public sealed partial class RefitInterfaceAnalyzerTests
             """);
 
         var unbound = diagnostics.Single(static diagnostic => diagnostic.Id == UnboundRoutePlaceholderDiagnosticId);
-        var text = await unbound.Location.SourceTree!.GetTextAsync();
+        var sourceTree = await Assert.That(unbound.Location.SourceTree).IsNotNull();
+        var text = await sourceTree.GetTextAsync();
 
         await Assert.That(text.ToString(unbound.Location.SourceSpan)).IsEqualTo("\"/users/\\x7bid}/posts\"");
     }

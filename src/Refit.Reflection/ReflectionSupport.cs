@@ -30,7 +30,7 @@ public static class ReflectionSupport
     /// <param name="settings">The Refit settings controlling formatting.</param>
     /// <returns>The created form map.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FormValueMultimap CreateFormMap(object source, RefitSettings settings)
+    internal static FormValueMultimap CreateFormMap(object? source, RefitSettings settings)
     {
         EnsureRegistered();
         return new(source, settings);

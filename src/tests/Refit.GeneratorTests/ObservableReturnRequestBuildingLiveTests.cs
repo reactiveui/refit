@@ -38,11 +38,13 @@ public sealed class ObservableReturnRequestBuildingLiveTests
         // A second subscription rebuilds and re-sends over a fresh request instead of throwing on a disposed one.
         var second = await harness.SubscribeAndCaptureAsync(observable);
         await Assert.That(harness.RequestCount).IsEqualTo(TwoSubscriptionRequestCount);
-        await Assert.That(second.RequestUri!.AbsoluteUri).IsEqualTo(first.RequestUri!.AbsoluteUri);
+        var requestUri = await Assert.That(first.RequestUri).IsNotNull();
+        await Assert.That(second.RequestUri?.AbsoluteUri).IsEqualTo(requestUri.AbsoluteUri);
 
         var reflection = await harness.SubscribeReflectionAsync("Watch", ["42", "hello"]);
         await Assert.That(first.Method).IsEqualTo(reflection.Method);
-        await Assert.That(first.RequestUri!.AbsoluteUri).IsEqualTo(reflection.RequestUri!.AbsoluteUri);
+        var requestUri2 = await Assert.That(reflection.RequestUri).IsNotNull();
+        await Assert.That(first.RequestUri?.AbsoluteUri).IsEqualTo(requestUri2.AbsoluteUri);
     }
 
     /// <summary>Hosts one compiled generated observable client plus the reflection builder for parity assertions.</summary>
@@ -111,9 +113,13 @@ public sealed class ObservableReturnRequestBuildingLiveTests
         /// <param name="methodName">The interface method name.</param>
         /// <param name="args">The argument values.</param>
         /// <returns>The observable returned by the generated method.</returns>
+        /// <exception cref="MissingMethodException">The interface declares no method with that name.</exception>
         [RequiresUnreferencedCode("Reflects over generated types and members.")]
-        public object InvokeGenerated(string methodName, object?[] args) =>
-            interfaceType.GetMethod(methodName)!.Invoke(generatedApi, args)!;
+        public object InvokeGenerated(string methodName, object?[] args)
+        {
+            var method = interfaceType.GetMethod(methodName) ?? throw new MissingMethodException(interfaceType.FullName, methodName);
+            return ReflectionResult.As<object>(method.Invoke(generatedApi, args));
+        }
 
         /// <summary>Subscribes to an observable, awaits its first notification and returns the captured request.</summary>
         /// <param name="observable">The observable to subscribe to.</param>
@@ -138,7 +144,7 @@ public sealed class ObservableReturnRequestBuildingLiveTests
         public Task<HttpRequestMessage> SubscribeReflectionAsync(string methodName, object?[] args)
         {
             var reflectionFunc = requestBuilder.BuildRestResultFuncForMethod(methodName);
-            return SubscribeAndCaptureAsync(reflectionFunc(client, args!)!);
+            return SubscribeAndCaptureAsync(ReflectionResult.As<object>(reflectionFunc(client, NullArgument.InArray(args))));
         }
     }
 

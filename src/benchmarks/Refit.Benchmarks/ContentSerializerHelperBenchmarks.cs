@@ -30,17 +30,17 @@ public class ContentSerializerHelperBenchmarks
     private readonly Type _declaredType = typeof(User);
 
     /// <summary>A JSON object serialized and deserialized by the round-trip benchmarks.</summary>
-    private User _user = null!;
+    private User? _user;
 
     /// <summary>The JSON string deserialized by the round-trip benchmark.</summary>
-    private string _json = null!;
+    private string? _json;
 
     /// <summary>Builds the payload, reflected property, and serialized JSON before the benchmarks run.</summary>
     [GlobalSetup]
     public void Setup()
     {
         _user = new() { Id = 1, Name = "Ada", Bio = "mathematician", Url = "https://x/y" };
-        _json = System.Text.Encoding.UTF8.GetString(_serializer.SerializeToUtf8Bytes(_user));
+        _json = System.Text.Encoding.UTF8.GetString(_serializer.SerializeToUtf8Bytes(GlobalSetupState.Require(_user)));
     }
 
     /// <summary>Determines whether the declared type is configured for polymorphic serialization.</summary>
@@ -55,12 +55,12 @@ public class ContentSerializerHelperBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("RoundTrip")]
-    public int SerializeToUtf8Bytes() => _serializer.SerializeToUtf8Bytes(_user).Length;
+    public int SerializeToUtf8Bytes() => _serializer.SerializeToUtf8Bytes(GlobalSetupState.Require(_user)).Length;
 
     /// <summary>Deserializes a JSON string through the reflection path.</summary>
     /// <returns>The deserialized identifier.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("RoundTrip")]
-    public int DeserializeFromString() => _serializer.DeserializeFromString<User>(_json)!.Id;
+    public int DeserializeFromString() => _serializer.DeserializeFromString<User>(GlobalSetupState.Require(_json))?.Id ?? 0;
 }

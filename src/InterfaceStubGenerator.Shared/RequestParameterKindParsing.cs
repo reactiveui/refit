@@ -591,20 +591,29 @@ internal static class RequestParameterKindParsing
             return [];
         }
 
-        // Every attribute yields a model and every argument yields an entry (nothing is filtered), so the counts are
-        // known up front. Fill exact-sized arrays and wrap them without a copy instead of growing lists and copying
-        // each into fresh backing storage, which allocated a list object plus a duplicate array per collection.
+        // Every bound attribute yields a model and every argument yields an entry, so the counts are known up front.
+        // Fill exact-sized arrays and wrap them without a copy instead of growing lists and copying each into fresh
+        // backing storage, which allocated a list object plus a duplicate array per collection.
         var models = new ParameterAttributeModel[attributes.Length];
-        for (var a = 0; a < attributes.Length; a++)
+        var count = 0;
+        foreach (var attribute in attributes)
         {
-            var attribute = attributes[a];
-            models[a] = new(
-                AssemblyAliasQualification.QualifyType(attribute.AttributeClass!, context),
-                BuildConstructorArgumentExpressions(attribute.ConstructorArguments, context),
-                BuildNamedArgumentExpressions(attribute.NamedArguments, context));
+            // Roslyn leaves the class unset only for an attribute that does not bind, which already fails the build.
+            switch (attribute.AttributeClass)
+            {
+                case { } attributeClass:
+                    {
+                        models[count] = new(
+                            AssemblyAliasQualification.QualifyType(attributeClass, context),
+                            BuildConstructorArgumentExpressions(attribute.ConstructorArguments, context),
+                            BuildNamedArgumentExpressions(attribute.NamedArguments, context));
+                        count++;
+                        break;
+                    }
+            }
         }
 
-        return models;
+        return count == models.Length ? models : [.. models.AsSpan(0, count)];
     }
 
     /// <summary>Renders an attribute's positional arguments into an equatable array of source expressions.</summary>
@@ -659,20 +668,15 @@ internal static class RequestParameterKindParsing
         TypedConstant argument,
         in InterfaceGenerationContext context)
     {
-        var result = string.Empty;
-
-        if (!argument.IsNull)
+        // A null argument of any kind, a null array included, has no value and falls through to the last arm.
+        var result = argument switch
         {
-            // A non-null attribute argument is always one of Enum, Type, Array or Primitive; the primitive rendering
-            // doubles as the fallback so no unreachable throwing arm is needed.
-            result = argument.Kind switch
-            {
-                TypedConstantKind.Enum => $"({AssemblyAliasQualification.QualifyType(argument.Type!, context)}){argument.Value!}",
-                TypedConstantKind.Type => $"typeof({AssemblyAliasQualification.QualifyType((ITypeSymbol)argument.Value!, context)})",
-                TypedConstantKind.Array => RenderConstantArray(argument, context),
-                _ => SymbolDisplay.FormatPrimitive(argument.Value!, true, false)!
-            };
-        }
+            { IsNull: false, Kind: TypedConstantKind.Enum, Type: { } enumType } => $"({AssemblyAliasQualification.QualifyType(enumType, context)}){argument.Value}",
+            { Kind: TypedConstantKind.Type, Value: ITypeSymbol typeValue } => $"typeof({AssemblyAliasQualification.QualifyType(typeValue, context)})",
+            { IsNull: false, Kind: TypedConstantKind.Array } => RenderConstantArray(argument, context),
+            { Value: { } primitive } => SymbolDisplay.FormatPrimitive(primitive, true, false),
+            _ => string.Empty
+        };
 
         return result is { Length: > 0 } ? result : "null";
     }

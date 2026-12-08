@@ -30,7 +30,7 @@ public sealed class RefitInterfaceAnalyzerTests
             "PathTests",
             [CSharpSyntaxTree.ParseText(declaration)],
             [MetadataReference.CreateFromFile(FindCoreLibrary())]);
-        var symbol = compilation.GetTypeByMetadataName("C")!;
+        var symbol = await Assert.That(compilation.GetTypeByMetadataName("C")).IsNotNull();
 
         await Assert.That(RefitInterfaceAnalyzer.GetHttpPath(symbol.GetAttributes()[0])).IsEqualTo(expected);
     }
@@ -40,7 +40,11 @@ public sealed class RefitInterfaceAnalyzerTests
     /// <exception cref="InvalidOperationException">The runtime does not list a core library.</exception>
     private static string FindCoreLibrary()
     {
-        var trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+        if (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not string trusted)
+        {
+            throw new InvalidOperationException("The runtime lists no trusted platform assemblies.");
+        }
+
         foreach (var path in trusted.Split(Path.PathSeparator))
         {
             if (path.EndsWith("System.Private.CoreLib.dll", StringComparison.Ordinal))

@@ -120,7 +120,7 @@ public sealed class ReflectionConstructorParseShapeTests
 
         await Assert.That(info.QueryParameterMap[0]).IsEqualTo("tags");
         await Assert.That(info.ParameterQueryAttributes[0]).IsNotNull();
-        await Assert.That(info.ParameterQueryAttributes[0]!.CollectionFormat).IsEqualTo(CollectionFormat.Multi);
+        await Assert.That(info.ParameterQueryAttributes[0]?.CollectionFormat).IsEqualTo(CollectionFormat.Multi);
     }
 
     /// <summary>Each distinctly attributed parameter is classified into its own map: header, header collection,
@@ -140,8 +140,8 @@ public sealed class ReflectionConstructorParseShapeTests
         await Assert.That(info.HeaderCollectionAt(1)).IsTrue();
 
         await Assert.That(info.AuthorizeParameterInfo).IsNotNull();
-        await Assert.That(info.AuthorizeParameterInfo!.Item1).IsEqualTo("Bearer");
-        await Assert.That(info.AuthorizeParameterInfo.Item2).IsEqualTo(AuthorizeParameterIndex);
+        await Assert.That(info.AuthorizeParameterInfo?.Item1).IsEqualTo("Bearer");
+        await Assert.That(info.AuthorizeParameterInfo?.Item2).IsEqualTo(AuthorizeParameterIndex);
 
         await Assert.That(info.PropertyParameterMap.Count).IsEqualTo(1);
         await Assert.That(info.PropertyParameterMap[PropertyParameterIndex]).IsEqualTo("trace-id");
@@ -163,8 +163,8 @@ public sealed class ReflectionConstructorParseShapeTests
         await Assert.That(info.RelativePath).IsEqualTo("/body");
         await Assert.That(info.IsMultipart).IsFalse();
         await Assert.That(info.BodyParameterInfo).IsNotNull();
-        await Assert.That(info.BodyParameterInfo!.Item3).IsEqualTo(0);
-        await Assert.That(info.BodyParameterInfo.Item1).IsEqualTo(BodySerializationMethod.Default);
+        await Assert.That(info.BodyParameterInfo?.Item3).IsEqualTo(0);
+        await Assert.That(info.BodyParameterInfo?.Item1).IsEqualTo(BodySerializationMethod.Default);
     }
 
     /// <summary>A multipart method has no body parameter and exposes each part as a query-map name.</summary>

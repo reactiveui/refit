@@ -33,19 +33,21 @@ internal static class HttpClientFactoryReflectionCore
         var settingsType = typeof(SettingsFor<>).MakeGenericType(refitInterfaceType);
         _ = services.AddSingleton(
             settingsType,
-            provider => Activator.CreateInstance(
-                typeof(SettingsFor<>).MakeGenericType(refitInterfaceType),
-                settings?.Invoke(provider))!);
+            provider => RequireCreated(
+                Activator.CreateInstance(settingsType, settings?.Invoke(provider)),
+                settingsType));
 
         // register RequestBuilder
         var requestBuilderType = typeof(IRequestBuilder<>).MakeGenericType(refitInterfaceType);
         _ = services.AddSingleton(
             requestBuilderType,
-            provider => GetRequestBuilderGenericForTypeMethod()
-                .MakeGenericMethod(refitInterfaceType)
-                .Invoke(
-                    null,
-                    [((ISettingsFor)provider.GetRequiredService(settingsType)).Settings])!);
+            provider => RequireCreated(
+                GetRequestBuilderGenericForTypeMethod()
+                    .MakeGenericMethod(refitInterfaceType)
+                    .Invoke(
+                        null,
+                        [((ISettingsFor)provider.GetRequiredService(settingsType)).Settings]),
+                requestBuilderType));
 
         // create HttpClientBuilder
         var builder = services.AddHttpClient(httpClientName ?? UniqueName.ForType(refitInterfaceType));
@@ -141,20 +143,22 @@ internal static class HttpClientFactoryReflectionCore
         _ = services.AddKeyedSingleton(
             settingsType,
             serviceKey,
-            (provider, _) => Activator.CreateInstance(
-                typeof(SettingsFor<>).MakeGenericType(refitInterfaceType),
-                settings?.Invoke(provider))!);
+            (provider, _) => RequireCreated(
+                Activator.CreateInstance(settingsType, settings?.Invoke(provider)),
+                settingsType));
 
         // register RequestBuilder
         var requestBuilderType = typeof(IRequestBuilder<>).MakeGenericType(refitInterfaceType);
         _ = services.AddKeyedSingleton(
             requestBuilderType,
             serviceKey,
-            (provider, _) => GetRequestBuilderGenericForTypeMethod()
-                .MakeGenericMethod(refitInterfaceType)
-                .Invoke(
-                    null,
-                    [((ISettingsFor)provider.GetRequiredKeyedService(settingsType, serviceKey)).Settings])!);
+            (provider, _) => RequireCreated(
+                GetRequestBuilderGenericForTypeMethod()
+                    .MakeGenericMethod(refitInterfaceType)
+                    .Invoke(
+                        null,
+                        [((ISettingsFor)provider.GetRequiredKeyedService(settingsType, serviceKey)).Settings]),
+                requestBuilderType));
 
         // create HttpClientBuilder
         var builder = services.AddHttpClient(httpClientName ?? UniqueName.ForType(refitInterfaceType, serviceKey));
@@ -270,4 +274,12 @@ internal static class HttpClientFactoryReflectionCore
 
         return match ?? throw new InvalidOperationException("Sequence contains no matching element");
     }
+
+    /// <summary>Returns an instance a reflection call created.</summary>
+    /// <param name="instance">The created instance.</param>
+    /// <param name="type">The type that was created.</param>
+    /// <returns>The instance.</returns>
+    /// <exception cref="InvalidOperationException">The reflection call created nothing.</exception>
+    private static object RequireCreated(object? instance, Type type) =>
+        instance ?? throw new InvalidOperationException($"Could not create '{type}'.");
 }

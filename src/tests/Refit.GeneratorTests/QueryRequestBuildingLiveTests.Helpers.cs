@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Reflection;
 using System.Text;
 
 namespace Refit.GeneratorTests;
@@ -377,20 +378,22 @@ public sealed partial class QueryRequestBuildingLiveTests
         /// <returns>The boxed enum value.</returns>
         [RequiresUnreferencedCode("Reflects over generated types and members.")]
         public object CreateEnumValue(string typeName, int value) =>
-            Enum.ToObject(interfaceType.Assembly.GetType(typeName, throwOnError: true)!, value);
+            Enum.ToObject(GetScenarioType(typeName), value);
 
         /// <summary>Creates an instance of a compiled scenario type with the given properties assigned.</summary>
         /// <param name="typeName">The compiled type's full name.</param>
         /// <param name="properties">The property name/value pairs to assign.</param>
         /// <returns>The created instance.</returns>
+        /// <exception cref="MissingMemberException">The type has no property with one of the given names.</exception>
         [RequiresUnreferencedCode("Reflects over generated types and members.")]
         public object CreateApiValue(string typeName, params (string Name, object? Value)[] properties)
         {
-            var type = interfaceType.Assembly.GetType(typeName, throwOnError: true)!;
-            var instance = Activator.CreateInstance(type)!;
+            var type = GetScenarioType(typeName);
+            var instance = CreateInstance(type);
             foreach (var (name, value) in properties)
             {
-                type.GetProperty(name)!.SetValue(instance, value);
+                var property = type.GetProperty(name) ?? throw new MissingMemberException(typeName, name);
+                property.SetValue(instance, value);
             }
 
             return instance;
@@ -404,10 +407,10 @@ public sealed partial class QueryRequestBuildingLiveTests
         [RequiresDynamicCode("Constructs a closed Dictionary type over the compiled scenario value type.")]
         public object CreateStringKeyedDictionary(string valueTypeName, params (string Key, object? Value)[] entries)
         {
-            var valueType = interfaceType.Assembly.GetType(valueTypeName, throwOnError: true)!;
+            var valueType = GetScenarioType(valueTypeName);
             var dictionaryType = typeof(Dictionary<,>).MakeGenericType(typeof(string), valueType);
-            var dictionary = Activator.CreateInstance(dictionaryType)!;
-            var add = dictionaryType.GetMethod("Add")!;
+            var dictionary = CreateInstance(dictionaryType);
+            var add = GetAddMethod(dictionaryType);
             foreach (var (key, value) in entries)
             {
                 _ = add.Invoke(dictionary, [key, value]);
@@ -424,10 +427,10 @@ public sealed partial class QueryRequestBuildingLiveTests
         [RequiresDynamicCode("Constructs a closed List type over the compiled scenario value type.")]
         public object CreateApiList(string valueTypeName, params object?[] items)
         {
-            var valueType = interfaceType.Assembly.GetType(valueTypeName, throwOnError: true)!;
+            var valueType = GetScenarioType(valueTypeName);
             var listType = typeof(List<>).MakeGenericType(valueType);
-            var list = Activator.CreateInstance(listType)!;
-            var add = listType.GetMethod("Add")!;
+            var list = CreateInstance(listType);
+            var add = GetAddMethod(listType);
             foreach (var item in items)
             {
                 _ = add.Invoke(list, [item]);
@@ -447,12 +450,13 @@ public sealed partial class QueryRequestBuildingLiveTests
             object?[] args,
             string? expectedPathAndQuery)
         {
-            var task = (Task)interfaceType.GetMethod(methodName)!.Invoke(generatedApi, args)!;
+            var methodValue = await Assert.That(interfaceType.GetMethod(methodName)).IsNotNull();
+            var task = ReflectionResult.As<Task>(methodValue.Invoke(generatedApi, args));
             await task.ConfigureAwait(false);
             var request = handler.TakeLastRequest();
             if (expectedPathAndQuery is not null)
             {
-                await Assert.That(request.RequestUri!.PathAndQuery).IsEqualTo(expectedPathAndQuery);
+                await Assert.That(request.RequestUri?.PathAndQuery).IsEqualTo(expectedPathAndQuery);
             }
 
             return request;
@@ -473,14 +477,39 @@ public sealed partial class QueryRequestBuildingLiveTests
             var generatedRequest = await InvokeGeneratedAsync(methodName, args, expectedPathAndQuery).ConfigureAwait(false);
 
             var reflectionFunc = requestBuilder.BuildRestResultFuncForMethod(methodName);
-            var reflectionTask = (Task)reflectionFunc(client, args!)!;
+            var reflectionTask = ReflectionResult.As<Task>(reflectionFunc(client, NullArgument.InArray(args)));
             await reflectionTask.ConfigureAwait(false);
             var reflectionRequest = handler.TakeLastRequest();
 
             await Assert.That(generatedRequest.Method).IsEqualTo(reflectionRequest.Method);
-            await Assert.That(generatedRequest.RequestUri!.AbsoluteUri)
-                .IsEqualTo(reflectionRequest.RequestUri!.AbsoluteUri);
+            var requestUri = await Assert.That(reflectionRequest.RequestUri).IsNotNull();
+            await Assert.That(generatedRequest.RequestUri?.AbsoluteUri)
+                .IsEqualTo(requestUri.AbsoluteUri);
             return generatedRequest;
         }
+
+        /// <summary>Creates an instance of a type with its parameterless constructor.</summary>
+        /// <param name="type">The type to create.</param>
+        /// <returns>The new instance.</returns>
+        /// <exception cref="InvalidOperationException">The type produced no instance.</exception>
+        [RequiresUnreferencedCode("Creates generated types through reflection.")]
+        private static object CreateInstance(Type type) =>
+            Activator.CreateInstance(type) ?? throw new InvalidOperationException($"'{type}' produced no instance.");
+
+        /// <summary>Gets the <c>Add</c> method of a closed collection type.</summary>
+        /// <param name="collectionType">The collection type.</param>
+        /// <returns>The <c>Add</c> method.</returns>
+        /// <exception cref="MissingMethodException">The type has no <c>Add</c> method.</exception>
+        [RequiresUnreferencedCode("Reflects over generated collection types.")]
+        private static MethodInfo GetAddMethod(Type collectionType) =>
+            collectionType.GetMethod("Add") ?? throw new MissingMethodException(collectionType.FullName, "Add");
+
+        /// <summary>Gets a type compiled into the scenario assembly.</summary>
+        /// <param name="typeName">The type's full name.</param>
+        /// <returns>The type.</returns>
+        /// <exception cref="TypeLoadException">The assembly has no type with that name.</exception>
+        [RequiresUnreferencedCode("Reflects over generated types.")]
+        private Type GetScenarioType(string typeName) =>
+            interfaceType.Assembly.GetType(typeName, throwOnError: true) ?? throw new TypeLoadException(typeName);
     }
 }

@@ -49,7 +49,8 @@ public static class UniqueName
     /// <returns>The unique generated type name.</returns>
     public static string ForType(Type refitInterfaceType)
     {
-        var interfaceTypeName = refitInterfaceType.FullName!;
+        // FullName is null only for a generic parameter or a type built over one, which is never a Refit interface.
+        var interfaceTypeName = refitInterfaceType.FullName ?? refitInterfaceType.Name;
 
         // remove namespace/nested, up to anything before a `
         var searchEnd = interfaceTypeName.IndexOf('`');
@@ -113,7 +114,7 @@ public static class UniqueName
         // Assembly names routinely contain dots and dashes, which are illegal inside an identifier, so every character
         // that cannot appear in one is folded to an underscore.
         var builder = new ValueStringBuilder(stackalloc char[AssemblyNameStackBufferLength]);
-        foreach (var character in assemblyName!)
+        foreach (var character in assemblyName)
         {
             builder.Append(char.IsLetterOrDigit(character) ? character : '_');
         }

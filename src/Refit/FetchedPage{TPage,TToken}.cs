@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
@@ -64,6 +65,22 @@ internal sealed class FetchedPage<TPage, TToken>
     /// <returns>The outcome holding the failure.</returns>
     internal static FetchedPage<TPage, TToken> Failed(Exception error) =>
         new(false, default, default, null, error);
+
+    /// <summary>Gets the fetched page when this outcome holds one.</summary>
+    /// <param name="page">The fetched page.</param>
+    /// <returns><see langword="true"/> when this outcome holds a page.</returns>
+    internal bool TryGetPage([MaybeNullWhen(false)] out TPage page)
+    {
+        // A fetch that returns null ends the sequence, so an outcome holding a page always holds a non-null one.
+        if (HasPage && Page is { } fetched)
+        {
+            page = fetched;
+            return true;
+        }
+
+        page = default;
+        return false;
+    }
 
     /// <summary>Gets a value indicating whether a following page may be read ahead: the limit is not reached and the continuation is intact.</summary>
     /// <param name="fetched">The number of pages fetched so far.</param>

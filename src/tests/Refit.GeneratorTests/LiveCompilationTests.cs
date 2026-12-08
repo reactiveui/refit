@@ -69,8 +69,7 @@ public sealed class LiveCompilationTests
             CancellationToken.None);
 
         await Assert.That(response).IsEqualTo("done");
-        await Assert.That(handler.LastRequest).IsNotNull();
-        var request = handler.LastRequest!;
+        var request = await Assert.That(handler.LastRequest).IsNotNull();
 
         await Assert.That(request.Method).IsEqualTo(HttpMethod.Get);
         await Assert.That(request.RequestUri).IsEqualTo(new("https://example.test/base/users"));
@@ -100,9 +99,9 @@ public sealed class LiveCompilationTests
         string headerValue)
     {
         await Assert.That(handler.LastRequest).IsNotNull();
-        var request = handler.LastRequest!;
-        await Assert.That(request.RequestUri!.AbsolutePath).IsEqualTo(expectedPath);
-        await Assert.That(request.Headers.GetValues(headerName)).IsCollectionEqualTo([headerValue]);
+        var request = handler.LastRequest;
+        await Assert.That(request?.RequestUri?.AbsolutePath).IsEqualTo(expectedPath);
+        await Assert.That(request?.Headers?.GetValues(headerName)).IsCollectionEqualTo([headerValue]);
     }
 
     /// <summary>Captures the outgoing request and returns a fixed JSON string response.</summary>

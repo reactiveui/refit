@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Refit.Generator;
 
@@ -17,6 +18,9 @@ internal static class PagedMethodParsing
 
     /// <summary>The metadata name of <c>Refit.PageTokenAttribute</c>.</summary>
     internal const string PageTokenAttributeDisplayName = "PageTokenAttribute";
+
+    /// <summary>The error for a token method that does not name exactly one continuation source.</summary>
+    private const string NameOneSourceError = "name exactly one of Next, NextHeader or Total.";
 
     /// <summary>Reads how a method pages when it returns <c>PagedEnumerable</c>; any other method has no paging.</summary>
     /// <param name="methodSymbol">The Refit method symbol.</param>
@@ -93,7 +97,7 @@ internal static class PagedMethodParsing
         var returnType = (INamedTypeSymbol)methodSymbol.ReturnType;
         var pageType = returnType.TypeArguments[0];
         var itemType = returnType.TypeArguments[1];
-        string? itemsAccess = null;
+        var itemsAccess = string.Empty;
         var error = ValidatePagedSignature(methodSymbol, out var tokenParameter);
         error ??= ResolveItems(pageType, itemType, settings.Items, out itemsAccess);
 
@@ -116,7 +120,7 @@ internal static class PagedMethodParsing
             AssemblyAliasQualification.QualifyType(itemType, context),
             tokenParameter is null ? string.Empty : AssemblyAliasQualification.QualifyType(tokenParameter.Type, context),
             tokenParameter?.MetadataName ?? string.Empty,
-            itemsAccess!,
+            itemsAccess,
             new PagingContinuationModel(continuation.Source, continuation.Access, continuation.IsUri, continuation.Origin, continuation.Origins));
         return null;
     }
@@ -233,6 +237,13 @@ internal static class PagedMethodParsing
                 return "only one parameter can be marked [PageToken].";
             }
 
+            // A token read from a reply would replace the request URL, so later pages could go to any host without
+            // the origin and redirect checks that link pagination applies.
+            if (QueryParameterParsing.HasParameterAttribute(parameter, QueryParameterParsing.UrlAttributeDisplayName))
+            {
+                return "a [PageToken] parameter cannot also be marked [Url]; use link pagination with Origins, SameOrigin or AnyOrigin instead.";
+            }
+
             tokenParameter = parameter;
         }
 
@@ -249,7 +260,7 @@ internal static class PagedMethodParsing
         ITypeSymbol pageType,
         ITypeSymbol itemType,
         string? itemsName,
-        out string? access)
+        out string access)
     {
         if (itemsName is null)
         {
@@ -278,9 +289,9 @@ internal static class PagedMethodParsing
     internal static string? InferItems(
         ITypeSymbol pageType,
         ITypeSymbol itemType,
-        out string? access)
+        out string access)
     {
-        access = null;
+        access = string.Empty;
         var holder = pageType;
         var prefix = string.Empty;
         if (pageType is INamedTypeSymbol { TypeArguments.Length: 1 } response && RequestParsing.IsApiResponseType(response))
@@ -317,9 +328,20 @@ internal static class PagedMethodParsing
             return $"'{holder.ToDisplayString()}' has no member that is a sequence of '{itemType.ToDisplayString()}'; name the member with Items.";
         }
 
+        if (!SyntaxFacts.IsValidIdentifier(found.Name))
+        {
+            return InvalidMemberNameError(found.Name);
+        }
+
         access = $"{prefix}{(prefix.Length > 0 ? "?." : ".")}@{found.Name}";
         return null;
     }
+
+    /// <summary>Describes a page member whose metadata name cannot be written as a C# identifier.</summary>
+    /// <param name="name">The member's metadata name.</param>
+    /// <returns>The error text.</returns>
+    internal static string InvalidMemberNameError(string name) =>
+        $"the member name '{name}' is not a valid C# identifier, so the generator cannot read it.";
 
     /// <summary>Resolves a dotted member path against a type.</summary>
     /// <param name="root">The type the path starts from.</param>
@@ -347,6 +369,15 @@ internal static class PagedMethodParsing
                 return $"'{name}' is not a readable public or internal property or field of '{current.ToDisplayString()}'.";
             }
 
+            // A member read from another assembly's metadata can carry a name that is not a C# identifier; writing it
+            // after @ would let that name close the expression and add code to the consumer's build.
+            if (!SyntaxFacts.IsValidIdentifier(member.Name))
+            {
+                access = string.Empty;
+                memberType = root;
+                return InvalidMemberNameError(member.Name);
+            }
+
             // Members reached through a reference or a nullable value are read with ?. so an absent parent yields null.
             _ = builder.Append(!isFirst && CanBeNull(current) ? "?." : ".").Append('@').Append(member.Name);
             current = GetMemberType(member);
@@ -371,32 +402,33 @@ internal static class PagedMethodParsing
         out PagingContinuation continuation)
     {
         continuation = default;
-        if (settings.HasOriginOptions)
+        return settings switch
         {
-            return "Origins, SameOrigin and AnyOrigin apply only to a method that follows links, which has no [PageToken] parameter.";
-        }
+            { HasOriginOptions: true } => "Origins, SameOrigin and AnyOrigin apply only to a method that follows links, which has no [PageToken] parameter.",
+            { SourceCount: 1, NextHeader: { } header } => ResolveTokenHeader(pageType, tokenParameter, header, out continuation),
+            { SourceCount: 1, Total: { } total } => ResolveTotal(pageType, tokenParameter, total, out continuation),
+            { SourceCount: 1, Next: { } next } => ResolveTokenProperty(pageType, tokenParameter, next, out continuation),
+            _ => NameOneSourceError,
+        };
+    }
 
-        if (settings.SourceCount != 1)
-        {
-            return "name exactly one of Next, NextHeader or Total.";
-        }
-
-        if (settings.NextHeader is { } header)
-        {
-            continuation = new(PagingNextSource.Header, header, false, PagingOrigin.None, []);
-            return RequireResponsePage(pageType)
-                   ?? (tokenParameter.Type.SpecialType == SpecialType.System_String
-                       ? null
-                       : "a [PageToken] parameter that reads a header must be a string.");
-        }
-
-        return settings.Total is { } total
-            ? ResolveTotal(
-                pageType,
-                tokenParameter,
-                total,
-                out continuation)
-            : ResolveTokenProperty(pageType, tokenParameter, settings.Next!, out continuation);
+    /// <summary>Resolves a cursor method whose next token is read from a reply header.</summary>
+    /// <param name="pageType">The page type, which must be an API response to expose headers.</param>
+    /// <param name="tokenParameter">The <c>[PageToken]</c> parameter.</param>
+    /// <param name="header">The header name.</param>
+    /// <param name="continuation">The resolved continuation.</param>
+    /// <returns>The reason the header cannot be used, or <see langword="null"/>.</returns>
+    internal static string? ResolveTokenHeader(
+        ITypeSymbol pageType,
+        IParameterSymbol tokenParameter,
+        string header,
+        out PagingContinuation continuation)
+    {
+        continuation = new(PagingNextSource.Header, header, false, PagingOrigin.None, []);
+        return RequireResponsePage(pageType)
+               ?? (tokenParameter.Type.SpecialType == SpecialType.System_String
+                   ? null
+                   : "a [PageToken] parameter that reads a header must be a string.");
     }
 
     /// <summary>Resolves an offset method whose next offset is computed from the total item count.</summary>
@@ -479,7 +511,7 @@ internal static class PagedMethodParsing
         out PagingContinuation continuation)
     {
         continuation = default;
-        if (settings.Total is not null || settings.SourceCount != 1)
+        if (!TryGetLinkSource(settings, out var next, out var isHeader))
         {
             return "a method that follows links names exactly one of Next or NextHeader.";
         }
@@ -490,13 +522,13 @@ internal static class PagedMethodParsing
             return originError;
         }
 
-        if (settings.NextHeader is { } header)
+        if (isHeader)
         {
-            continuation = new(PagingNextSource.Header, header, false, origin, origins);
+            continuation = new(PagingNextSource.Header, next, false, origin, origins);
             return RequireResponsePage(pageType);
         }
 
-        var error = TryResolveMemberPath(pageType, settings.Next!, out var access, out var nextType);
+        var error = TryResolveMemberPath(pageType, next, out var access, out var nextType);
         if (error is not null)
         {
             return error;
@@ -506,11 +538,43 @@ internal static class PagedMethodParsing
         var isUri = target is INamedTypeSymbol { Name: "Uri" } uri && RequestParameterParsingHelpers.IsInNamespace(uri, RequestParsing.SystemNamespace);
         if (!isUri && target.SpecialType != SpecialType.System_String)
         {
-            return $"'{settings.Next}' must be a string or a Uri.";
+            return $"'{next}' must be a string or a Uri.";
         }
 
         continuation = new(PagingNextSource.Property, access, isUri, origin, origins);
         return null;
+    }
+
+    /// <summary>Reads the one place a link-following method takes its next link from.</summary>
+    /// <param name="settings">The <c>[Paged]</c> settings.</param>
+    /// <param name="source">The member path or header name of the next link.</param>
+    /// <param name="isHeader">Whether <paramref name="source"/> names a header.</param>
+    /// <returns><see langword="true"/> when exactly one of Next or NextHeader is set and Total is not.</returns>
+    internal static bool TryGetLinkSource(in PagedSettings settings, out string source, out bool isHeader)
+    {
+        switch (settings)
+        {
+            case { Total: null, Next: null, NextHeader: { } header }:
+                {
+                    source = header;
+                    isHeader = true;
+                    return true;
+                }
+
+            case { Total: null, Next: { } next, NextHeader: null }:
+                {
+                    source = next;
+                    isHeader = false;
+                    return true;
+                }
+
+            default:
+                {
+                    source = string.Empty;
+                    isHeader = false;
+                    return false;
+                }
+        }
     }
 
     /// <summary>Resolves which origins a followed link may point at.</summary>
@@ -536,7 +600,8 @@ internal static class PagedMethodParsing
             return null;
         }
 
-        var listed = settings.Origins!;
+        // OriginCount is one and neither flag is set, so the list is present.
+        var listed = settings.Origins ?? [];
         var invalid = FindInvalidOrigin(listed);
         if (invalid is not null)
         {

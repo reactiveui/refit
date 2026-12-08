@@ -147,14 +147,14 @@ internal static class Serialization
         JsonSerializerOptions separateDefaults = SystemTextJsonContentSerializer.GetDefaultJsonSerializerOptions();
         using HttpContent content = defaults.ToHttpContent(new Person(1, "Ada"));
         Person? person = await defaults.FromHttpContentAsync<Person>(content, CancellationToken.None);
-        Console.WriteLine(person!.Name); // Ada
-        SampleCheck.Equal("Ada", person.Name);
+        Console.WriteLine(person?.Name); // Ada
+        SampleCheck.Equal("Ada", person?.Name);
         SampleCheck.Equal(false, ReferenceEquals(defaultOptions, separateDefaults));
         SampleCheck.Equal(true, defaultOptions.PropertyNameCaseInsensitive);
         SampleCheck.Equal(false, defaultOptions.AllowDuplicateProperties);
         SampleCheck.Equal(System.Text.Json.Serialization.JsonNumberHandling.Strict, defaultOptions.NumberHandling);
         SampleCheck.Equal(0, defaultOptions.Converters.Count);
-        SampleCheck.Equal("displayName", defaultOptions.PropertyNamingPolicy!.ConvertName("DisplayName"));
+        SampleCheck.Equal("displayName", defaultOptions.PropertyNamingPolicy?.ConvertName("DisplayName"));
     }
 
     /// <summary>Checks that fast-path options work after a generated resolver is supplied.</summary>

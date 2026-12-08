@@ -80,6 +80,8 @@
 
   <ItemGroup Condition="'$(IsTestProject)' == 'true'">
     <Compile Include="$(MSBuildThisFileDirectory)tests\HttpClientTestFactory.cs" Link="Testing\HttpClientTestFactory.cs"/>
+    <Compile Include="$(MSBuildThisFileDirectory)tests\NullArgument.cs" Link="Testing\NullArgument.cs"/>
+    <Compile Include="$(MSBuildThisFileDirectory)tests\ReflectionResult.cs" Link="Testing\ReflectionResult.cs"/>
     <None Include="$(MSBuildThisFileDirectory)testconfig.json">
       <Link>$(AssemblyName).testconfig.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -44,8 +44,8 @@ public sealed class ReflectionIndexedNullQueryTests
         await Assert.That(typedEntries[0].Value).IsEmpty();
         await Assert.That(typedEntries[1].Value).IsNull();
         await Assert.That(typedEntries[2].Value).IsEqualTo(PopulatedValue);
-        await Assert.That(scalarRequest.RequestUri!.Query).Contains(EncodedNullPair);
-        await Assert.That(voidRequest.RequestUri!.Query).Contains(EncodedNullPair);
-        await Assert.That(responseRequest.RequestUri!.Query).Contains(EncodedNullPair);
+        await Assert.That(scalarRequest.RequestUri?.Query).Contains(EncodedNullPair);
+        await Assert.That(voidRequest.RequestUri?.Query).Contains(EncodedNullPair);
+        await Assert.That(responseRequest.RequestUri?.Query).Contains(EncodedNullPair);
     }
 }

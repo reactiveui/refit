@@ -318,7 +318,7 @@ public sealed partial class StubHttpTests
         {
             {
                 Route.Any("*"),
-                Reply.From(static request => new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent(request.RequestUri!.AbsolutePath), })
+                Reply.From(static request => new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent(request.RequestUri?.AbsolutePath ?? string.Empty), })
             },
         };
 
@@ -352,7 +352,7 @@ public sealed partial class StubHttpTests
         var settings = handler.ToSettings();
 
         await Assert.That(settings.HttpMessageHandlerFactory).IsNotNull();
-        await Assert.That(settings.HttpMessageHandlerFactory!()).IsSameReferenceAs(handler);
+        await Assert.That(settings.HttpMessageHandlerFactory?.Invoke()).IsSameReferenceAs(handler);
     }
 
     /// <summary>Verifies <see cref="StubHttp.ToSettings(RefitSettings)"/> preserves other settings.</summary>
@@ -367,7 +367,7 @@ public sealed partial class StubHttpTests
 
         await Assert.That(settings).IsSameReferenceAs(baseSettings);
         await Assert.That(settings.Buffered).IsTrue();
-        await Assert.That(settings.HttpMessageHandlerFactory!()).IsSameReferenceAs(handler);
+        await Assert.That(settings.HttpMessageHandlerFactory?.Invoke()).IsSameReferenceAs(handler);
     }
 
     /// <summary>Verifies an async responder can await the request body before producing a response.</summary>
@@ -381,7 +381,8 @@ public sealed partial class StubHttpTests
                 Route.Post("*"),
                 Reply.From(static async request =>
                 {
-                    var body = await request.Content!.ReadAsStringAsync();
+                    var content = await Assert.That(request.Content).IsNotNull();
+                    var body = await content.ReadAsStringAsync();
                     return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body.ToUpperInvariant()), };
                 })
             },

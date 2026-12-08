@@ -30,6 +30,13 @@ internal static partial class RequestExecutionHelpers
         throw new InvalidOperationException(BaseAddressRequiredMessage);
     }
 
+    /// <summary>Gets the path of the client's base address.</summary>
+    /// <param name="client">The HTTP client to inspect.</param>
+    /// <returns>The absolute path of the base address.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when no base address is configured.</exception>
+    internal static string GetRequiredBasePath(HttpClient client) =>
+        client.BaseAddress?.AbsolutePath ?? throw new InvalidOperationException(BaseAddressRequiredMessage);
+
     /// <summary>Builds the token a request runs against, applying a per-call timeout on top of the effective token.</summary>
     /// <param name="timeoutMilliseconds">The per-call timeout in milliseconds; values that are not positive disable it.</param>
     /// <param name="cancellationToken">The already-resolved effective cancellation token for the request.</param>
@@ -87,7 +94,21 @@ internal static partial class RequestExecutionHelpers
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                 .ConfigureAwait(false);
 
-            var exception = await settings.Exceptions.CreateExceptionAsync(response, token).ConfigureAwait(false);
+            var (bodyToken, bodyDeadline) = CreateResponseBodyDeadline(settings, token);
+            Exception? exception;
+            try
+            {
+                exception = await settings.Exceptions.CreateExceptionAsync(response, bodyToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException ex) when (IsResponseBodyDeadline(bodyDeadline, token))
+            {
+                throw CreateResponseBodyTimeoutException(settings, ex);
+            }
+            finally
+            {
+                bodyDeadline?.Dispose();
+            }
+
             if (exception is null)
             {
                 return;
@@ -130,27 +151,26 @@ internal static partial class RequestExecutionHelpers
         var (token, timeoutSource) = CreateTimeoutToken(timeoutMilliseconds, cancellationToken);
         HttpResponseMessage? response = null;
         HttpContent? content = null;
+        CancellationTokenSource? bodyDeadline = null;
         var disposeResponse = true;
         try
         {
             await PrepareRequestAsync(request, settings, options, token).ConfigureAwait(false);
 
-            var sendResult = await SendOrCaptureExceptionAsync<T, TBody>(
-                    client,
-                    request,
-                    settings,
-                    options.IsApiResponse,
-                    token)
+            var sendResult = await SendOrCaptureExceptionAsync<T, TBody>(client, request, settings, options.IsApiResponse, token)
                 .ConfigureAwait(false);
-            if (!sendResult.HasResponse)
+
+            // A send that produced a response always carries it.
+            if (!sendResult.HasResponse || sendResult.Response is null)
             {
                 return sendResult.FailureResult;
             }
 
-            response = sendResult.Response!;
+            response = sendResult.Response;
             content = EnsureResponseContent(response);
+            (var bodyToken, bodyDeadline) = CreateResponseBodyDeadline(settings, token);
             var exception = typeof(T) != typeof(HttpResponseMessage)
-                ? await settings.Exceptions.CreateExceptionAsync(response, token).ConfigureAwait(false)
+                ? await settings.Exceptions.CreateExceptionAsync(response, bodyToken).ConfigureAwait(false)
                 : null;
 
             // A non-ApiResponse error hands ownership of the response to the thrown exception, so it must outlive this scope.
@@ -159,10 +179,15 @@ internal static partial class RequestExecutionHelpers
                 disposeResponse = false;
             }
 
-            var result = await DispatchResponseAsync<T, TBody>(request, response, content, settings, options, exception, token)
+            // The caller reads a returned response, content or stream itself, so only a body Refit reads has the deadline.
+            var result = await DispatchResponseAsync<T, TBody>(request, response, content, settings, options, exception, options.ShouldDisposeResponse ? bodyToken : token)
                 .ConfigureAwait(false);
             disposeResponse = options.ShouldDisposeResponse;
             return result;
+        }
+        catch (OperationCanceledException ex) when (IsResponseBodyDeadline(bodyDeadline, token))
+        {
+            throw CreateResponseBodyTimeoutException(settings, ex);
         }
         finally
         {
@@ -172,8 +197,39 @@ internal static partial class RequestExecutionHelpers
                 content?.Dispose();
             }
 
+            bodyDeadline?.Dispose();
             timeoutSource?.Dispose();
         }
+    }
+
+    /// <summary>Starts the deadline for reading a response body, linked to the request's token.</summary>
+    /// <param name="settings">The Refit settings that hold <see cref="RefitSettings.ResponseBodyTimeout"/>.</param>
+    /// <param name="cancellationToken">The request's token.</param>
+    /// <returns>The token body reads run against, and the deadline source to dispose (null when no deadline applies).</returns>
+    internal static (CancellationToken Token, CancellationTokenSource? Deadline) CreateResponseBodyDeadline(
+        RefitSettings settings,
+        CancellationToken cancellationToken) =>
+        settings.ResponseBodyTimeout is { } timeout
+            ? CreateTimeoutToken((int)timeout.TotalMilliseconds, cancellationToken)
+            : (cancellationToken, null);
+
+    /// <summary>Gets whether a cancellation came from the response body deadline rather than from the caller.</summary>
+    /// <param name="bodyDeadline">The body deadline source, or <see langword="null"/> when none was started.</param>
+    /// <param name="cancellationToken">The request's own token.</param>
+    /// <returns><see langword="true"/> when the deadline passed and the request itself was not cancelled.</returns>
+    internal static bool IsResponseBodyDeadline(CancellationTokenSource? bodyDeadline, CancellationToken cancellationToken) =>
+        bodyDeadline is { IsCancellationRequested: true } && !cancellationToken.IsCancellationRequested;
+
+    /// <summary>Creates the exception thrown when a response body is not read before its deadline.</summary>
+    /// <param name="settings">The Refit settings that hold <see cref="RefitSettings.ResponseBodyTimeout"/>.</param>
+    /// <param name="cancellation">The cancellation the deadline caused.</param>
+    /// <returns>A <see cref="TaskCanceledException"/> wrapping a <see cref="TimeoutException"/>, matching how <see cref="HttpClient"/> reports its own timeout.</returns>
+    internal static TaskCanceledException CreateResponseBodyTimeoutException(RefitSettings settings, OperationCanceledException cancellation)
+    {
+        var message =
+            $"The response body was not read within {settings.ResponseBodyTimeout}. "
+            + $"Raise {nameof(RefitSettings)}.{nameof(RefitSettings.ResponseBodyTimeout)}, or set it to null to remove the deadline.";
+        return new(message, new TimeoutException(message, cancellation));
     }
 
     /// <summary>Sends a request and streams the response body into a sequence, throwing on HTTP errors.</summary>
@@ -748,7 +804,7 @@ internal static partial class RequestExecutionHelpers
 #else
         // This overload takes no token, so a server that trickles bytes would keep the read alive after cancellation.
         // Disposing the content closes its stream and fails the pending read, which is reported as the cancellation.
-        using (cancellationToken.Register(static state => ((HttpContent)state!).Dispose(), content))
+        using (cancellationToken.Register(static state => ((HttpContent)state).Dispose(), content))
         {
             try
             {

@@ -105,7 +105,7 @@ public sealed partial class ResponseTests
 
         var result = await fixture.GetTestObject();
 
-        await Assert.That(result!.ShortNameForJsonProperty).IsEqualTo("World");
+        await Assert.That(result?.ShortNameForJsonProperty).IsEqualTo("World");
     }
 
     /// <summary>
@@ -121,7 +121,7 @@ public sealed partial class ResponseTests
 
         var result = await fixture.GetTestObject();
 
-        await Assert.That(result!.ShortNameForAlias).IsNull();
+        await Assert.That(result?.ShortNameForAlias).IsNull();
     }
 
     /// <summary>Verifies that a ValidationException is thrown for a Bad Request in terms of RFC 7807.</summary>
@@ -145,14 +145,14 @@ public sealed partial class ResponseTests
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
         var actualException = await Assert.That(fixture.GetTestObject).ThrowsExactly<ValidationApiException>();
-        await Assert.That(actualException!.Content).IsNotNull();
-        await Assert.That(actualException.Content!.Detail).IsEqualTo(DetailValue);
-        await Assert.That(actualException.Content.Errors[FieldOneKey][0]).IsEqualTo("Problem1");
-        await Assert.That(actualException.Content.Errors[FieldTwoKey][0]).IsEqualTo("Problem2");
-        await Assert.That(actualException.Content.Instance).IsEqualTo(InstanceValue);
-        await Assert.That(actualException.Content.Status).IsEqualTo(1);
-        await Assert.That(actualException.Content.Title).IsEqualTo(TitleValue);
-        await Assert.That(actualException.Content.Type).IsEqualTo("type");
+        var content = await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(content.Detail).IsEqualTo(DetailValue);
+        await Assert.That(content.Errors[FieldOneKey][0]).IsEqualTo("Problem1");
+        await Assert.That(content.Errors[FieldTwoKey][0]).IsEqualTo("Problem2");
+        await Assert.That(content.Instance).IsEqualTo(InstanceValue);
+        await Assert.That(content.Status).IsEqualTo(1);
+        await Assert.That(content.Title).IsEqualTo(TitleValue);
+        await Assert.That(content.Type).IsEqualTo("type");
     }
 
     /// <summary>
@@ -172,8 +172,8 @@ public sealed partial class ResponseTests
 
         var actualException = await Assert.That(fixture.GetTestObject).ThrowsExactly<ValidationApiException>();
 
-        await Assert.That(actualException!.ContentHeaders).IsNotNull();
-        await Assert.That(actualException.ContentHeaders!.ContentType?.MediaType).IsEqualTo(
+        await Assert.That(actualException?.ContentHeaders).IsNotNull();
+        await Assert.That(actualException?.ContentHeaders?.ContentType?.MediaType).IsEqualTo(
             ProblemJsonMediaType);
     }
 
@@ -196,9 +196,9 @@ public sealed partial class ResponseTests
 
         var actualException = await Assert.That(localFixture.GetTestObject).ThrowsExactly<ValidationApiException>();
 
-        await Assert.That(actualException!.Content).IsNotNull();
-        await Assert.That(actualException.Content!.Title).IsEqualTo("mapped");
-        await Assert.That(actualException.Content.Detail).IsEqualTo("unmapped");
+        await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(actualException?.Content?.Title).IsEqualTo("mapped");
+        await Assert.That(actualException?.Content?.Detail).IsEqualTo("unmapped");
     }
 
     /// <summary>Verifies problem details are read when the serializer's resolver describes no ProblemDetails metadata (issue 2368).</summary>
@@ -219,8 +219,9 @@ public sealed partial class ResponseTests
         var exception = await ApiException.Create(request, request.Method, response, new(new SystemTextJsonContentSerializer(EmptyResolverSerializerOptions)));
 
         var validation = await Assert.That(exception).IsTypeOf<ValidationApiException>();
-        await Assert.That(validation!.Content!.Errors["Name"][0]).IsEqualTo("Name is required.");
-        await Assert.That(validation.Content.Extensions["traceId"]).IsEqualTo("abc");
+        var content = await Assert.That(validation?.Content).IsNotNull();
+        await Assert.That(content.Errors["Name"][0]).IsEqualTo("Name is required.");
+        await Assert.That(content.Extensions["traceId"]).IsEqualTo("abc");
     }
 
     /// <summary>Verifies that EnsureSuccessStatusCodeAsync throws a ValidationApiException for a Bad Request in terms of RFC 7807.</summary>
@@ -246,16 +247,17 @@ public sealed partial class ResponseTests
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
         using var response = await fixture.GetApiResponseTestObject();
-        var actualException = await Assert.That(async () => await response!.EnsureSuccessStatusCodeAsync()).ThrowsExactly<ValidationApiException>();
+        var checkedResponse = await Assert.That(response).IsNotNull();
+        var actualException = await Assert.That(async () => await checkedResponse.EnsureSuccessStatusCodeAsync()).ThrowsExactly<ValidationApiException>();
 
-        await Assert.That(actualException!.Content).IsNotNull();
-        await Assert.That(actualException.Content!.Detail).IsEqualTo(DetailValue);
-        await Assert.That(actualException.Content.Errors[FieldOneKey][0]).IsEqualTo("Problem1");
-        await Assert.That(actualException.Content.Errors[FieldTwoKey][0]).IsEqualTo("Problem2");
-        await Assert.That(actualException.Content.Instance).IsEqualTo(InstanceValue);
-        await Assert.That(actualException.Content.Status).IsEqualTo(1);
-        await Assert.That(actualException.Content.Title).IsEqualTo(TitleValue);
-        await Assert.That(actualException.Content.Type).IsEqualTo("type");
+        var content = await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(content.Detail).IsEqualTo(DetailValue);
+        await Assert.That(content.Errors[FieldOneKey][0]).IsEqualTo("Problem1");
+        await Assert.That(content.Errors[FieldTwoKey][0]).IsEqualTo("Problem2");
+        await Assert.That(content.Instance).IsEqualTo(InstanceValue);
+        await Assert.That(content.Status).IsEqualTo(1);
+        await Assert.That(content.Title).IsEqualTo(TitleValue);
+        await Assert.That(content.Type).IsEqualTo("type");
     }
 
     /// <summary>Verifies that ProblemDetails extensions are hydrated when present on the response.</summary>
@@ -280,15 +282,15 @@ public sealed partial class ResponseTests
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
         var actualException = await Assert.That(fixture.GetTestObject).ThrowsExactly<ValidationApiException>();
-        await Assert.That(actualException!.Content).IsNotNull();
-        await Assert.That(actualException.Content!.Detail).IsEqualTo(DetailValue);
-        await Assert.That(actualException.Content.Instance).IsEqualTo(InstanceValue);
-        await Assert.That(actualException.Content.Status).IsEqualTo(1);
-        await Assert.That(actualException.Content.Title).IsEqualTo(TitleValue);
-        await Assert.That(actualException.Content.Type).IsEqualTo("type");
+        var content = await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(content.Detail).IsEqualTo(DetailValue);
+        await Assert.That(content.Instance).IsEqualTo(InstanceValue);
+        await Assert.That(content.Status).IsEqualTo(1);
+        await Assert.That(content.Title).IsEqualTo(TitleValue);
+        await Assert.That(content.Type).IsEqualTo("type");
 
-        await Assert.That(actualException.Content.Extensions).Count().IsEqualTo(ExpectedExtensionsCount);
-        var items = actualException.Content.Extensions.ToList();
+        await Assert.That(content.Extensions).Count().IsEqualTo(ExpectedExtensionsCount);
+        var items = content.Extensions.ToList();
         await Assert.That(items[0]).IsEqualTo(
             new(nameof(expectedContent.Foo), expectedContent.Foo));
         await Assert.That(items[1]).IsEqualTo(
@@ -333,9 +335,9 @@ public sealed partial class ResponseTests
         var result = await localFixture.GetTestObject();
 
         await Assert.That(result).IsNotNull();
-        await Assert.That(result!.ShortNameForAlias).IsEqualTo(
+        await Assert.That(result?.ShortNameForAlias).IsEqualTo(
             nameof(WithNonSeekableStream_UsingSystemTextJsonContentSerializer));
-        await Assert.That(result.ShortNameForJsonProperty).IsEqualTo(nameof(TestAliasObject));
+        await Assert.That(result?.ShortNameForJsonProperty).IsEqualTo(nameof(TestAliasObject));
     }
 
     /// <summary>Verifies that a deserialization failure over a non-seekable stream still populates ApiException.Content.</summary>
@@ -367,8 +369,8 @@ public sealed partial class ResponseTests
 
         var actualException = await Assert.That(localFixture.GetTestObject).ThrowsExactly<ApiException>();
 
-        await Assert.That(actualException!.Content).IsNotNull();
-        await Assert.That(actualException.Content).IsEqualTo(rawBody);
+        await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(actualException?.Content).IsEqualTo(rawBody);
     }
 
     /// <summary>Verifies that XML deserialization over a non-seekable stream does not throw a "stream already consumed" error.</summary>
@@ -416,8 +418,7 @@ public sealed partial class ResponseTests
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
         var actualException = await Assert.That(fixture.GetTestObject).ThrowsExactly<ValidationApiException>();
-        var actualBaseException = actualException as ApiException;
-        await Assert.That(actualBaseException!.Content).IsEqualTo(expectedContent);
+        await Assert.That((actualException as ApiException)?.Content).IsEqualTo(expectedContent);
     }
 
     /// <summary>Problem-details payload carrying extension members for the extension-hydration test.</summary>

@@ -39,8 +39,11 @@ public class ReplyTests
     /// <summary>Missing metadata fails when the route is declared.</summary>
     /// <returns>Completion after the exception has been checked.</returns>
     [Test]
-    public async Task With_NullMetadata_ThrowsAtSetup() =>
-        await Assert.That(static () => Reply.With(new User(1, "Ada"), null!)).Throws<ArgumentNullException>();
+    public async Task With_NullMetadata_ThrowsAtSetup()
+    {
+        var user = new User(1, "Ada");
+        await Assert.That(() => Reply.With(user, NullArgument.Of<System.Text.Json.Serialization.Metadata.JsonTypeInfo<User>>())).Throws<ArgumentNullException>();
+    }
 
     /// <summary>Writes a JSON object whose keys are supplied by the test.</summary>
     /// <param name="cancellationToken">Cancels the request and body read.</param>

@@ -13,7 +13,7 @@ public partial class RequestBuilderTests
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
     public async Task ConstructorRejectsNullTargets() =>
-        await Assert.That(static () => new RequestBuilderImplementation(null!))
+        await Assert.That(static () => new RequestBuilderImplementation(NullArgument.Of<Type>()))
             .ThrowsExactly<ArgumentException>();
 
     /// <summary>Reports a missing declared method rather than returning null.</summary>
@@ -59,7 +59,7 @@ public partial class RequestBuilderTests
         var func = fixture.BuildRestResultFuncForMethod(nameof(ICancellableMethods.GetWithCancellationAndReturn));
         using var client = HttpClientTestFactory.Create(handler, new(ApiBaseUrlWithSlash));
 
-        var result = await (Task<string>)func(client, [CancellationToken.None])!;
+        var result = await ReflectionResult.As<Task<string>>(func(client, [CancellationToken.None]));
 
         await Assert.That(result).IsEqualTo("ok");
     }

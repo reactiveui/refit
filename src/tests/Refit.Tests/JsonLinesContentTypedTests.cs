@@ -38,7 +38,7 @@ public class JsonLinesContentTypedTests
     [Test]
     public async Task SyncConstructorRejectsNullItems() =>
         await Assert
-            .That(static () => new JsonLinesContent<SealedRecord>((IEnumerable<SealedRecord>)null!, Serializer))
+            .That(static () => new JsonLinesContent<SealedRecord>(NullArgument.Of<IEnumerable<SealedRecord>>(), Serializer))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies the synchronous constructor rejects a null serializer.</summary>
@@ -46,7 +46,7 @@ public class JsonLinesContentTypedTests
     [Test]
     public async Task SyncConstructorRejectsNullSerializer() =>
         await Assert
-            .That(static () => new JsonLinesContent<SealedRecord>((IEnumerable<SealedRecord>)[], null!))
+            .That(static () => new JsonLinesContent<SealedRecord>((IEnumerable<SealedRecord>)[], NullArgument.Of<IHttpContentSerializer>()))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies the asynchronous constructor rejects a null item sequence.</summary>
@@ -54,7 +54,7 @@ public class JsonLinesContentTypedTests
     [Test]
     public async Task AsyncConstructorRejectsNullItems() =>
         await Assert
-            .That(static () => new JsonLinesContent<SealedRecord>((IAsyncEnumerable<SealedRecord>)null!, Serializer))
+            .That(static () => new JsonLinesContent<SealedRecord>(NullArgument.Of<IAsyncEnumerable<SealedRecord>>(), Serializer))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies the asynchronous constructor rejects a null serializer.</summary>
@@ -62,7 +62,7 @@ public class JsonLinesContentTypedTests
     [Test]
     public async Task AsyncConstructorRejectsNullSerializer() =>
         await Assert
-            .That(static () => new JsonLinesContent<SealedRecord>(EmptyAsync(), null!))
+            .That(static () => new JsonLinesContent<SealedRecord>(EmptyAsync(), NullArgument.Of<IHttpContentSerializer>()))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies a synchronous typed content writes byte-identical output to the non-generic content.</summary>
@@ -281,7 +281,7 @@ public class JsonLinesContentTypedTests
             // survives as its InnerException.
             var exception = await Assert.That(async () => await copy).ThrowsExactly<HttpRequestException>();
 
-            await Assert.That(exception!.InnerException).IsTypeOf<IOException>();
+            await Assert.That(exception?.InnerException).IsTypeOf<IOException>();
         }
         finally
         {
@@ -307,10 +307,10 @@ public class JsonLinesContentTypedTests
         var tokenless = typeof(JsonLinesContent<SealedRecord>).GetMethod(
             "SerializeToStreamAsync",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
-            [typeof(Stream), typeof(System.Net.TransportContext)])!;
+            [typeof(Stream), typeof(System.Net.TransportContext)]);
 
         await using var direct = new MemoryStream();
-        await (Task)tokenless.Invoke(content, [direct, null])!;
+        await (await Assert.That(ReflectionResult.As<Task>((await Assert.That(tokenless).IsNotNull()).Invoke(content, [direct, null]))).IsNotNull());
         await using var sent = new MemoryStream();
         await content.CopyToAsync(sent);
 

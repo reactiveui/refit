@@ -75,7 +75,7 @@ public partial class FormValueMultimapTests
     [Test]
     public async Task EmptyIfNullPassedIn()
     {
-        var target = new FormValueMultimap(null!, _settings);
+        var target = new FormValueMultimap(null, _settings);
         await Assert.That(target).IsEmpty();
     }
 
@@ -83,7 +83,7 @@ public partial class FormValueMultimapTests
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
     public async Task RejectsNullSettings() =>
-        await Assert.That(static () => new FormValueMultimap(new(), null!))
+        await Assert.That(static () => new FormValueMultimap(new(), NullArgument.Of<RefitSettings>()))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies the multimap loads entries from a dictionary source.</summary>
@@ -753,7 +753,7 @@ public partial class FormValueMultimapTests
     public class ObjectWithNullDelimiterQuery
     {
         /// <summary>Gets or sets the nested detail whose children inherit the null query delimiter.</summary>
-        [Query(null!)]
+        [Query(null)]
         public NestedDetail? Detail { get; set; }
     }
 }

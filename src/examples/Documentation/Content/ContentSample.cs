@@ -39,7 +39,7 @@ internal static class ContentSample
         Console.WriteLine(JsonLinesContent.JsonLinesMediaType);
         Console.WriteLine(body);
         SampleCheck.Equal($"{PersonJson}\n{PersonJson}", body);
-        SampleCheck.Equal(JsonLinesContent.JsonLinesMediaType, content.Headers.ContentType!.MediaType!);
+        SampleCheck.Equal(JsonLinesContent.JsonLinesMediaType, content.Headers.ContentType?.MediaType);
         using JsonLinesContent empty = new(Array.Empty<Person>(), serializer);
         SampleCheck.Equal(string.Empty, await empty.ReadAsStringAsync(token));
 
@@ -67,21 +67,21 @@ internal static class ContentSample
             await using MemoryStream stream = new(Encoding.UTF8.GetBytes(body));
             await foreach (Person? item in streaming.DeserializeStreamAsync<Person>(stream, format, CancellationToken.None))
             {
-                Console.WriteLine(item!.Name);
+                Console.WriteLine(item?.Name);
             }
 
             SampleCheck.Equal(true, stream.CanRead);
             stream.Position = 0;
             await foreach (Person? item in streaming.DeserializeStreamAsync<Person>(stream, format, CancellationToken.None))
             {
-                SampleCheck.Equal(person, item!);
+                SampleCheck.Equal(person, item);
             }
 
             await using MemoryStream bom = new([.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(body)]);
             int bomCount = 0;
             await foreach (Person? item in streaming.DeserializeStreamAsync<Person>(bom, format, CancellationToken.None))
             {
-                SampleCheck.Equal(person, item!);
+                SampleCheck.Equal(person, item);
                 bomCount++;
             }
 
@@ -92,7 +92,7 @@ internal static class ContentSample
         int count = 0;
         await foreach (Person? item in streaming.DeserializeStreamAsync<Person>(implicitToken, StreamingContentFormat.JsonLines))
         {
-            SampleCheck.Equal(person, item!);
+            SampleCheck.Equal(person, item);
             count++;
         }
 
@@ -116,7 +116,7 @@ internal static class ContentSample
         {
             await foreach (Person? item in streaming.DeserializeStreamAsync<Person>(canceledStream, StreamingContentFormat.JsonArray, canceled.Token))
             {
-                SampleCheck.Equal(person, item!);
+                SampleCheck.Equal(person, item);
             }
         }
         catch (OperationCanceledException)
@@ -130,7 +130,7 @@ internal static class ContentSample
         await using (IAsyncEnumerator<Person?> enumerator = streaming.DeserializeStreamAsync<Person>(early, StreamingContentFormat.JsonArray).GetAsyncEnumerator())
         {
             SampleCheck.Equal(true, await enumerator.MoveNextAsync());
-            SampleCheck.Equal(person, enumerator.Current!);
+            SampleCheck.Equal(person, enumerator.Current);
         }
 
         SampleCheck.Equal(true, early.CanRead);

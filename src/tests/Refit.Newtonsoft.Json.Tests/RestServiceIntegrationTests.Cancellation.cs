@@ -41,7 +41,8 @@ public partial class RestServiceIntegrationTests
             () => (Task)fixture.GetOrgMembers(OrgName, cts.Token)).ThrowsExactly<TaskCanceledException>();
 
         // Source generated requests directly return the SendAsync task so won't contain the caller stack frame.
-        await AssertStackTraceContains(nameof(GeneratedRequestRunner.SendAsync), result!.StackTrace);
+        var result2 = await Assert.That(result).IsNotNull();
+        await AssertStackTraceContains(nameof(GeneratedRequestRunner.SendAsync), result2.StackTrace);
     }
 
     /// <summary>Verifies a request canceled before the response is read surfaces the cancellation. Providing a custom <see cref="RefitSettings.TransportExceptionFactory"/>.</summary>
@@ -70,11 +71,12 @@ public partial class RestServiceIntegrationTests
         var result = await Assert.That(
             () => (Task)fixture.GetOrgMembers(OrgName, cts.Token)).ThrowsExactly<ApiRequestException>();
 
-        await Assert.That(result!.InnerException).IsNotNull();
-        await Assert.That(result.InnerException).IsTypeOf<TaskCanceledException>();
+        await Assert.That(result?.InnerException).IsNotNull();
+        await Assert.That(result?.InnerException).IsTypeOf<TaskCanceledException>();
 
         // Source generated requests directly return the SendAsync task so won't contain the caller stack frame.
-        await AssertStackTraceContains(nameof(GeneratedRequestRunner.SendAsync), result.StackTrace);
+        var result2 = await Assert.That(result).IsNotNull();
+        await AssertStackTraceContains(nameof(GeneratedRequestRunner.SendAsync), result2.StackTrace);
     }
 
     /// <summary>Verifies cancellation before the response is read surfaces in the API response error.</summary>
@@ -132,7 +134,7 @@ public partial class RestServiceIntegrationTests
         await Assert.That(result.IsReceived).IsFalse();
         await Assert.That(result.Error).IsNotNull();
         await Assert.That(result.HasRequestError(out var error)).IsTrue();
-        await Assert.That(error!.InnerException).IsTypeOf<TaskCanceledException>();
+        await Assert.That(error?.InnerException).IsTypeOf<TaskCanceledException>();
         await Assert.That(result.HasResponseError(out _)).IsFalse();
     }
 }

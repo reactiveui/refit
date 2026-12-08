@@ -27,7 +27,8 @@ public partial class GeneratedRequestRunnerTests
 
         _ = await fixture.GetOrgMembers(MethodArgumentsOrgName, token);
 
-        await MethodArgumentCaptureAssertions.AssertCapturedAsync(handler.RequestMessage!, MethodArgumentsOrgName, token);
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        await MethodArgumentCaptureAssertions.AssertCapturedAsync(requestMessage, MethodArgumentsOrgName, token);
     }
 
     /// <summary>The generated path leaves the method-arguments option absent when capture is left at its default.</summary>
@@ -41,6 +42,7 @@ public partial class GeneratedRequestRunnerTests
 
         _ = await fixture.GetOrgMembers(MethodArgumentsOrgName, CancellationToken.None);
 
-        await MethodArgumentCaptureAssertions.AssertAbsentAsync(handler.RequestMessage!);
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        await MethodArgumentCaptureAssertions.AssertAbsentAsync(requestMessage);
     }
 }

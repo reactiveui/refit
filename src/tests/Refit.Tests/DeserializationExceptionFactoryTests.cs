@@ -53,7 +53,7 @@ public class DeserializationExceptionFactoryTests
         var fixture = handler.CreateClient<IMyService>(BaseUrl);
 
         var thrownException = await Assert.That(fixture.GetWithResult).ThrowsExactly<ApiException>();
-        await Assert.That(thrownException!.Message).IsEqualTo("An error occured deserializing the response.");
+        await Assert.That(thrownException?.Message).IsEqualTo("An error occured deserializing the response.");
 
         await handler.VerifyAllCalledAsync();
     }

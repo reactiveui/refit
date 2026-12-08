@@ -9,6 +9,7 @@ using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Diagnosers;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Refit.Benchmarks;
 
 namespace Refit.Generator.Benchmarks;
 
@@ -46,33 +47,35 @@ public class PathHeaderBindingGenerationBenchmarks
         """;
 
     /// <summary>The path-only compilation.</summary>
-    private CSharpCompilation _pathOnlyCompilation = null!;
+    private CSharpCompilation? _pathOnlyCompilation;
 
     /// <summary>The path-only syntax candidates.</summary>
     private (ImmutableArray<MethodDeclarationSyntax> Methods, ImmutableArray<InterfaceDeclarationSyntax> Interfaces) _pathOnlyCandidates;
 
     /// <summary>The path-and-header compilation.</summary>
-    private CSharpCompilation _pathAndHeaderCompilation = null!;
+    private CSharpCompilation? _pathAndHeaderCompilation;
 
     /// <summary>The path-and-header syntax candidates.</summary>
     private (ImmutableArray<MethodDeclarationSyntax> Methods, ImmutableArray<InterfaceDeclarationSyntax> Interfaces) _pathAndHeaderCandidates;
 
     /// <summary>The parsed path-only interface.</summary>
-    private InterfaceModel _pathOnlyInterface = null!;
+    private InterfaceModel? _pathOnlyInterface;
 
     /// <summary>The parsed path-and-header interface.</summary>
-    private InterfaceModel _pathAndHeaderInterface = null!;
+    private InterfaceModel? _pathAndHeaderInterface;
 
     /// <summary>Builds the compilations, syntax candidates, and pre-parsed emitter inputs.</summary>
     [GlobalSetup]
     public void Setup()
     {
-        _pathOnlyCompilation = GeneratorHarness.BuildCompilation(PathOnlySource);
-        _pathOnlyCandidates = GeneratorHarness.CollectCandidates(_pathOnlyCompilation);
-        _pathOnlyInterface = GeneratorHarness.Parse(_pathOnlyCompilation, _pathOnlyCandidates).Interfaces[0];
-        _pathAndHeaderCompilation = GeneratorHarness.BuildCompilation(PathAndHeaderSource);
-        _pathAndHeaderCandidates = GeneratorHarness.CollectCandidates(_pathAndHeaderCompilation);
-        _pathAndHeaderInterface = GeneratorHarness.Parse(_pathAndHeaderCompilation, _pathAndHeaderCandidates).Interfaces[0];
+        var pathOnlyCompilation = GeneratorHarness.BuildCompilation(PathOnlySource);
+        _pathOnlyCompilation = pathOnlyCompilation;
+        _pathOnlyCandidates = GeneratorHarness.CollectCandidates(pathOnlyCompilation);
+        _pathOnlyInterface = GeneratorHarness.Parse(pathOnlyCompilation, _pathOnlyCandidates).Interfaces[0];
+        var pathAndHeaderCompilation = GeneratorHarness.BuildCompilation(PathAndHeaderSource);
+        _pathAndHeaderCompilation = pathAndHeaderCompilation;
+        _pathAndHeaderCandidates = GeneratorHarness.CollectCandidates(pathAndHeaderCompilation);
+        _pathAndHeaderInterface = GeneratorHarness.Parse(pathAndHeaderCompilation, _pathAndHeaderCandidates).Interfaces[0];
     }
 
     /// <summary>Parses a path-only method.</summary>
@@ -80,26 +83,28 @@ public class PathHeaderBindingGenerationBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("Parser")]
-    public int ParsePathOnly() => GeneratorHarness.Parse(_pathOnlyCompilation, _pathOnlyCandidates).Interfaces.Length;
+    public int ParsePathOnly() =>
+        GeneratorHarness.Parse(GlobalSetupState.Require(_pathOnlyCompilation), _pathOnlyCandidates).Interfaces.Length;
 
     /// <summary>Parses a method whose path parameter also contributes a header.</summary>
     /// <returns>The parsed interface count.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Parser")]
-    public int ParsePathAndHeader() => GeneratorHarness.Parse(_pathAndHeaderCompilation, _pathAndHeaderCandidates).Interfaces.Length;
+    public int ParsePathAndHeader() =>
+        GeneratorHarness.Parse(GlobalSetupState.Require(_pathAndHeaderCompilation), _pathAndHeaderCandidates).Interfaces.Length;
 
     /// <summary>Emits a path-only method.</summary>
     /// <returns>The generated source length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("Emitter")]
-    public int EmitPathOnly() => Emitter.EmitInterface(_pathOnlyInterface).Length;
+    public int EmitPathOnly() => Emitter.EmitInterface(GlobalSetupState.Require(_pathOnlyInterface)).Length;
 
     /// <summary>Emits a method whose path parameter also contributes a header.</summary>
     /// <returns>The generated source length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Emitter")]
-    public int EmitPathAndHeader() => Emitter.EmitInterface(_pathAndHeaderInterface).Length;
+    public int EmitPathAndHeader() => Emitter.EmitInterface(GlobalSetupState.Require(_pathAndHeaderInterface)).Length;
 }

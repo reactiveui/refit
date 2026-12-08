@@ -11,10 +11,10 @@ public class User
     public int Id { get; set; }
 
     /// <summary>Gets or sets the user name.</summary>
-    public string Name { get; set; } = null!;
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the user biography.</summary>
-    public string Bio { get; set; } = null!;
+    public string Bio { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the number of followers.</summary>
     public int Followers { get; set; }
@@ -23,5 +23,5 @@ public class User
     public int Following { get; set; }
 
     /// <summary>Gets or sets the user profile URL.</summary>
-    public string Url { get; set; } = null!;
+    public string Url { get; set; } = string.Empty;
 }

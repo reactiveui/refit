@@ -2,7 +2,9 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Refit.Generator;
 
@@ -73,8 +75,8 @@ internal static class QueryObjectPropertyParsing
     /// <returns><see langword="true"/> when the type closes <c>IDictionary&lt;TKey, TValue&gt;</c> exactly once.</returns>
     internal static bool TryGetDictionaryTypes(
         ITypeSymbol type,
-        out ITypeSymbol? keyType,
-        out ITypeSymbol? valueType)
+        [NotNullWhen(true)] out ITypeSymbol? keyType,
+        [NotNullWhen(true)] out ITypeSymbol? valueType)
     {
         keyType = null;
         valueType = null;
@@ -181,7 +183,7 @@ internal static class QueryObjectPropertyParsing
             HashSet<string> seen = [with(StringComparer.Ordinal)];
 
             // type is a concrete class or struct here, so the base chain always terminates at System.Object.
-            for (var current = type; current.SpecialType != SpecialType.System_Object; current = current.BaseType!)
+            for (ITypeSymbol? current = type; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
             {
                 foreach (var member in current.GetMembers())
                 {
@@ -227,7 +229,7 @@ internal static class QueryObjectPropertyParsing
     internal static bool IsFlattenableProperty(
         ISymbol member,
         HashSet<string> seen,
-        out IPropertySymbol property)
+        [NotNullWhen(true)] out IPropertySymbol? property)
     {
         if (member is IPropertySymbol candidate
             && RequestBodyParsing.IsReadableFormProperty(candidate)
@@ -238,7 +240,7 @@ internal static class QueryObjectPropertyParsing
             return true;
         }
 
-        property = null!;
+        property = null;
         return false;
     }
 
@@ -266,7 +268,7 @@ internal static class QueryObjectPropertyParsing
     {
         foreach (var attribute in property.GetAttributes())
         {
-            var attributeName = attribute.AttributeClass!.ToDisplayString();
+            var attributeName = attribute.AttributeClass?.ToDisplayString();
             if (attributeName is "System.Runtime.Serialization.IgnoreDataMemberAttribute"
                 or "System.Text.Json.Serialization.JsonIgnoreAttribute"
                 or "Newtonsoft.Json.JsonIgnoreAttribute")
@@ -290,7 +292,7 @@ internal static class QueryObjectPropertyParsing
 
         foreach (var attribute in property.GetAttributes())
         {
-            var attributeName = attribute.AttributeClass!.ToDisplayString();
+            var attributeName = attribute.AttributeClass?.ToDisplayString();
             if (attributeName == "Refit.AliasAsAttribute")
             {
                 aliasName = RequestBodyParsing.GetFirstStringArgument(attribute);
@@ -318,6 +320,29 @@ internal static class QueryObjectPropertyParsing
     /// <param name="remainingProperties">Counts down across all branches of this object.</param>
     /// <returns>The property descriptor, or null when the property's shape must fall back to reflection.</returns>
     internal static QueryObjectPropertyModel? BuildQueryObjectPropertyModel(
+        IPropertySymbol property,
+        string? parameterPrefixSegment,
+        INamedTypeSymbol? formattableSymbol,
+        in InterfaceGenerationContext context,
+        HashSet<ITypeSymbol> ancestors,
+        int depth,
+        ref int remainingProperties) =>
+        // A property read from another assembly's metadata can carry a name that is not a C# identifier. The generated
+        // code reads each property by name, so such a property sends the whole parameter to reflection instead.
+        SyntaxFacts.IsValidIdentifier(property.Name)
+            ? BuildNamedQueryObjectPropertyModel(property, parameterPrefixSegment, formattableSymbol, context, ancestors, depth, ref remainingProperties)
+            : null;
+
+    /// <summary>Builds the query model of a property whose name can be written as a C# identifier.</summary>
+    /// <param name="property">The property to flatten.</param>
+    /// <param name="parameterPrefixSegment">The enclosing parameter's prefix segment, or null.</param>
+    /// <param name="formattableSymbol">The resolved <c>System.IFormattable</c> symbol, or null when unavailable.</param>
+    /// <param name="context">The interface generation context, used to qualify extern-aliased types.</param>
+    /// <param name="ancestors">The object types on the current recursion path.</param>
+    /// <param name="depth">The current nesting depth.</param>
+    /// <param name="remainingProperties">The number of properties that may still be flattened.</param>
+    /// <returns>The property model, or null when the property cannot be flattened inline.</returns>
+    internal static QueryObjectPropertyModel? BuildNamedQueryObjectPropertyModel(
         IPropertySymbol property,
         string? parameterPrefixSegment,
         INamedTypeSymbol? formattableSymbol,
@@ -418,10 +443,10 @@ internal static class QueryObjectPropertyParsing
             out var keyType,
             out var valueType)
         || !RequestParameterKindParsing.IsSimpleType(
-            keyType!,
+            keyType,
             formattableSymbol)
         || !RequestParameterKindParsing.IsSimpleType(
-            valueType!,
+            valueType,
             formattableSymbol)
             ? null
             : new(
@@ -429,14 +454,14 @@ internal static class QueryObjectPropertyParsing
                 query.SerializeNull,
                 QueryParameterParsing.CanElementBeNull(property.Type),
                 null,
-                QueryParameterParsing.BuildValueFormat(valueType!, null, formattableSymbol, context),
+                QueryParameterParsing.BuildValueFormat(valueType, null, formattableSymbol, context),
                 null,
                 null,
                 false,
                 new(
-                    AssemblyAliasQualification.QualifyType(keyType!, context),
-                    QueryParameterParsing.BuildValueFormat(keyType!, null, formattableSymbol, context),
-                    QueryParameterParsing.CanElementBeNull(valueType!),
+                    AssemblyAliasQualification.QualifyType(keyType, context),
+                    QueryParameterParsing.BuildValueFormat(keyType, null, formattableSymbol, context),
+                    QueryParameterParsing.CanElementBeNull(valueType),
                     PrefixSegment: null));
 
     /// <summary>Builds the descriptor for a collection-of-simple-elements property, or null for any other shape.</summary>
@@ -460,14 +485,14 @@ internal static class QueryObjectPropertyParsing
         if (!QueryParameterParsing.TryGetEnumerableElementType(
                 property.Type,
                 out var elementType)
-            || !RequestParameterKindParsing.IsSimpleType(elementType!, formattableSymbol))
+            || !RequestParameterKindParsing.IsSimpleType(elementType, formattableSymbol))
         {
             return null;
         }
 
         var collection = new QueryObjectCollectionModel(
             query.CollectionFormatValue,
-            QueryParameterParsing.CanElementBeNull(elementType!),
+            QueryParameterParsing.CanElementBeNull(elementType),
             AssemblyAliasQualification.QualifyType(property.Type, context));
 
         return new(
@@ -475,7 +500,7 @@ internal static class QueryObjectPropertyParsing
             query.SerializeNull,
             QueryParameterParsing.CanElementBeNull(property.Type),
             null,
-            QueryParameterParsing.BuildValueFormat(elementType!, null, formattableSymbol, context),
+            QueryParameterParsing.BuildValueFormat(elementType, null, formattableSymbol, context),
             collection,
             null,
             false,

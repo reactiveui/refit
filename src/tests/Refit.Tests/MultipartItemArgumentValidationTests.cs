@@ -13,13 +13,13 @@ public class MultipartItemArgumentValidationTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ByteArrayPartRejectsNullValue() =>
-        await Assert.That(static () => new ByteArrayPart(null!, "file.bin"))
+        await Assert.That(static () => new ByteArrayPart(NullArgument.Of<byte[]>(), "file.bin"))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies a stream part rejects a null value.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task StreamPartRejectsNullValue() =>
-        await Assert.That(static () => new StreamPart((Stream)null!, "file.bin"))
+        await Assert.That(static () => new StreamPart(NullArgument.Of<Stream>(), "file.bin"))
             .ThrowsExactly<ArgumentNullException>();
 }

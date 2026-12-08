@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
@@ -223,16 +224,16 @@ public sealed class StreamSource
     /// <param name="cancellationToken">A token that cancels the wait.</param>
     /// <returns>The chunk bytes, or <see langword="null"/> at the end of the body.</returns>
     /// <exception cref="ObjectDisposedException">The body was closed.</exception>
+    /// <exception cref="InvalidOperationException">A typed item is read before the body content was created.</exception>
     internal async Task<byte[]?> ReadChunkAsync(CancellationToken cancellationToken)
     {
-        var chunk = TryTake(cancellationToken, out var available);
-        while (chunk is null)
+        Chunk? chunk;
+        while (!TryTake(cancellationToken, out chunk, out var available))
         {
-            await WaitAsync(available!.Task, cancellationToken).ConfigureAwait(false);
-            chunk = TryTake(cancellationToken, out available);
+            await WaitAsync(available.Task, cancellationToken).ConfigureAwait(false);
         }
 
-        return await chunk.ToBytesAsync(_serializer!).ConfigureAwait(false);
+        return await chunk.ToBytesAsync(_serializer).ConfigureAwait(false);
     }
 
     /// <summary>Marks the body closed by the reader and wakes a parked read.</summary>
@@ -295,7 +296,7 @@ public sealed class StreamSource
     private static async Task WaitAsync(Task task, CancellationToken cancellationToken)
     {
         var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using (cancellationToken.Register(static state => ((TaskCompletionSource<bool>)state!).TrySetResult(true), cancelled))
+        using (cancellationToken.Register(static state => ((TaskCompletionSource<bool>)state).TrySetResult(true), cancelled))
         {
             if (await Task.WhenAny(task, cancelled.Task).ConfigureAwait(false) != task)
             {
@@ -307,10 +308,14 @@ public sealed class StreamSource
 
     /// <summary>Takes the next pending chunk, or returns the waiter to park on when none is pending.</summary>
     /// <param name="cancellationToken">A token checked before taking.</param>
+    /// <param name="chunk">The next chunk; a terminal chunk stays queued.</param>
     /// <param name="available">The waiter completed by the next release, set when no chunk is pending.</param>
-    /// <returns>The next chunk; a terminal chunk stays queued. <see langword="null"/> when none is pending.</returns>
+    /// <returns><see langword="true"/> when a chunk was taken.</returns>
     /// <exception cref="ObjectDisposedException">The body was closed.</exception>
-    private Chunk? TryTake(CancellationToken cancellationToken, out TaskCompletionSource<bool>? available)
+    private bool TryTake(
+        CancellationToken cancellationToken,
+        [NotNullWhen(true)] out Chunk? chunk,
+        [NotNullWhen(false)] out TaskCompletionSource<bool>? available)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (_gate)
@@ -326,19 +331,20 @@ public sealed class StreamSource
 
             if (_pending.Count == 0)
             {
+                chunk = null;
                 available = _available ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
-                return null;
+                return false;
             }
 
             available = null;
-            var chunk = _pending.Peek();
+            chunk = _pending.Peek();
             if (!chunk.IsTerminal)
             {
                 _ = _pending.Dequeue();
                 _read++;
             }
 
-            return chunk;
+            return true;
         }
     }
 
@@ -398,17 +404,21 @@ public sealed class StreamSource
         internal bool IsTerminal => _bytes is null && _item is null;
 
         /// <summary>Converts the chunk to bytes.</summary>
-        /// <param name="serializer">The serializer for a typed item.</param>
+        /// <param name="serializer">The serializer for a typed item, or <see langword="null"/> before the body content was created.</param>
         /// <returns>The bytes, or <see langword="null"/> at the end of the body.</returns>
         /// <exception cref="Exception">The failure this chunk carries.</exception>
-        internal Task<byte[]?> ToBytesAsync(IHttpContentSerializer serializer)
+        /// <exception cref="InvalidOperationException">A typed item is read before the body content was created.</exception>
+        internal Task<byte[]?> ToBytesAsync(IHttpContentSerializer? serializer)
         {
             if (_error is not null)
             {
                 throw _error;
             }
 
-            return _item is null ? Task.FromResult(_bytes) : _item(serializer);
+            // Only a typed item needs the serializer, which ToContent sets from the client's settings.
+            return _item is null
+                ? Task.FromResult(_bytes)
+                : _item(serializer ?? throw new InvalidOperationException("A typed item is read through the content that ToContent created."));
         }
     }
 }

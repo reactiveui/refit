@@ -38,7 +38,8 @@ public sealed class MultipartFormattableValueFormattingTests
         var func = fixture.BuildRestResultFuncForMethod(nameof(IRunscopeApi.UploadFormattableValues));
         var handler = new MultipartCapturingHttpMessageHandler();
         using var client = HttpClientTestFactory.Create(handler, new("https://api/"));
-        await (Task)func(client, [Guid.NewGuid(), DateTimeOffset.UnixEpoch])!;
+        var value = ReflectionResult.As<Task>(func(client, [Guid.NewGuid(), DateTimeOffset.UnixEpoch]));
+        await value;
 
         return handler.Parts.First(static part => part.Name == "id").Body;
     }

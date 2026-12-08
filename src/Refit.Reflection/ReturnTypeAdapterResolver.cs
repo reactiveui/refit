@@ -203,12 +203,18 @@ internal static class ReturnTypeAdapterResolver
             }
         }
 
-        if (!Array.TrueForAll(mapped, static argument => argument is not null))
+        var ordered = new Type[mapped.Length];
+        for (var i = 0; i < mapped.Length; i++)
         {
-            return false;
+            if (mapped[i] is not { } argument)
+            {
+                return false;
+            }
+
+            ordered[i] = argument;
         }
 
-        adapterOrdered = mapped!;
+        adapterOrdered = ordered;
         return true;
     }
 

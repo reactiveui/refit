@@ -23,6 +23,9 @@ public class RefitSettings
     /// <summary>The default maximum size of a JSON line or server-sent event.</summary>
     private const int DefaultMaxStreamingFrameLength = 1024 * 1024;
 
+    /// <summary>The default time allowed to read a response body, matching the default <see cref="HttpClient.Timeout"/>.</summary>
+    private static readonly TimeSpan DefaultResponseBodyTimeout = TimeSpan.FromSeconds(100);
+
     /// <summary>Initializes a new instance of the <see cref="RefitSettings"/> class.</summary>
     public RefitSettings() => Exceptions = new(this);
 
@@ -229,8 +232,12 @@ public class RefitSettings
         }
     } = DefaultMaxResponseContentLength;
 
-    /// <summary>Gets or sets the maximum size in bytes of a JSON line or server-sent event. Defaults to 1 MiB.</summary>
-    /// <remarks>Line endings are not counted. Set to <see langword="null"/> to disable the limit. JSON arrays are not limited.</remarks>
+    /// <summary>Gets or sets the maximum size in bytes of a JSON line, server-sent event or top-level JSON array element. Defaults to 1 MiB.</summary>
+    /// <remarks>
+    /// Line endings, and the brackets and commas that separate array elements, are not counted. A JSON array element
+    /// is checked before it is deserialized, so one oversized value cannot be built in memory.
+    /// Set to <see langword="null"/> to disable the limit.
+    /// </remarks>
     public int? MaxStreamingFrameLength
     {
         get;
@@ -240,6 +247,35 @@ public class RefitSettings
             field = value;
         }
     } = DefaultMaxStreamingFrameLength;
+
+    /// <summary>Gets or sets how long Refit may spend reading a response body once its headers arrive. Defaults to 100 seconds.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero, negative, or longer than <see cref="int.MaxValue"/> milliseconds.</exception>
+    /// <remarks>
+    /// <para>
+    /// <see cref="HttpClient.Timeout"/> stops at the headers, because Refit sends with
+    /// <see cref="HttpCompletionOption.ResponseHeadersRead"/>. This deadline covers what comes after: buffering,
+    /// deserializing and capturing error content. When it passes, the call throws a
+    /// <see cref="TaskCanceledException"/> whose inner exception is a <see cref="TimeoutException"/>.
+    /// </para>
+    /// <para>
+    /// Set to <see langword="null"/> to remove the deadline. Responses returned as <see cref="HttpResponseMessage"/>,
+    /// <see cref="HttpContent"/> or <see cref="Stream"/> are read by the caller and are not limited, and neither are
+    /// <see cref="IAsyncEnumerable{T}"/> results; use <c>[Timeout]</c> or a cancellation token for those.
+    /// </para>
+    /// </remarks>
+    public TimeSpan? ResponseBodyTimeout
+    {
+        get;
+        set
+        {
+            if (value is { } timeout && (timeout <= TimeSpan.Zero || timeout.TotalMilliseconds > int.MaxValue))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), timeout, "The response body timeout must be positive and at most int.MaxValue milliseconds.");
+            }
+
+            field = value;
+        }
+    } = DefaultResponseBodyTimeout;
 
     /// <summary>Gets or sets <see cref="RefitExceptionsSettings.ExceptionRedactor"/>.</summary>
     public Action<ApiExceptionBase>? ExceptionRedactor

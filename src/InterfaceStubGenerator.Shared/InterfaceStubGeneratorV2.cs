@@ -179,7 +179,7 @@ public class InterfaceStubGeneratorV2 : IIncrementalGenerator
     internal static bool TryGetGlobalOption(
         AnalyzerConfigOptions options,
         string name,
-        out string? value)
+        [NotNullWhen(true)] out string? value)
     {
         if (options.TryGetValue(BuildPropertyPrefix + name, out var buildPropertyValue))
         {

@@ -42,9 +42,9 @@ public sealed class ResponseNewtonsoftTests
 
         var actualException = await Assert.That(newtonSoftFixture.GetTestObject).ThrowsExactly<ApiException>();
 
-        await Assert.That(actualException!.InnerException).IsTypeOf<JsonReaderException>();
-        await Assert.That(actualException.Content).IsNotNull();
-        await Assert.That(actualException.Content).IsEqualTo(nonJsonResponse);
+        await Assert.That(actualException?.InnerException).IsTypeOf<JsonReaderException>();
+        await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(actualException?.Content).IsEqualTo(nonJsonResponse);
     }
 
     /// <summary>Verifies that a non-JSON response surfaces through the ApiResponse error with the Newtonsoft serializer.</summary>
@@ -60,12 +60,12 @@ public sealed class ResponseNewtonsoftTests
 
         var newtonSoftFixture = handler.CreateClient<IMyAliasService>("http://api", new RefitSettings { ContentSerializer = new NewtonsoftJsonContentSerializer(), });
 
-        var apiResponse = await newtonSoftFixture.GetApiResponseTestObject();
+        var apiResponse = await Assert.That(await newtonSoftFixture.GetApiResponseTestObject()).IsNotNull();
 
-        await Assert.That(apiResponse!.Error).IsNotNull();
-        await Assert.That(apiResponse.Error!.InnerException).IsTypeOf<JsonReaderException>();
+        await Assert.That(apiResponse.Error).IsNotNull();
+        await Assert.That(apiResponse.Error?.InnerException).IsTypeOf<JsonReaderException>();
         await Assert.That(apiResponse.HasResponseError(out var error)).IsTrue();
-        await Assert.That(error!.Content).IsNotNull();
-        await Assert.That(error.Content).IsEqualTo(nonJsonResponse);
+        await Assert.That(error?.Content).IsNotNull();
+        await Assert.That(error?.Content).IsEqualTo(nonJsonResponse);
     }
 }

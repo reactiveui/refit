@@ -6,7 +6,7 @@ The host uses a newer Roslyn version to parse C# 14. It does not change those sh
 
 These samples run compiler tools, rather than send HTTP requests. A generator driver calls
 `InterfaceStubGeneratorV2.Initialize`; an analyzer driver calls `RefitInterfaceAnalyzer.Initialize`.
-The executable triggers each diagnostic exposed by the interface analyzer, including the opt-in RF016 query warning. It also checks the generated client and applies the RF003 and RF005 code fixes.
+The executable triggers each diagnostic exposed by the interface analyzer, including the opt-in RF016 query warning and RF017, which it reaches through a contract assembly whose metadata holds a parameter name that is not a C# identifier. It also checks the generated client and applies the RF003 and RF005 code fixes.
 It also exercises identifier/type helpers and the public Index/Range polyfills in both shipping assemblies.
 
 `CompatibilitySample` compiles source strings and checks the retained compatibility diagnostics:

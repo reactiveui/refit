@@ -165,7 +165,7 @@ public class AuthenticatedClientHandlerTests
     public async Task NullTokenGetterThrows() =>
         await Assert
             .That(static () => new AuthenticatedHttpClientHandler(
-                (Func<HttpRequestMessage, CancellationToken, ValueTask<string>>)null!))
+                NullArgument.Of<Func<HttpRequestMessage, CancellationToken, ValueTask<string>>>()))
             .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies unauthenticated calls do not send an authorization header.</summary>
@@ -267,7 +267,7 @@ public class AuthenticatedClientHandlerTests
         using var response = await httpClient.SendAsync(request);
 
         await Assert.That(response.IsSuccessStatusCode).IsTrue();
-        await Assert.That(terminalHandler.RequestMessage!.Headers.Authorization).IsNull();
+        await Assert.That(terminalHandler.RequestMessage?.Headers?.Authorization).IsNull();
     }
 
     /// <summary>Verifies authentication works when the token is supplied as a method parameter.</summary>

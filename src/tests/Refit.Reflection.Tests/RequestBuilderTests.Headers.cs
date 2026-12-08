@@ -67,8 +67,8 @@ public partial class RequestBuilderTests
             "PostSomeStuffWithHardCodedContentTypeHeader");
         var output = await factory([SampleId, "stuff"]);
 
-        await Assert.That(output.Content!.Headers.Contains("Content-Type")).IsTrue().Because("Content headers include Content-Type header");
-        await Assert.That(output.Content!.Headers.ContentType!.ToString()).IsEqualTo("literally/anything");
+        await Assert.That(output.Content?.Headers?.Contains("Content-Type")).IsTrue().Because("Content headers include Content-Type header");
+        await Assert.That(output.Content?.Headers?.ContentType?.ToString()).IsEqualTo("literally/anything");
     }
 
     /// <summary>Non-canonical content type header casing is not duplicated.</summary>
@@ -81,7 +81,7 @@ public partial class RequestBuilderTests
             "PostSomeStuffWithNonCanonicalContentTypeHeader");
         var output = await factory([SampleId, "stuff"]);
 
-        await Assert.That(output.Content!.Headers.ContentType!.ToString()).IsEqualTo("application/soap+xml");
+        await Assert.That(output.Content?.Headers?.ContentType?.ToString()).IsEqualTo("application/soap+xml");
     }
 
     /// <summary>A dynamic header appears in the request headers.</summary>
@@ -94,7 +94,7 @@ public partial class RequestBuilderTests
         var output = await factory([SampleId, $"Basic {_basicCredential}"]);
 
         await Assert.That(output.Headers.Authorization).IsNotNull();
-        await Assert.That(output.Headers.Authorization!.Parameter).IsEqualTo(_basicCredential);
+        await Assert.That(output.Headers.Authorization?.Parameter).IsEqualTo(_basicCredential);
     }
 
     /// <summary>A custom dynamic header appears in the request headers.</summary>
@@ -130,7 +130,7 @@ public partial class RequestBuilderTests
     {
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod("FetchSomeStuffWithDynamicHeader");
-        var output = await factory([SampleId, null!]);
+        var output = await factory([SampleId, NullArgument.Of<object>()]);
 
         await Assert.That(output.Headers.Authorization).IsNull();
     }
@@ -160,8 +160,8 @@ public partial class RequestBuilderTests
 
         await Assert.That(output.Headers.Contains(ApiVersionHeaderName)).IsTrue().Because(ApiVersionHeaderReason);
         await Assert.That(output.Headers.Contains(EmojiHeaderName)).IsTrue().Because(EmojiHeaderReason);
-        await Assert.That(output.Content!.Headers.Contains(ApiVersionHeaderName)).IsFalse().Because("Content headers include Api-Version header");
-        await Assert.That(output.Content!.Headers.Contains(EmojiHeaderName)).IsFalse().Because("Content headers include X-Emoji header");
+        await Assert.That(output.Content?.Headers?.Contains(ApiVersionHeaderName)).IsFalse().Because("Content headers include Api-Version header");
+        await Assert.That(output.Content?.Headers?.Contains(EmojiHeaderName)).IsFalse().Because("Content headers include X-Emoji header");
     }
 
     /// <summary>A header collection appears in the request headers.</summary>
@@ -237,7 +237,7 @@ public partial class RequestBuilderTests
     {
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod(interfaceMethodName);
-        var output = await factory([SampleId, null!]);
+        var output = await factory([SampleId, NullArgument.Of<object>()]);
 
         await Assert.That(output.Headers.Contains(UserAgentHeaderName)).IsTrue().Because(UserAgentHeaderReason);
         await Assert.That(output.Headers.GetValues(UserAgentHeaderName).First()).IsEqualTo(RefitTestClientUserAgent);
@@ -255,7 +255,7 @@ public partial class RequestBuilderTests
     [Test]
     public async Task HeaderCollectionCanUnsetHeaders()
     {
-        var headerCollection = new Dictionary<string, string> { { AuthorizationHeaderName, string.Empty }, { ApiVersionHeaderName, null! }, };
+        var headerCollection = new Dictionary<string, string> { { AuthorizationHeaderName, string.Empty }, { ApiVersionHeaderName, NullArgument.Of<string>() }, };
 
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod(
@@ -280,7 +280,7 @@ public partial class RequestBuilderTests
             [id, new { Octocat = "Dunetocat" }, $"Basic {_basicCredential}"]);
 
         await Assert.That(output.Headers.Authorization).IsNotNull();
-        await Assert.That(output.Headers.Authorization!.Parameter).IsEqualTo(_basicCredential);
+        await Assert.That(output.Headers.Authorization?.Parameter).IsEqualTo(_basicCredential);
     }
 
     /// <summary>A dynamic content type is honoured.</summary>
@@ -296,8 +296,8 @@ public partial class RequestBuilderTests
             [id, "such \"refit\" is \"amaze\" wow", "text/dson"]);
 
         await Assert.That(output.Content).IsNotNull();
-        await Assert.That(output.Content!.Headers.ContentType).IsNotNull();
-        await Assert.That(output.Content!.Headers.ContentType!.MediaType).IsEqualTo("text/dson");
+        await Assert.That(output.Content?.Headers?.ContentType).IsNotNull();
+        await Assert.That(output.Content?.Headers?.ContentType?.MediaType).IsEqualTo("text/dson");
     }
 
     /// <summary>With the default settings the reflection builder sends a malformed header value verbatim.</summary>

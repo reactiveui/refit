@@ -102,7 +102,8 @@ public partial class PagedEnumerableTests
     private static Func<HttpRequestMessage, CancellationToken, Task> BlockSecondPageUntilCancelled(TaskCompletionSource inFlight, TaskCompletionSource aborted) =>
         async (request, cancellationToken) =>
         {
-            if (!request.RequestUri!.Query.Contains("c1", StringComparison.Ordinal))
+            var requestUri = await Assert.That(request.RequestUri).IsNotNull();
+            if (!requestUri.Query.Contains("c1", StringComparison.Ordinal))
             {
                 return;
             }

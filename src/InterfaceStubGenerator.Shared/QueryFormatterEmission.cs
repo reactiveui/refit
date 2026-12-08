@@ -52,7 +52,7 @@ internal static class QueryFormatterEmission
             .Append(bodyIndent).AppendLine("switch (value)")
             .Append(bodyIndent).AppendLine("{");
 
-        foreach (var member in valueFormat.EnumMembers!)
+        foreach (var member in valueFormat.EnumMembers ?? [])
         {
             // With a compile-time format only [EnumMember] overrides beat the formatted numeric rendering,
             // matching string.Format's precedence in the default URL parameter formatter.
@@ -64,7 +64,11 @@ internal static class QueryFormatterEmission
                 continue;
             }
 
-            _ = memberSb.Append(caseIndent).Append("case ").Append(valueFormat.TypeName).Append(".@").Append(member.MemberName).AppendLine(":")
+            _ = memberSb.Append(caseIndent).Append("case ");
+            _ = member.ConstantLiteral is { } constantLiteral
+                ? memberSb.Append('(').Append(valueFormat.TypeName).Append(")(").Append(constantLiteral).Append(')')
+                : memberSb.Append(valueFormat.TypeName).Append(".@").Append(member.MemberName);
+            _ = memberSb.AppendLine(":")
                 .Append(caseIndent).Append("    return ").Append(Emitter.ToCSharpStringLiteral(resolved)).AppendLine(";");
         }
 

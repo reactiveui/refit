@@ -129,7 +129,7 @@ public partial class ExplicitInterfaceRefitTests
         var fixture = handler.CreateClient<ISyncPipelineApi>(BaseUrl);
 
         var ex = await Assert.That(fixture.GetString).ThrowsExactly<ApiException>();
-        await Assert.That(ex!.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(ex?.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
 
         await handler.VerifyAllCalledAsync();
     }
@@ -193,7 +193,7 @@ public partial class ExplicitInterfaceRefitTests
         await Assert.That(apiResp.IsSuccessStatusCode).IsFalse();
         await Assert.That(apiResp.Error).IsNotNull();
         await Assert.That(apiResp.HasResponseError(out var error)).IsTrue();
-        await Assert.That(error!.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
+        await Assert.That(error?.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
 
         await handler.VerifyAllCalledAsync();
     }
@@ -209,8 +209,8 @@ public partial class ExplicitInterfaceRefitTests
         using var apiResp = fixture.GetApiResponse();
         await Assert.That(apiResp.IsSuccessStatusCode).IsTrue();
         await Assert.That(apiResp.Error).IsNull();
-        await Assert.That(apiResp.RequestMessage!.Method).IsEqualTo(HttpMethod.Get);
-        await Assert.That(apiResp.RequestMessage.RequestUri?.ToString()).IsEqualTo(ResourceUrl);
+        await Assert.That(apiResp.RequestMessage?.Method).IsEqualTo(HttpMethod.Get);
+        await Assert.That(apiResp.RequestMessage?.RequestUri?.ToString()).IsEqualTo(ResourceUrl);
 
         // The string branch reads the raw stream (no JSON unwrapping), same as the async path
         await Assert.That(apiResp.Content).IsEqualTo("\"hello\"");
@@ -229,8 +229,8 @@ public partial class ExplicitInterfaceRefitTests
         using var apiResp = fixture.GetRawApiResponse();
         await Assert.That(apiResp.IsSuccessStatusCode).IsTrue();
         await Assert.That(apiResp.Error).IsNull();
-        await Assert.That(apiResp.RequestMessage!.Method).IsEqualTo(HttpMethod.Get);
-        await Assert.That(apiResp.RequestMessage.RequestUri?.ToString()).IsEqualTo(ResourceUrl);
+        await Assert.That(apiResp.RequestMessage?.Method).IsEqualTo(HttpMethod.Get);
+        await Assert.That(apiResp.RequestMessage?.RequestUri?.ToString()).IsEqualTo(ResourceUrl);
 
         await handler.VerifyAllCalledAsync();
     }
@@ -244,7 +244,7 @@ public partial class ExplicitInterfaceRefitTests
         var fixture = handler.CreateClient<ISyncPipelineApi>(BaseUrl);
 
         var ex = await Assert.That(fixture.DoVoid).ThrowsExactly<ApiException>();
-        await Assert.That(ex!.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(ex?.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
 
         await handler.VerifyAllCalledAsync();
     }

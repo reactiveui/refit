@@ -53,7 +53,7 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
     /// <returns>The supported diagnostics.</returns>
     private static ImmutableArray<DiagnosticDescriptor> CreateSupportedDiagnostics()
     {
-        const int supportedDiagnosticCount = 14;
+        const int supportedDiagnosticCount = 15;
         var builder = ImmutableArray.CreateBuilder<DiagnosticDescriptor>(supportedDiagnosticCount);
         builder.Add(DiagnosticDescriptors.InvalidRefitMember);
         builder.Add(DiagnosticDescriptors.InvalidRouteBackslash);
@@ -69,6 +69,7 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
         builder.Add(Refit.Generator.DiagnosticDescriptors.SourceGenOnlyAttributeRequiresInlineRequest);
         builder.Add(Refit.Generator.DiagnosticDescriptors.InvalidPagedMethod);
         builder.Add(Refit.Generator.DiagnosticDescriptors.InvalidJsonTypeInfoParameter);
+        builder.Add(Refit.Generator.DiagnosticDescriptors.InvalidMetadataIdentifier);
         return builder.MoveToImmutable();
     }
 
@@ -169,6 +170,29 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
 
         AnalyzeNonRefitMethods(members, httpMethodAttribute, disposableInterface, reportDiagnostic, cancellationToken);
         AnalyzeInheritedNonRefitMethods(interfaceSymbol, httpMethodAttribute, disposableInterface, reportDiagnostic, cancellationToken);
+        if (analysis.Generation.SourceGeneratorEnabled)
+        {
+            ReportInvalidMetadataIdentifier(interfaceSymbol, reportDiagnostic);
+        }
+    }
+
+    /// <summary>Reports RF017 when referenced metadata gives the interface a name that is not a C# identifier.</summary>
+    /// <param name = "interfaceSymbol">The Refit interface.</param>
+    /// <param name = "reportDiagnostic">Reports a diagnostic.</param>
+    /// <remarks>The generator skips such an interface, because the name would be written into the client as code; this says why its client is missing.</remarks>
+    private static void ReportInvalidMetadataIdentifier(INamedTypeSymbol interfaceSymbol, Action<Diagnostic> reportDiagnostic)
+    {
+        if (Generator.MetadataIdentifierValidation.FindInvalidIdentifier(interfaceSymbol) is not { } invalidName)
+        {
+            return;
+        }
+
+        var locations = interfaceSymbol.Locations;
+        reportDiagnostic(Diagnostic.Create(
+            Generator.DiagnosticDescriptors.InvalidMetadataIdentifier,
+            locations.IsEmpty ? null : locations[0],
+            interfaceSymbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
+            invalidName));
     }
 
     /// <summary>Reports diagnostics for invalid Refit method shapes.</summary>
@@ -184,10 +208,10 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
         if (path.IndexOf('\\') >= 0)
         {
             // A non-empty path can only originate from a source-declared HTTP method
-            // attribute, so both the attribute and its syntax reference are always present here.
+            // attribute, so both the attribute and its syntax reference are present here.
             reportDiagnostic(Diagnostic.Create(
                 DiagnosticDescriptors.InvalidRouteBackslash,
-                httpMethod!.ApplicationSyntaxReference!.GetSyntax(cancellationToken).GetLocation(),
+                httpMethod?.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ?? Location.None,
                 method.ContainingType.Name,
                 method.Name));
         }
@@ -282,7 +306,7 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
             var text = request.Path[placeholder.Location];
             reportDiagnostic(Diagnostic.Create(
                 DiagnosticDescriptors.UnboundRoutePlaceholder,
-                LocatePlaceholder(httpMethod!, text),
+                LocatePlaceholder(httpMethod, text),
                 text[1..^1],
                 method.ContainingType.Name,
                 method.Name,
@@ -354,11 +378,21 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
     /// <param name = "placeholder">The placeholder text including its braces.</param>
     /// <returns>The placeholder's span within the literal when it can be found, else the path argument's location.</returns>
     /// <remarks>A placeholder only exists when the path came from the first constructor argument of a source-declared
-    /// HTTP method attribute, so the attribute, its syntax and that argument are always present here.</remarks>
-    private static Location LocatePlaceholder(AttributeData httpMethod, string placeholder)
+    /// HTTP method attribute, so the attribute, its syntax and that argument are present here.</remarks>
+    private static Location LocatePlaceholder(AttributeData? httpMethod, string placeholder) =>
+        httpMethod?.ApplicationSyntaxReference?.GetSyntax() is Microsoft.CodeAnalysis.CSharp.Syntax.AttributeSyntax
+        {
+            ArgumentList.Arguments: [var pathArgument, ..]
+        }
+            ? LocatePlaceholderInArgument(pathArgument, placeholder)
+            : Location.None;
+
+    /// <summary>Locates a placeholder inside the path argument of an HTTP method attribute.</summary>
+    /// <param name = "pathArgument">The attribute's path argument.</param>
+    /// <param name = "placeholder">The placeholder text including its braces.</param>
+    /// <returns>The placeholder's span within the literal when it can be found, else the argument's location.</returns>
+    private static Location LocatePlaceholderInArgument(Microsoft.CodeAnalysis.CSharp.Syntax.AttributeArgumentSyntax pathArgument, string placeholder)
     {
-        var attribute = (Microsoft.CodeAnalysis.CSharp.Syntax.AttributeSyntax)httpMethod.ApplicationSyntaxReference!.GetSyntax();
-        var pathArgument = attribute.ArgumentList!.Arguments[0];
         var literal = pathArgument.Expression.GetFirstToken();
         var offset = literal.Text.IndexOf(placeholder, StringComparison.Ordinal);
         return offset < 0 ? pathArgument.GetLocation() : Location.Create(pathArgument.SyntaxTree, new(literal.SpanStart + offset, placeholder.Length));
@@ -600,9 +634,7 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
     {
         foreach (var attribute in parameter.GetAttributes())
         {
-            // Every C# attribute surfaced by GetAttributes resolves to a symbol
-            // (an error type when unresolved), so AttributeClass is never null here.
-            if (attribute.AttributeClass!.ToDisplayString() == "Refit.HeaderCollectionAttribute")
+            if (attribute.AttributeClass?.ToDisplayString() == "Refit.HeaderCollectionAttribute")
             {
                 return true;
             }
@@ -618,7 +650,7 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
     {
         foreach (var attribute in parameter.GetAttributes())
         {
-            if (attribute.AttributeClass!.ToDisplayString() == "Refit.AuthorizeAttribute")
+            if (attribute.AttributeClass?.ToDisplayString() == "Refit.AuthorizeAttribute")
             {
                 return true;
             }
@@ -634,7 +666,7 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
     {
         foreach (var attribute in parameter.GetAttributes())
         {
-            if (attribute.AttributeClass!.ToDisplayString() == "Refit.BodyAttribute")
+            if (attribute.AttributeClass?.ToDisplayString() == "Refit.BodyAttribute")
             {
                 return true;
             }
@@ -672,7 +704,7 @@ public sealed class RefitInterfaceAnalyzer : DiagnosticAnalyzer
     {
         foreach (var attribute in method.GetAttributes())
         {
-            if (attribute.AttributeClass!.ToDisplayString() == "Refit.MultipartAttribute")
+            if (attribute.AttributeClass?.ToDisplayString() == "Refit.MultipartAttribute")
             {
                 return true;
             }

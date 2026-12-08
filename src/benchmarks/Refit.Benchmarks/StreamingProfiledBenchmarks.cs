@@ -23,7 +23,7 @@ public class StreamingProfiledBenchmarks
     private const int ItemCount = 1000;
 
     /// <summary>The Refit streaming service under test.</summary>
-    private IStreamingService _service = null!;
+    private IStreamingService? _service;
 
     /// <summary>Builds the payload and Refit service before the benchmarks run.</summary>
     [GlobalSetup]
@@ -50,7 +50,7 @@ public class StreamingProfiledBenchmarks
     public async Task<int> RefitStreamingAsync()
     {
         var count = 0;
-        await foreach (var user in _service.StreamItemsAsync().ConfigureAwait(false))
+        await foreach (var user in GlobalSetupState.Require(_service).StreamItemsAsync().ConfigureAwait(false))
         {
             if (user is not null)
             {
@@ -66,7 +66,7 @@ public class StreamingProfiledBenchmarks
     [Benchmark]
     public async Task<int> RefitBufferedAsync()
     {
-        var users = await _service.GetItemsAsync().ConfigureAwait(false);
+        var users = await GlobalSetupState.Require(_service).GetItemsAsync().ConfigureAwait(false);
         return users.Count;
     }
 }

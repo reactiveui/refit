@@ -65,12 +65,12 @@ internal static class GeneratedTypeNaming
     /// the runtime <c>UniqueName.SanitizeAssemblyName</c> so the reflection lookup reconstructs the same container.</returns>
     internal static string SanitizeAssemblyScope(string? assemblyName)
     {
-        if (string.IsNullOrEmpty(assemblyName))
+        if (assemblyName is not { Length: > 0 })
         {
             return string.Empty;
         }
 
-        var builder = new StringBuilder(assemblyName!.Length);
+        var builder = new StringBuilder(assemblyName.Length);
         foreach (var character in assemblyName)
         {
             _ = builder.Append(char.IsLetterOrDigit(character) ? character : '_');

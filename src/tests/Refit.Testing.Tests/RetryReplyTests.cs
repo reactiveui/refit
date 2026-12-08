@@ -46,7 +46,7 @@ public partial class RetryReplyTests
 
         using var response = await client.GetAsync(new Uri(Endpoint), cancellationToken);
 
-        await Assert.That(response.Headers.RetryAfter!.Date).IsEqualTo(DateTimeOffset.UnixEpoch);
+        await Assert.That(response.Headers.RetryAfter?.Date).IsEqualTo(DateTimeOffset.UnixEpoch);
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
     }
 
@@ -90,7 +90,7 @@ public partial class RetryReplyTests
         {
             await Assert.That(static () => RetryReply.After(TimeSpan.FromTicks(-1))).Throws<ArgumentOutOfRangeException>();
             await Assert.That(static () => RetryReply.Header(string.Empty, "1")).Throws<ArgumentException>();
-            await Assert.That(static () => RetryReply.Header("X", null!)).Throws<ArgumentNullException>();
+            await Assert.That(static () => RetryReply.Header("X", NullArgument.Of<string>())).Throws<ArgumentNullException>();
         }
     }
 }

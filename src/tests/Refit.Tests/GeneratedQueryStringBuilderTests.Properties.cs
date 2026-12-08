@@ -216,7 +216,7 @@ public sealed partial class GeneratedQueryStringBuilderTests
 
         if (operation.Format == CollectionFormat.Multi)
         {
-            return [.. operation.Elements.Where(static element => element is not null).Select(element => $"{key}={Part(element!, encoded)}")];
+            return [.. operation.Elements.OfType<string>().Select(element => $"{key}={Part(element, encoded)}")];
         }
 
         var delimiter = GeneratedRequestRunner.CollectionDelimiter(operation.Format);

@@ -16,7 +16,7 @@ public class RefitSettingsJsonContextTests
         var settings = RefitSettings.ForJsonContext(InventoryJsonContext.Default);
 
         var serializer = await Assert.That(settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
-        await Assert.That(serializer!.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
+        await Assert.That(serializer?.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
     }
 
     /// <summary>Verifies new settings can allow the reflection fallback.</summary>
@@ -27,7 +27,8 @@ public class RefitSettingsJsonContextTests
         var settings = RefitSettings.ForJsonContext(InventoryJsonContext.Default, true);
 
         var serializer = await Assert.That(settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
-        await Assert.That(serializer!.SerializerOptions.TypeInfoResolverChain[^1]).IsTypeOf<DefaultJsonTypeInfoResolver>();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain).IsNotNull();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain?[^1]).IsTypeOf<DefaultJsonTypeInfoResolver>();
     }
 
     /// <summary>Verifies adding a context keeps the settings and the serializer's naming and converters.</summary>
@@ -43,8 +44,9 @@ public class RefitSettingsJsonContextTests
         var composed = await Assert.That(settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
         await Assert.That(returned).IsSameReferenceAs(settings);
         await Assert.That(composed).IsNotSameReferenceAs(original);
-        await Assert.That(composed!.SerializerOptions.PropertyNamingPolicy).IsSameReferenceAs(original.SerializerOptions.PropertyNamingPolicy);
-        await Assert.That(composed.SerializerOptions.TypeInfoResolverChain[0]).IsSameReferenceAs(InventoryJsonContext.Default);
+        await Assert.That(composed?.SerializerOptions?.PropertyNamingPolicy).IsSameReferenceAs(original.SerializerOptions.PropertyNamingPolicy);
+        await Assert.That(composed?.SerializerOptions?.TypeInfoResolverChain).IsNotNull();
+        await Assert.That(composed?.SerializerOptions?.TypeInfoResolverChain?[0]).IsSameReferenceAs(InventoryJsonContext.Default);
     }
 
     /// <summary>Verifies adding a context with the reflection fallback appends a reflection resolver.</summary>
@@ -55,7 +57,8 @@ public class RefitSettingsJsonContextTests
         var settings = new RefitSettings().UseJsonContext(InventoryJsonContext.Default, true);
 
         var serializer = await Assert.That(settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
-        await Assert.That(serializer!.SerializerOptions.TypeInfoResolverChain[^1]).IsTypeOf<DefaultJsonTypeInfoResolver>();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain).IsNotNull();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain?[^1]).IsTypeOf<DefaultJsonTypeInfoResolver>();
     }
 
     /// <summary>Verifies settings that use another serializer refuse a JSON context.</summary>
@@ -75,7 +78,7 @@ public class RefitSettingsJsonContextTests
     {
         var settings = new RefitSettings();
 
-        await Assert.That(() => settings.UseJsonContext(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => settings.UseJsonContext(NullArgument.Of<System.Text.Json.Serialization.JsonSerializerContext>())).Throws<ArgumentNullException>();
     }
 
     /// <summary>A content serializer that is not System.Text.Json.</summary>

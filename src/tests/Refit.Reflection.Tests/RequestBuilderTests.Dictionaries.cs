@@ -37,7 +37,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("UnescapedQueryParams");
         var output = await factory(["Select+Id,Name+From+Account"]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?q=Select+Id,Name+From+Account");
     }
 
@@ -51,7 +52,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("UnescapedQueryParamsWithFilter");
         var output = await factory(["Select+Id+From+Account", "*"]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?q=Select+Id+From+Account&filter=*");
     }
 
@@ -66,7 +68,7 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("QueryWithArray");
         var output = await factory([_intArray123]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo("/query?numbers=1&numbers=2&numbers=3");
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo("/query?numbers=1&numbers=2&numbers=3");
     }
 
     /// <summary>The default collection format can be overridden by a query attribute.</summary>
@@ -80,7 +82,7 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("QueryWithArrayFormattedAsCsv");
         var output = await factory([_intArray123]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo("/query?numbers=1%2C2%2C3");
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo("/query?numbers=1%2C2%2C3");
     }
 
     /// <summary>A request with a parameter used in multiple places renders correctly.</summary>
@@ -94,7 +96,8 @@ public partial class RequestBuilderTests
             nameof(IDummyHttpApi.FetchSomeStuffWithTheSameId));
         var output = await factory([TheId]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         var builder = new UriBuilder(uri);
         var qs = QueryHelpers.ParseQuery(uri.Query);
@@ -114,7 +117,8 @@ public partial class RequestBuilderTests
             nameof(IDummyHttpApi.FetchSomeStuffWithTheIdInAParameterMultipleTimes));
         var output = await factory([TheId]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar?param=first%20theId%20and%20second%20theId");
     }
 
@@ -135,7 +139,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod(apiMethodName);
         var output = await factory([_intArray123]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -150,7 +155,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("QueryWithArrayFormattedAsSsv");
         var output = await factory([_intArray123]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?numbers=custom-parameter%20custom-parameter%20custom-parameter");
     }
 
@@ -170,7 +176,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([list]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?numbers=1%2C2%2C3");
     }
 
@@ -196,7 +203,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([lines]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -213,7 +221,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([person]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?FullName=Mickey%20Mouse");
     }
 
@@ -233,7 +242,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([queryParameter]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -254,7 +264,8 @@ public partial class RequestBuilderTests
         var output = await factory(
             [new TypeFooWithEnumMember { Foo = queryParameter }]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -270,7 +281,8 @@ public partial class RequestBuilderTests
         const int optionalId = 999;
         var output = await factory([ResourceId, TitleValue, optionalId, new Foo(), _stringArrayAb]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -283,9 +295,10 @@ public partial class RequestBuilderTests
     {
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod("QueryWithOptionalParameters");
-        var output = await factory([ResourceId, TitleValue, null!, null!, _stringArrayAb]);
+        var output = await factory([ResourceId, TitleValue, NullArgument.Of<object>(), NullArgument.Of<object>(), _stringArrayAb]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -303,11 +316,12 @@ public partial class RequestBuilderTests
             [
                 new PathBoundObject { SomeProperty = ResourceId, SomeProperty2 = "test" },
                 TitleValue,
-                null!,
+                NullArgument.Of<object>(),
                 _stringArrayAb
             ]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -333,7 +347,8 @@ public partial class RequestBuilderTests
             const double fractionalValue = 5.4;
             var output = await factory([fractionalValue]);
 
-            var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+            var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+            var uri = new Uri(new(ApiBaseUrl), requestUri);
             await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar/5.4");
         }
         finally
@@ -368,7 +383,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([1]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/api/v1/video?playerIndex=1");
     }
@@ -383,7 +399,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([FooWithEnumMember.B]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/api/bar?foo=b");
     }
@@ -403,10 +420,12 @@ public partial class RequestBuilderTests
         const int companyId = 42;
         var output = await factory([companyId, "aPath", sp, "theAuth", false, "theMeta"]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestMessage!.RequestUri!);
+        var requestMessage = await Assert.That(output.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/companies/42/aPath");
-        await Assert.That(output.RequestMessage.Headers.Authorization!.ToString()).IsEqualTo("theAuth");
+        await Assert.That(output.RequestMessage?.Headers?.Authorization?.ToString()).IsEqualTo("theAuth");
     }
 
     /// <summary>A blob byte array part post with an alias renders correctly.</summary>
@@ -425,7 +444,8 @@ public partial class RequestBuilderTests
 
         var output = await factory(["the/path", bap]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/blobstorage/the/path");
     }
@@ -448,7 +468,8 @@ public partial class RequestBuilderTests
         var output = await factory(
             [authHeader, langHeader, searchParam, controlIdParam, secretValue]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo(
             $"/api/someModule/deviceList?controlId={controlIdParam}&search={searchParam}&secret={secretValue}");
@@ -495,7 +516,8 @@ public partial class RequestBuilderTests
         var dict = new Dictionary<TestEnum, string> { { TestEnum.A, Value1 }, { TestEnum.B, Value2 }, };
 
         var output = await factory([dict]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?A=value1&B=value2");
     }
@@ -512,7 +534,8 @@ public partial class RequestBuilderTests
         var dict = new Dictionary<TestEnum, string> { { TestEnum.A, Value1 }, { TestEnum.B, Value2 }, };
 
         var output = await factory([dict]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?dictionary.A=value1&dictionary.B=value2");
     }
@@ -530,7 +553,8 @@ public partial class RequestBuilderTests
         var dict = new Dictionary<int, string> { { 1, Value1 }, { secondNumericKey, Value2 }, };
 
         var output = await factory([dict]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?1=value1&2=value2");
     }
@@ -550,7 +574,8 @@ public partial class RequestBuilderTests
         var dict = new Dictionary<TestEnum, string> { { TestEnum.A, Value1 }, { TestEnum.B, Value2 }, };
 
         var output = await factory([dict]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo(
             $"/foo?{(int)TestEnum.A}=value1{TestEnumUrlParameterFormatter.StringParameterSuffix}&{(int)TestEnum.B}=value2{TestEnumUrlParameterFormatter.StringParameterSuffix}");
@@ -568,7 +593,8 @@ public partial class RequestBuilderTests
         var complexQuery = new ComplexQueryObject { TestAlias2 = Value1 };
 
         var output = await factory([complexQuery]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?TestAlias2=value1");
     }
@@ -588,7 +614,8 @@ public partial class RequestBuilderTests
         var complexQuery = new ComplexQueryObject { TestAlias2 = Value1 };
 
         var output = await factory([complexQuery]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?testAlias2=value1");
     }
@@ -605,7 +632,8 @@ public partial class RequestBuilderTests
         var complexQuery = new ComplexQueryObject { TestAliasedDictionary = new() { { TestEnum.A, Value1 }, { TestEnum.B, Value2 }, }, };
 
         var output = await factory([complexQuery]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo(
             "/foo?test-dictionary-alias.A=value1&test-dictionary-alias.B=value2");
@@ -623,7 +651,8 @@ public partial class RequestBuilderTests
         var complexQuery = new ComplexQueryObject { TestDictionary = new() { { TestEnum.A, Value1 }, { TestEnum.B, Value2 }, }, };
 
         var output = await factory([complexQuery]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?TestDictionary.A=value1&TestDictionary.B=value2");
     }
@@ -642,7 +671,8 @@ public partial class RequestBuilderTests
         var complexQuery = new ComplexQueryObject { TestDictionary = new() { { TestEnum.A, Value1 }, { TestEnum.B, Value2 }, }, };
 
         var output = await factory([complexQuery]);
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         var suffix = TestEnumUrlParameterFormatter.StringParameterSuffix;
         var expectedQuery =
@@ -659,18 +689,18 @@ public partial class RequestBuilderTests
         /// <summary>Gets the number of times the builder was invoked.</summary>
         public int CallCount { get; private set; }
 
-        /// <summary>Records the invocation and returns null.</summary>
+        /// <summary>Records the invocation and returns a delegate that does nothing.</summary>
         /// <param name="methodName">The name of the method being built.</param>
         /// <param name="parameterTypes">The parameter types of the method, if any.</param>
         /// <param name="genericArgumentTypes">The generic argument types of the method, if any.</param>
-        /// <returns>Always returns null for this mock.</returns>
+        /// <returns>A delegate that returns null.</returns>
         public Func<HttpClient, object[], object?> BuildRestResultFuncForMethod(
             string methodName,
             Type[]? parameterTypes = null,
             Type[]? genericArgumentTypes = null)
         {
             CallCount++;
-            return null!;
+            return static (_, _) => null;
         }
     }
 }

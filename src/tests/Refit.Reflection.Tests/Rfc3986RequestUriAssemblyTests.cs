@@ -18,7 +18,7 @@ public sealed class Rfc3986RequestUriAssemblyTests
             nameof(IRfc3986RequestApi.GetWithoutQuery));
         var output = await factory([]);
 
-        await Assert.That(output.RequestUri!.ToString()).IsEqualTo("http://api/items");
+        await Assert.That(output.RequestUri?.ToString()).IsEqualTo("http://api/items");
     }
 
     /// <summary>A method with a query parameter appends a built query string.</summary>
@@ -32,7 +32,7 @@ public sealed class Rfc3986RequestUriAssemblyTests
             nameof(IRfc3986RequestApi.GetWithQuery));
         var output = await factory(["abc"]);
 
-        await Assert.That(output.RequestUri!.ToString()).IsEqualTo("http://api/items?search=abc");
+        await Assert.That(output.RequestUri?.ToString()).IsEqualTo("http://api/items?search=abc");
     }
 
     /// <summary>A null leading optional segment drops with nothing before it, leaving only the trailing segment.</summary>
@@ -44,9 +44,9 @@ public sealed class Rfc3986RequestUriAssemblyTests
             new RefitSettings { UrlResolution = UrlResolutionMode.Rfc3986 });
         var factory = fixture.BuildRequestFactoryForMethod(
             nameof(IRfc3986RequestApi.GetLeadingOptional));
-        var output = await factory([null!]);
+        var output = await factory([NullArgument.Of<object>()]);
 
-        await Assert.That(output.RequestUri!.ToString()).IsEqualTo("http://api/detail");
+        await Assert.That(output.RequestUri?.ToString()).IsEqualTo("http://api/detail");
     }
 
     /// <summary>A present leading optional segment renders before the trailing segment.</summary>
@@ -60,6 +60,6 @@ public sealed class Rfc3986RequestUriAssemblyTests
             nameof(IRfc3986RequestApi.GetLeadingOptional));
         var output = await factory(["a"]);
 
-        await Assert.That(output.RequestUri!.ToString()).IsEqualTo("http://api/a/detail");
+        await Assert.That(output.RequestUri?.ToString()).IsEqualTo("http://api/a/detail");
     }
 }

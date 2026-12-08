@@ -103,7 +103,7 @@ public partial class GeneratedPagingTests
     public async Task HeaderValue_ReadsTheFirstValueOfTheHeader()
     {
         using var response = LinkHeaderParserTests.CreateResponse(TokenHeader, "first");
-        _ = response.Headers!.TryAddWithoutValidation(TokenHeader, "second");
+        _ = response.Headers?.TryAddWithoutValidation(TokenHeader, "second");
 
         using (Assert.Multiple())
         {
@@ -186,7 +186,7 @@ public partial class GeneratedPagingTests
         using (Assert.Multiple())
         {
             await Assert.That(() => GeneratedPaging.SameOrigin(client)).Throws<InvalidOperationException>();
-            await Assert.That(static () => GeneratedPaging.SameOrigin(null!)).Throws<ArgumentNullException>();
+            await Assert.That(static () => GeneratedPaging.SameOrigin(NullArgument.Of<HttpClient>())).Throws<ArgumentNullException>();
         }
     }
 
@@ -199,10 +199,10 @@ public partial class GeneratedPagingTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(static () => GeneratedPaging.HeaderValue(null!, TokenHeader)).Throws<ArgumentNullException>();
-            await Assert.That(() => GeneratedPaging.HeaderValue(response, null!)).Throws<ArgumentNullException>();
-            await Assert.That(static () => GeneratedPaging.NextLink(null!, "Link")).Throws<ArgumentNullException>();
-            await Assert.That(() => GeneratedPaging.NextLink(response, null!)).Throws<ArgumentNullException>();
+            await Assert.That(static () => GeneratedPaging.HeaderValue(NullArgument.Of<IApiResponse>(), TokenHeader)).Throws<ArgumentNullException>();
+            await Assert.That(() => GeneratedPaging.HeaderValue(response, NullArgument.Of<string>())).Throws<ArgumentNullException>();
+            await Assert.That(static () => GeneratedPaging.NextLink(NullArgument.Of<IApiResponse>(), "Link")).Throws<ArgumentNullException>();
+            await Assert.That(() => GeneratedPaging.NextLink(response, NullArgument.Of<string>())).Throws<ArgumentNullException>();
         }
     }
 

@@ -38,10 +38,10 @@ public static class PagedEnumerable
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static PagedEnumerable<TPage, TItem> Create<TPage, TItem, TToken>(
-        Func<TToken, CancellationToken, Task<TPage>> fetch,
+        Func<TToken?, CancellationToken, Task<TPage>> fetch,
         Func<TPage, IEnumerable<TItem>?> items,
-        Func<TPage, TToken, PageContinuation<TToken>> next) =>
-        Create(default!, fetch, items, next);
+        Func<TPage, TToken?, PageContinuation<TToken?>> next) =>
+        Create(default, fetch, items, next);
 
     /// <summary>Creates a sequence that starts from a given token, for any token shape such as page numbers, keyset values or composite tokens.</summary>
     /// <typeparam name="TPage">The page type returned by <paramref name="fetch"/>: the API's page DTO or an <see cref="ApiResponse{T}"/> of it.</typeparam>

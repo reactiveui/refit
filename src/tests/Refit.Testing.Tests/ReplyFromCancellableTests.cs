@@ -56,8 +56,8 @@ public sealed class ReplyFromCancellableTests
         _ = await client.SendAsync(request, cts.Token);
 
         await Assert.That(observed).IsNotNull();
-        await Assert.That(observed!.Value.CanBeCanceled).IsTrue();
-        await Assert.That(observed!.Value).IsNotEqualTo(CancellationToken.None);
+        await Assert.That(observed.Value.CanBeCanceled).IsTrue();
+        await Assert.That(observed.Value).IsNotEqualTo(CancellationToken.None);
     }
 
     /// <summary>
@@ -76,7 +76,8 @@ public sealed class ReplyFromCancellableTests
                 Reply.From(static async (request, cancellationToken) =>
                 {
                     await using var target = new MemoryStream();
-                    await request.Content!.CopyToAsync(target, cancellationToken);
+                    var content = await Assert.That(request.Content).IsNotNull();
+                    await content.CopyToAsync(target, cancellationToken);
                     return new HttpResponseMessage(HttpStatusCode.OK);
                 })
             },
@@ -114,7 +115,8 @@ public sealed class ReplyFromCancellableTests
                 Reply.From(static async (request, cancellationToken) =>
                 {
                     await using var target = new MemoryStream();
-                    await request.Content!.CopyToAsync(target, cancellationToken);
+                    var content = await Assert.That(request.Content).IsNotNull();
+                    await content.CopyToAsync(target, cancellationToken);
                     return new HttpResponseMessage(HttpStatusCode.OK);
                 })
             },

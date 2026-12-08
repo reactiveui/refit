@@ -84,7 +84,7 @@ public static partial class GeneratorComponentTests
         public async Task Reserve_NullEnumerable_DoesNotThrow()
         {
             var builder = new UniqueNameBuilder();
-            builder.Reserve((IEnumerable<string>)null!);
+            builder.Reserve(NullArgument.Of<IEnumerable<string>>());
             await Assert.That(builder.New(ClientName)).IsEqualTo(ClientName);
         }
 
@@ -209,9 +209,12 @@ public static partial class GeneratorComponentTests
         /// <summary>Compiles the supplied C# source into an in-memory compilation.</summary>
         /// <param name = "source">The C# source to compile.</param>
         /// <returns>The resulting compilation.</returns>
+        /// <exception cref = "InvalidOperationException">The runtime does not list its trusted platform assemblies.</exception>
         private static CSharpCompilation Compile(string source)
         {
-            var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(Fixture.GetMetadataReference);
+            var trusted = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string
+                          ?? throw new InvalidOperationException("The runtime does not list its trusted platform assemblies.");
+            var references = trusted.Split(Path.PathSeparator).Select(Fixture.GetMetadataReference);
             return CSharpCompilation.Create("TypeSymbolTests", [CSharpSyntaxTree.ParseText(source)], references, new(OutputKind.DynamicallyLinkedLibrary));
         }
 

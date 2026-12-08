@@ -180,12 +180,12 @@ public ref struct GeneratedQueryStringBuilder
     /// <see langword="null"/> element is omitted, otherwise it joins as an empty value.</param>
     public void AddCollectionValue(string? value)
     {
-        Debug.Assert(_collectionKey is not null, "AddCollectionValue requires BeginCollection.");
+        var collectionKey = RequireCollectionKey();
         if (_collectionIsMulti)
         {
             if (value is not null)
             {
-                AppendPair(_collectionKey!, value, keyEscaped: false, _collectionPreEncoded);
+                AppendPair(collectionKey, value, keyEscaped: false, _collectionPreEncoded);
             }
 
             return;
@@ -211,10 +211,10 @@ public ref struct GeneratedQueryStringBuilder
     public void AddCollectionValueFormatted<T>(T value)
         where T : ISpanFormattable
     {
-        Debug.Assert(_collectionKey is not null, "AddCollectionValueFormatted requires BeginCollection.");
+        var collectionKey = RequireCollectionKey();
         if (_collectionIsMulti)
         {
-            AppendFormattedPair(_collectionKey!, value, null, keyEscaped: false, _collectionPreEncoded);
+            AppendFormattedPair(collectionKey, value, null, keyEscaped: false, _collectionPreEncoded);
             return;
         }
 
@@ -231,12 +231,12 @@ public ref struct GeneratedQueryStringBuilder
     /// <summary>Finishes the current collection, emitting the joined <c>key=value</c> pair for non-multi formats.</summary>
     public void EndCollection()
     {
-        Debug.Assert(_collectionKey is not null, "EndCollection requires BeginCollection.");
+        var collectionKey = RequireCollectionKey();
         if (!_collectionIsMulti)
         {
             // A joined collection always emits its pair, even when the collection was empty (key=),
             // matching the reflection request builder.
-            AppendPair(_collectionKey!, _joinedValues.ToString(), keyEscaped: false, _collectionPreEncoded);
+            AppendPair(collectionKey, _joinedValues.ToString(), keyEscaped: false, _collectionPreEncoded);
         }
 
         _collectionKey = null;
@@ -367,6 +367,12 @@ public ref struct GeneratedQueryStringBuilder
     }
 
 #endif
+
+    /// <summary>Gets the key of the collection being appended.</summary>
+    /// <returns>The collection key.</returns>
+    /// <exception cref="InvalidOperationException">No collection was started with <see cref="BeginCollection"/>.</exception>
+    private readonly string RequireCollectionKey() =>
+        _collectionKey ?? throw new InvalidOperationException("A collection value requires BeginCollection.");
 
     /// <summary>Appends one query key or value, percent-encoding directly into the query buffer when required.</summary>
     /// <param name="value">The query component to append.</param>

@@ -116,9 +116,12 @@ public class SynchronousBodySerializationTests
                 new RouteMatcher { Template = "*", Reusable = true, },
                 Reply.From(async request =>
                 {
-                    mediaType = request.Content!.Headers.ContentType?.MediaType;
-                    contentLength = request.Content!.Headers.ContentLength;
-                    body = await request.Content!.ReadAsStringAsync();
+                    var content = await Assert.That(request.Content).IsNotNull();
+                    mediaType = content.Headers.ContentType?.MediaType;
+                    var content2 = await Assert.That(request.Content).IsNotNull();
+                    contentLength = content2.Headers.ContentLength;
+                    var content3 = await Assert.That(request.Content).IsNotNull();
+                    body = await content3.ReadAsStringAsync();
                     return new HttpResponseMessage(HttpStatusCode.OK);
                 })
             },

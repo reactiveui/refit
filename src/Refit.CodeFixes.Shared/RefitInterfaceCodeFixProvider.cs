@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -82,12 +83,9 @@ public sealed class RefitInterfaceCodeFixProvider : CodeFixProvider
         Diagnostic diagnostic,
         CancellationToken cancellationToken)
     {
-        var root = (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
-
-        var attribute = root
-            .FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true)
-            .FirstAncestorOrSelf<AttributeSyntax>();
-        if (attribute is null)
+        var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true)
+                .FirstAncestorOrSelf<AttributeSyntax>() is not { } attribute)
         {
             return document;
         }
@@ -98,26 +96,18 @@ public sealed class RefitInterfaceCodeFixProvider : CodeFixProvider
             return document;
         }
 
-        foreach (var argument in creation.Arguments)
+        if (!TryFindBackslashRoute(creation, out var expression, out var route))
         {
-            if (argument.Parameter?.Ordinal != 0
-                || argument.Syntax is not AttributeArgumentSyntax { Expression: var expression }
-                || argument.Value.ConstantValue.Value is not string route
-                || route.IndexOf('\\') < 0)
-            {
-                continue;
-            }
-
-            // Replace only the route argument. A named constant can also be used by other requests.
-            var updatedLiteral = SyntaxFactory
-                .LiteralExpression(
-                    SyntaxKind.StringLiteralExpression,
-                    SyntaxFactory.Literal(route.Replace('\\', '/')))
-                .WithTriviaFrom(expression);
-            return document.WithSyntaxRoot(root.ReplaceNode(expression, updatedLiteral));
+            return document;
         }
 
-        return document;
+        // Replace only the route argument. A named constant can also be used by other requests.
+        var updatedLiteral = SyntaxFactory
+            .LiteralExpression(
+                SyntaxKind.StringLiteralExpression,
+                SyntaxFactory.Literal(route.Replace('\\', '/')))
+            .WithTriviaFrom(expression);
+        return document.WithSyntaxRoot(root.ReplaceNode(expression, updatedLiteral));
     }
 
     /// <summary>Changes an invalid HeaderCollection parameter type to the supported dictionary type.</summary>
@@ -130,20 +120,47 @@ public sealed class RefitInterfaceCodeFixProvider : CodeFixProvider
         Diagnostic diagnostic,
         CancellationToken cancellationToken)
     {
-        var root = (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
-
-        var parameter = root
-            .FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true)
-            .FirstAncestorOrSelf<ParameterSyntax>();
-        if (parameter?.Type is null)
+        var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true)
+                .FirstAncestorOrSelf<ParameterSyntax>() is not { Type: { } parameterType } parameter)
         {
             return document;
         }
 
         var replacementType = SyntaxFactory.ParseTypeName(
             "global::System.Collections.Generic.IDictionary<string, string>");
-        var updatedParameter = parameter.WithType(replacementType.WithTriviaFrom(parameter.Type));
+        var updatedParameter = parameter.WithType(replacementType.WithTriviaFrom(parameterType));
         return document.WithSyntaxRoot(root.ReplaceNode(parameter, updatedParameter));
+    }
+
+    /// <summary>Finds the route argument of an HTTP method attribute when its constant value contains a backslash.</summary>
+    /// <param name="creation">The attribute's constructor call.</param>
+    /// <param name="expression">The route argument's expression.</param>
+    /// <param name="route">The route's constant value.</param>
+    /// <returns><see langword="true"/> when the route argument holds a backslash.</returns>
+    private static bool TryFindBackslashRoute(
+        IObjectCreationOperation creation,
+        [NotNullWhen(true)] out ExpressionSyntax? expression,
+        [NotNullWhen(true)] out string? route)
+    {
+        foreach (var argument in creation.Arguments)
+        {
+            if (argument.Parameter?.Ordinal != 0
+                || argument.Syntax is not AttributeArgumentSyntax { Expression: var routeExpression }
+                || argument.Value.ConstantValue.Value is not string routeValue
+                || routeValue.IndexOf('\\') < 0)
+            {
+                continue;
+            }
+
+            expression = routeExpression;
+            route = routeValue;
+            return true;
+        }
+
+        expression = null;
+        route = null;
+        return false;
     }
 
     /// <summary>

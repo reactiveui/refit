@@ -315,14 +315,18 @@ public sealed class MultipartRequestBuildingLiveTests
         /// <param name="typeName">The compiled type's full name.</param>
         /// <param name="properties">The property name/value pairs to assign.</param>
         /// <returns>The created instance.</returns>
+        /// <exception cref="TypeLoadException">The scenario assembly has no type named <paramref name="typeName"/>.</exception>
+        /// <exception cref="InvalidOperationException">The type produced no instance.</exception>
+        /// <exception cref="MissingMemberException">The type has no property with one of the given names.</exception>
         [RequiresUnreferencedCode("Reflects over generated types and members.")]
         public object CreateApiValue(string typeName, params (string Name, object? Value)[] properties)
         {
-            var type = interfaceType.Assembly.GetType(typeName, throwOnError: true)!;
-            var instance = Activator.CreateInstance(type)!;
+            var type = interfaceType.Assembly.GetType(typeName, throwOnError: true) ?? throw new TypeLoadException(typeName);
+            var instance = Activator.CreateInstance(type) ?? throw new InvalidOperationException($"'{typeName}' produced no instance.");
             foreach (var (name, value) in properties)
             {
-                type.GetProperty(name)!.SetValue(instance, value);
+                var property = type.GetProperty(name) ?? throw new MissingMemberException(typeName, name);
+                property.SetValue(instance, value);
             }
 
             return instance;
@@ -346,7 +350,8 @@ public sealed class MultipartRequestBuildingLiveTests
         [RequiresUnreferencedCode("Reflects over generated types and members.")]
         public async Task<MultipartSnapshot> InvokeGeneratedAsync(string methodName, Func<object[]> argsFactory)
         {
-            var task = (Task)interfaceType.GetMethod(methodName)!.Invoke(generatedApi, argsFactory())!;
+            var methodValue = await Assert.That(interfaceType.GetMethod(methodName)).IsNotNull();
+            var task = ReflectionResult.As<Task>(methodValue.Invoke(generatedApi, argsFactory()));
             await task.ConfigureAwait(false);
             return handler.TakeSnapshot();
         }
@@ -359,12 +364,13 @@ public sealed class MultipartRequestBuildingLiveTests
         [RequiresDynamicCode("Builds the reflection request delegate for parity comparison.")]
         public async Task AssertParityAsync(string methodName, Func<object[]> argsFactory)
         {
-            var generatedTask = (Task)interfaceType.GetMethod(methodName)!.Invoke(generatedApi, argsFactory())!;
+            var methodValue = await Assert.That(interfaceType.GetMethod(methodName)).IsNotNull();
+            var generatedTask = ReflectionResult.As<Task>(methodValue.Invoke(generatedApi, argsFactory()));
             await generatedTask.ConfigureAwait(false);
             var generated = handler.TakeSnapshot();
 
             var reflectionFunc = requestBuilder.BuildRestResultFuncForMethod(methodName);
-            var reflectionTask = (Task)reflectionFunc(client, argsFactory())!;
+            var reflectionTask = ReflectionResult.As<Task>(reflectionFunc(client, argsFactory()));
             await reflectionTask.ConfigureAwait(false);
             var reflection = handler.TakeSnapshot();
 
@@ -403,8 +409,12 @@ public sealed class MultipartRequestBuildingLiveTests
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            var multipart = (MultipartContent)request.Content!;
-            var boundary = multipart.Headers.ContentType!.Parameters
+            if (request.Content is not MultipartContent multipart)
+            {
+                throw new InvalidOperationException("The request did not carry multipart content.");
+            }
+
+            var boundary = multipart.Headers.ContentType?.Parameters
                 .Single(static parameter => parameter.Name == "boundary").Value;
 
             var parts = new List<CapturedPart>();

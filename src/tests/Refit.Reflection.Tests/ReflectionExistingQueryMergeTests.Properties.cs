@@ -37,7 +37,7 @@ public sealed partial class ReflectionExistingQueryMergeTests
                 RequestBuilderImplementation.AssignRelativeOrAbsoluteRequestUri(request, path + fragment, [new("filter", value)]);
 
                 var separator = hasQuery ? '&' : '?';
-                await Assert.That(request.RequestUri!.OriginalString).IsEqualTo($"{path}{separator}filter={Uri.EscapeDataString(value)}{fragment}");
+                await Assert.That(request.RequestUri?.OriginalString).IsEqualTo($"{path}{separator}filter={Uri.EscapeDataString(value)}{fragment}");
             });
 
     /// <summary>Verifies that pre-existing values merge in first-seen order before the appended value.</summary>
@@ -63,6 +63,6 @@ public sealed partial class ReflectionExistingQueryMergeTests
             var factory = new RequestBuilderImplementation<IEmptyQueryAliasApi>()
                 .BuildRequestFactoryForMethod(nameof(IEmptyQueryAliasApi.Get));
             using var request = await factory([value]);
-            await Assert.That(request.RequestUri!.OriginalString).IsEqualTo($"http://api/items?={Uri.EscapeDataString(value)}");
+            await Assert.That(request.RequestUri?.OriginalString).IsEqualTo($"http://api/items?={Uri.EscapeDataString(value)}");
         });
 }

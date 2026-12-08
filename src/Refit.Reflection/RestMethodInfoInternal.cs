@@ -95,7 +95,7 @@ internal partial class RestMethodInfoInternal
         // A [Url] parameter supplies the complete absolute request URI, bypassing the base address. It provides the
         // full URL, so the method's path template must be empty; a non-empty template is an invalid combination.
         UrlParameterInfo = ResolveUrlParameter(ParameterInfoArray, parameterAttributeSets, RelativePath);
-        AllowRelativeUrl = UrlParameterInfo >= 0 && parameterAttributeSets[UrlParameterInfo].Url!.AllowRelative;
+        AllowRelativeUrl = UrlParameterInfo >= 0 && parameterAttributeSets[UrlParameterInfo].Url is { AllowRelative: true };
         (ParameterMap, FragmentPath) = BuildParameterMap(RelativePath, ParameterInfoArray, RefitSettings.AllowUnmatchedRouteParameters || methodInfo.IsGenericMethodDefinition);
         BodyParameterInfo = FindBodyParameter(ParameterInfoArray, parameterAttributeSets, IsMultipart, hma.Method);
         (BodyCompression, BodyCompressionLevel) = FindBodyCompression(parameterAttributeSets);
@@ -285,8 +285,8 @@ internal partial class RestMethodInfoInternal
     /// <param name="isMultipart">A value indicating whether the request is multipart.</param>
     /// <returns>The multipart boundary text, or an empty string for non-multipart requests.</returns>
     internal static string GetMultipartBoundary(MethodInfo methodInfo, bool isMultipart) =>
-        isMultipart
-            ? methodInfo.GetCustomAttribute<MultipartAttribute>(true)!.BoundaryText // [Multipart] is present whenever isMultipart is true, and its BoundaryText is never null.
+        isMultipart && methodInfo.GetCustomAttribute<MultipartAttribute>(true) is { } multipart
+            ? multipart.BoundaryText
             : string.Empty;
 
     /// <summary>Determines whether the result type is one of the supported API response wrappers.</summary>
@@ -604,7 +604,8 @@ internal partial class RestMethodInfoInternal
                 i,
                 ParameterInfoArray[i].GetCustomAttribute<AliasAsAttribute>(true)?.Name
                 ?? ParameterQueryAttributes[i]?.Name
-                ?? ParameterInfoArray[i].Name!);
+                ?? ParameterInfoArray[i].Name
+                ?? string.Empty);
         }
 
         return queryDict ?? EmptyDictionary<int, string>.Get();

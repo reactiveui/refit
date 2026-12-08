@@ -20,16 +20,13 @@ internal sealed class MultipartHandler : HttpMessageHandler
     /// <inheritdoc/>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        MultipartFormDataContent multipart = (MultipartFormDataContent)request.Content!;
-        foreach (System.Net.Http.Headers.NameValueHeaderValue parameter in multipart.Headers.ContentType!.Parameters)
+        if (request.Content is not MultipartFormDataContent multipart)
         {
-            if (parameter.Name == "boundary")
-            {
-                Boundary = parameter.Value!.Trim('"');
-            }
+            throw new InvalidOperationException("The sample handler only accepts multipart requests.");
         }
 
-        Query = request.RequestUri!.Query;
+        Boundary = ReadBoundary(multipart);
+        Query = request.RequestUri?.Query;
         List<CapturedPart> parts = [];
         foreach (HttpContent part in multipart)
         {
@@ -42,5 +39,21 @@ internal sealed class MultipartHandler : HttpMessageHandler
 
         Parts = parts;
         return new(HttpStatusCode.OK) { RequestMessage = request };
+    }
+
+    /// <summary>Reads the boundary parameter of a multipart body.</summary>
+    /// <param name="multipart">The multipart body.</param>
+    /// <returns>The boundary without quotes, or <see langword="null"/> when the body has none.</returns>
+    private static string? ReadBoundary(MultipartFormDataContent multipart)
+    {
+        foreach (System.Net.Http.Headers.NameValueHeaderValue parameter in multipart.Headers.ContentType?.Parameters ?? [])
+        {
+            if (parameter.Name == "boundary")
+            {
+                return parameter.Value?.Trim('"');
+            }
+        }
+
+        return null;
     }
 }

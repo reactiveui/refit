@@ -58,7 +58,7 @@ public class RefitSettingsTests
     [Test]
     public async Task Constructor_RejectsNullContentSerializer()
     {
-        var exception = CaptureException(static () => new RefitSettings(null!, null, null, null));
+        var exception = CaptureException(static () => new RefitSettings(NullArgument.Of<IHttpContentSerializer>(), null, null, null));
 
         await Assert.That(exception).IsTypeOf<ArgumentNullException>();
     }
@@ -113,6 +113,27 @@ public class RefitSettingsTests
         await Assert.That(second.Url.HonorContentSerializerPropertyNamesInQuery).IsTrue();
         await Assert.That(second.Url.UrlResolution).IsEqualTo(UrlResolutionMode.RefitLegacy);
         await Assert.That(second.Serialization.RequestCompression).IsEqualTo(RequestCompression.None);
+    }
+
+    /// <summary>Verifies the response body deadline defaults to the <see cref="HttpClient"/> timeout, can be removed, and rejects values it cannot apply.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task ResponseBodyTimeout_DefaultsToTheHttpClientTimeoutAndValidates()
+    {
+        const int httpClientDefaultTimeoutSeconds = 100;
+        var settings = new RefitSettings();
+
+        await Assert.That(settings.ResponseBodyTimeout).IsEqualTo(TimeSpan.FromSeconds(httpClientDefaultTimeoutSeconds));
+
+        settings.ResponseBodyTimeout = null;
+        await Assert.That(settings.ResponseBodyTimeout).IsNull();
+
+        settings.ResponseBodyTimeout = TimeSpan.FromMilliseconds(int.MaxValue);
+        await Assert.That(settings.ResponseBodyTimeout).IsEqualTo(TimeSpan.FromMilliseconds(int.MaxValue));
+
+        await Assert.That(() => settings.ResponseBodyTimeout = TimeSpan.Zero).ThrowsExactly<ArgumentOutOfRangeException>();
+        await Assert.That(() => settings.ResponseBodyTimeout = TimeSpan.FromSeconds(-1)).ThrowsExactly<ArgumentOutOfRangeException>();
+        await Assert.That(() => settings.ResponseBodyTimeout = TimeSpan.FromMilliseconds(int.MaxValue + 1D)).ThrowsExactly<ArgumentOutOfRangeException>();
     }
 
     /// <summary>Invokes a factory and returns any exception it throws, otherwise null.</summary>

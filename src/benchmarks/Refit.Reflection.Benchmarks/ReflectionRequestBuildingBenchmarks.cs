@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -26,40 +27,40 @@ public class ReflectionRequestBuildingBenchmarks
     private static readonly object[] _constantArgs = [];
 
     /// <summary>The request builder under test.</summary>
-    private RequestBuilderImplementation _builder = null!;
+    private RequestBuilderImplementation? _builder;
 
     /// <summary>The parsed constant-route method.</summary>
-    private RestMethodInfoInternal _constant = null!;
+    private RestMethodInfoInternal? _constant;
 
     /// <summary>The parsed dynamic-route method.</summary>
-    private RestMethodInfoInternal _dynamicRoute = null!;
+    private RestMethodInfoInternal? _dynamicRoute;
 
     /// <summary>The parsed multi-segment method.</summary>
-    private RestMethodInfoInternal _multiSegment = null!;
+    private RestMethodInfoInternal? _multiSegment;
 
     /// <summary>The parsed object-property path method.</summary>
-    private RestMethodInfoInternal _objectPath = null!;
+    private RestMethodInfoInternal? _objectPath;
 
     /// <summary>The parsed scalar-query method.</summary>
-    private RestMethodInfoInternal _scalarQuery = null!;
+    private RestMethodInfoInternal? _scalarQuery;
 
     /// <summary>The parsed JSON-body method.</summary>
-    private RestMethodInfoInternal _body = null!;
+    private RestMethodInfoInternal? _body;
 
     /// <summary>The dynamic-route arguments.</summary>
-    private object[] _dynamicRouteArgs = null!;
+    private object[]? _dynamicRouteArgs;
 
     /// <summary>The multi-segment arguments.</summary>
-    private object[] _multiSegmentArgs = null!;
+    private object[]? _multiSegmentArgs;
 
     /// <summary>The object-property path arguments.</summary>
-    private object[] _objectPathArgs = null!;
+    private object[]? _objectPathArgs;
 
     /// <summary>The scalar-query arguments.</summary>
-    private object[] _scalarQueryArgs = null!;
+    private object[]? _scalarQueryArgs;
 
     /// <summary>The JSON-body arguments.</summary>
-    private object[] _bodyArgs = null!;
+    private object[]? _bodyArgs;
 
     /// <summary>Prepares the builder, parsed methods and argument lists before the benchmarks run.</summary>
     [GlobalSetup]
@@ -93,68 +94,68 @@ public class ReflectionRequestBuildingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpRequestMessage> BuildRequestMessageConstantAsync() =>
-        _builder.BuildRequestMessageForMethodAsync(_constant, BasePath, false, _constantArgs);
+        GlobalSetupState.Require(_builder).BuildRequestMessageForMethodAsync(GlobalSetupState.Require(_constant), BasePath, false, _constantArgs);
 
     /// <summary>Builds the full request message for a dynamic route.</summary>
     /// <returns>The constructed request message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpRequestMessage> BuildRequestMessageDynamicRouteAsync() =>
-        _builder.BuildRequestMessageForMethodAsync(_dynamicRoute, BasePath, false, _dynamicRouteArgs);
+        GlobalSetupState.Require(_builder).BuildRequestMessageForMethodAsync(GlobalSetupState.Require(_dynamicRoute), BasePath, false, GlobalSetupState.Require(_dynamicRouteArgs));
 
     /// <summary>Builds the full request message for a multi-segment route.</summary>
     /// <returns>The constructed request message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpRequestMessage> BuildRequestMessageMultiSegmentAsync() =>
-        _builder.BuildRequestMessageForMethodAsync(_multiSegment, BasePath, false, _multiSegmentArgs);
+        GlobalSetupState.Require(_builder).BuildRequestMessageForMethodAsync(GlobalSetupState.Require(_multiSegment), BasePath, false, GlobalSetupState.Require(_multiSegmentArgs));
 
     /// <summary>Builds the full request message for an object-property route.</summary>
     /// <returns>The constructed request message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpRequestMessage> BuildRequestMessageObjectPathAsync() =>
-        _builder.BuildRequestMessageForMethodAsync(_objectPath, BasePath, false, _objectPathArgs);
+        GlobalSetupState.Require(_builder).BuildRequestMessageForMethodAsync(GlobalSetupState.Require(_objectPath), BasePath, false, GlobalSetupState.Require(_objectPathArgs));
 
     /// <summary>Builds the full request message for a scalar-query route.</summary>
     /// <returns>The constructed request message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpRequestMessage> BuildRequestMessageScalarQueryAsync() =>
-        _builder.BuildRequestMessageForMethodAsync(_scalarQuery, BasePath, false, _scalarQueryArgs);
+        GlobalSetupState.Require(_builder).BuildRequestMessageForMethodAsync(GlobalSetupState.Require(_scalarQuery), BasePath, false, GlobalSetupState.Require(_scalarQueryArgs));
 
     /// <summary>Builds the full request message for a JSON-body route.</summary>
     /// <returns>The constructed request message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpRequestMessage> BuildRequestMessageBodyAsync() =>
-        _builder.BuildRequestMessageForMethodAsync(_body, BasePath, false, _bodyArgs);
+        GlobalSetupState.Require(_builder).BuildRequestMessageForMethodAsync(GlobalSetupState.Require(_body), BasePath, false, GlobalSetupState.Require(_bodyArgs));
 
     /// <summary>Expands the relative path for a constant route.</summary>
     /// <returns>The expanded relative path.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public string BuildRelativePathConstant() =>
-        _builder.BuildRelativePath(BasePath, _constant, _constantArgs);
+        GlobalSetupState.Require(_builder).BuildRelativePath(BasePath, GlobalSetupState.Require(_constant), _constantArgs);
 
     /// <summary>Expands the relative path for a dynamic route.</summary>
     /// <returns>The expanded relative path.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public string BuildRelativePathDynamicRoute() =>
-        _builder.BuildRelativePath(BasePath, _dynamicRoute, _dynamicRouteArgs);
+        GlobalSetupState.Require(_builder).BuildRelativePath(BasePath, GlobalSetupState.Require(_dynamicRoute), GlobalSetupState.Require(_dynamicRouteArgs));
 
     /// <summary>Expands the relative path for a multi-segment route.</summary>
     /// <returns>The expanded relative path.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public string BuildRelativePathMultiSegment() =>
-        _builder.BuildRelativePath(BasePath, _multiSegment, _multiSegmentArgs);
+        GlobalSetupState.Require(_builder).BuildRelativePath(BasePath, GlobalSetupState.Require(_multiSegment), GlobalSetupState.Require(_multiSegmentArgs));
 
     /// <summary>Expands the relative path for an object-property route.</summary>
     /// <returns>The expanded relative path.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public string BuildRelativePathObjectPath() =>
-        _builder.BuildRelativePath(BasePath, _objectPath, _objectPathArgs);
+        GlobalSetupState.Require(_builder).BuildRelativePath(BasePath, GlobalSetupState.Require(_objectPath), GlobalSetupState.Require(_objectPathArgs));
 }

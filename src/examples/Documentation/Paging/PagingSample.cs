@@ -63,8 +63,8 @@ internal static class PagingSample
         SampleCheck.Equal(S3Mock.KeyCount, keys.Count);
         SampleCheck.Equal($"{Prefix}photo-001.jpg", keys[0]);
         SampleCheck.Equal(PagesForSevenItems, http.Requests.Count);
-        SampleCheck.Equal("?list-type=2&prefix=2026%2F&max-keys=3", http.Requests[0].RequestUri!.Query);
-        SampleCheck.Equal(true, http.Requests[1].RequestUri!.Query.Contains(ContinuationParameter, StringComparison.Ordinal));
+        SampleCheck.Equal("?list-type=2&prefix=2026%2F&max-keys=3", http.Requests[0].RequestUri?.Query);
+        SampleCheck.Equal(true, http.Requests[1].RequestUri?.Query.Contains(ContinuationParameter, StringComparison.Ordinal));
 
         int pages = 0;
         await foreach (ListBucketResult page in api.ListObjects(Bucket, Prefix, PageSize).AsPages())
@@ -207,7 +207,7 @@ internal static class PagingSample
         Console.WriteLine(string.Join(", ", keys));
         SampleCheck.Equal(JiraMock.IssueCount, keys.Count);
         SampleCheck.Equal(PagesForSevenItems, http.Requests.Count);
-        SampleCheck.Equal("?jql=project%20%3D%20OPS&maxResults=3&startAt=0", http.Requests[0].RequestUri!.Query);
+        SampleCheck.Equal("?jql=project%20%3D%20OPS&maxResults=3&startAt=0", http.Requests[0].RequestUri?.Query);
     }
 
     /// <summary>Checks DynamoDB, whose continuation lives inside the request body, so the ordinary call is wrapped by hand.</summary>

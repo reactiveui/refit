@@ -296,38 +296,45 @@ internal static class ParameterMetadataEmission
 
             var providerField = uniqueNameLookup[parameter.Identity.Name];
 
-            // A dotted {param.Prop} object parameter fills each placeholder with a formatted property value.
-            if (parameter.Path.PathObjectBindings is { } bindings)
+            // A Path parameter is either a dotted {param.Prop} object binding or a direct placeholder with locations.
+            switch (parameter.Path)
             {
-                foreach (var binding in bindings)
-                {
-                    var bindingValue = QueryValueEmission.BuildPathValueExpressionCore(
-                        $"@{parameter.Identity.Name}.{binding.PropertyClrName}",
-                        binding.PropertyType,
-                        binding.ValueFormat,
-                        binding.PropertyCanBeNull,
-                        providerField,
-                        emission);
-                    replacements.Add(new(
-                        binding.Location.Start.GetOffset(pathLength),
-                        binding.Location.End.GetOffset(pathLength),
-                        bindingValue,
-                        PreEncoded: false));
-                }
+                case { PathObjectBindings: { } bindings }:
+                    {
+                        // Each placeholder is filled with a formatted property value.
+                        foreach (var binding in bindings)
+                        {
+                            var bindingValue = QueryValueEmission.BuildPathValueExpressionCore(
+                                $"@{parameter.Identity.Name}.{binding.PropertyClrName}",
+                                binding.PropertyType,
+                                binding.ValueFormat,
+                                binding.PropertyCanBeNull,
+                                providerField,
+                                emission);
+                            replacements.Add(new(
+                                binding.Location.Start.GetOffset(pathLength),
+                                binding.Location.End.GetOffset(pathLength),
+                                bindingValue,
+                                PreEncoded: false));
+                        }
 
-                continue;
-            }
+                        break;
+                    }
 
-            // Every remaining Path parameter is a direct placeholder built with locations (a dotted object binding is
-            // handled above), so its locations are always present.
-            var valueExpression = QueryValueEmission.BuildPathValueExpression(parameter, providerField, emission);
-            foreach (var location in parameter.Path.Locations!)
-            {
-                replacements.Add(new(
-                    location.Start.GetOffset(pathLength),
-                    location.End.GetOffset(pathLength),
-                    valueExpression,
-                    parameter.Path.PreEncoded));
+                case { Locations: { } locations }:
+                    {
+                        var valueExpression = QueryValueEmission.BuildPathValueExpression(parameter, providerField, emission);
+                        foreach (var location in locations)
+                        {
+                            replacements.Add(new(
+                                location.Start.GetOffset(pathLength),
+                                location.End.GetOffset(pathLength),
+                                valueExpression,
+                                parameter.Path.PreEncoded));
+                        }
+
+                        break;
+                    }
             }
         }
 

@@ -172,7 +172,9 @@ public class PathPrefixTests
 
         await call(api);
 
-        return handler.RequestMessage!.RequestUri!.PathAndQuery;
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        return requestUri.PathAndQuery;
     }
 
     /// <summary>Builds one request through the reflection request builder and returns the relative URI it produced.</summary>
@@ -185,6 +187,7 @@ public class PathPrefixTests
         var output = await new RequestBuilderImplementation<T>()
             .BuildRequestFactoryForMethod(methodName)(arguments);
 
-        return output.RequestUri!.PathAndQuery;
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        return requestUri.PathAndQuery;
     }
 }

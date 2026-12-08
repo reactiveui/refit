@@ -47,7 +47,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([new Dictionary<string, object?> { ["skipped"] = null, ["kept"] = "yes" }]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?kept=yes");
     }
 
@@ -61,7 +62,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([new Dictionary<string, object?> { ["outer"] = new NestedQueryValue { Inner = "v" } }]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?outer.Inner=v");
     }
 
@@ -76,7 +78,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([new Dictionary<string, object?> { [BlankDictionaryKey] = "v" }]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo");
     }
 
@@ -91,7 +94,8 @@ public partial class RequestBuilderTests
 
         var output = await scopedFactory([NullFormattedQueryValue]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query");
     }
 
@@ -105,7 +109,8 @@ public partial class RequestBuilderTests
 
         var output = await factory([new QuerySerializationObject()]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?SerializedNull=");
     }
 
@@ -121,7 +126,8 @@ public partial class RequestBuilderTests
         var output = await factory([new QuerySerializationObject { Formatted = "value" }]);
 
         // SerializedNull still opts in; only the formatted property is dropped.
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?SerializedNull=");
     }
 
@@ -161,9 +167,10 @@ public partial class RequestBuilderTests
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>(settings);
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IDummyHttpApi.QueryWithOptionalParametersPathBoundObject));
 
-        var output = await factory([new PathBoundObject { SomeProperty = 1 }, null!, null!, null!]);
+        var output = await factory([new PathBoundObject { SomeProperty = 1 }, NullArgument.Of<object>(), NullArgument.Of<object>(), NullArgument.Of<object>()]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.AbsolutePath).IsEqualTo("/api/");
     }
 
@@ -178,7 +185,8 @@ public partial class RequestBuilderTests
 
         var output = await factory(["a/b", 1]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.AbsolutePath).IsEqualTo("/foo/bar///");
     }
 
@@ -191,9 +199,10 @@ public partial class RequestBuilderTests
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IDummyHttpApi.FetchSomeStuffWithRoundTrippingParam));
 
-        var output = await factory([null!, 1]);
+        var output = await factory([NullArgument.Of<object>(), 1]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.AbsolutePath).IsEqualTo("/foo/bar//1");
     }
 
@@ -221,7 +230,7 @@ public partial class RequestBuilderTests
         var output = await factory(["raw"]);
 
         // The body is dropped; what remains is the empty placeholder content Refit attaches for header carrying.
-        await Assert.That(output.Content!.Headers.ContentLength).IsEqualTo(0);
+        await Assert.That(output.Content?.Headers?.ContentLength).IsEqualTo(0);
     }
 
     /// <summary>Treats a non-generic enumerable as a query map because its element type is unknown.</summary>

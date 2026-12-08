@@ -13,7 +13,7 @@ public sealed class ReflectionJsonTypeInfoParameterTests
     [Test]
     public async Task MetadataParameterIsRefused()
     {
-        var method = typeof(IReflectionJsonTypeInfoApi).GetMethod(nameof(IReflectionJsonTypeInfoApi.GetValue))!;
+        var method = await Assert.That(typeof(IReflectionJsonTypeInfoApi).GetMethod(nameof(IReflectionJsonTypeInfoApi.GetValue))).IsNotNull();
         var parameters = method.GetParameters();
 
         var exception = await Assert.That(() => RestMethodInfoInternal.VerifyNoJsonTypeInfoParameters(method, parameters))
@@ -21,8 +21,8 @@ public sealed class ReflectionJsonTypeInfoParameterTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(exception!.Message).Contains(nameof(IReflectionJsonTypeInfoApi.GetValue));
-            await Assert.That(exception.Message).Contains("typeInfo");
+            await Assert.That(exception?.Message).Contains(nameof(IReflectionJsonTypeInfoApi.GetValue));
+            await Assert.That(exception?.Message).Contains("typeInfo");
         }
     }
 
@@ -31,7 +31,7 @@ public sealed class ReflectionJsonTypeInfoParameterTests
     [Test]
     public async Task OtherGenericParametersAreAccepted()
     {
-        var method = typeof(IReflectionJsonTypeInfoApi).GetMethod(nameof(IReflectionJsonTypeInfoApi.GetValues))!;
+        var method = await Assert.That(typeof(IReflectionJsonTypeInfoApi).GetMethod(nameof(IReflectionJsonTypeInfoApi.GetValues))).IsNotNull();
         var parameters = method.GetParameters();
 
         await Assert.That(() => RestMethodInfoInternal.VerifyNoJsonTypeInfoParameters(method, parameters)).ThrowsNothing();
@@ -42,7 +42,7 @@ public sealed class ReflectionJsonTypeInfoParameterTests
     [Test]
     public async Task ParameterlessMethodIsAccepted()
     {
-        var method = typeof(object).GetMethod(nameof(ToString))!;
+        var method = await Assert.That(typeof(object).GetMethod(nameof(ToString))).IsNotNull();
 
         await Assert.That(() => RestMethodInfoInternal.VerifyNoJsonTypeInfoParameters(method, [])).ThrowsNothing();
     }

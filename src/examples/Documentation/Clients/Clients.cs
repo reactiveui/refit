@@ -140,7 +140,7 @@ internal static class Clients
         {
             RefitSettings settings = naming[index];
             SystemTextJsonContentSerializer original = (SystemTextJsonContentSerializer)settings.ContentSerializer;
-            SampleCheck.Equal(expectedKeys[index], original.SerializerOptions.PropertyNamingPolicy!.ConvertName(NamingKey));
+            SampleCheck.Equal(expectedKeys[index], original.SerializerOptions.PropertyNamingPolicy?.ConvertName(NamingKey));
             System.Text.Json.Serialization.JsonSerializerContext context = contexts[index];
             JsonSerializerOptions options = new(context.Options) { TypeInfoResolver = context };
             settings.ContentSerializer = new SystemTextJsonContentSerializer(options);

@@ -124,7 +124,8 @@ public partial class GeneratedPagedMethodTests
         await foreach (var page in server.CreateClientFor<IGeneratedPagingApi>().OffsetItems(PageSize).AsPages())
         {
             await Assert.That(page.IsSuccessful).IsTrue();
-            totals.Add(page.Content!.Total);
+            var content = await Assert.That(page.Content).IsNotNull();
+            totals.Add(content.Total);
         }
 
         await Assert.That(string.Join(",", totals)).IsEqualTo("7,7,7");
@@ -229,7 +230,8 @@ public partial class GeneratedPagedMethodTests
         var aborted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         server.OnRequest = async (request, cancellationToken) =>
         {
-            if (!request.RequestUri!.Query.Contains("c1", StringComparison.Ordinal))
+            var requestUri = await Assert.That(request.RequestUri).IsNotNull();
+            if (!requestUri.Query.Contains("c1", StringComparison.Ordinal))
             {
                 return;
             }

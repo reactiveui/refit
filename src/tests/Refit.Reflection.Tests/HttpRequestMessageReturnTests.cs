@@ -48,7 +48,7 @@ public class HttpRequestMessageReturnTests
         using var request = await api.GetUserRequest(SampleUserId, "active");
 
         await Assert.That(request.Method).IsEqualTo(HttpMethod.Get);
-        await Assert.That(request.RequestUri!.ToString()).IsEqualTo("/users/42?filter=active");
+        await Assert.That(request.RequestUri?.ToString()).IsEqualTo("/users/42?filter=active");
         await Assert.That(request.Content).IsNull();
         await Assert.That(handler.WasInvoked).IsFalse().Because(NoDispatchReason);
     }
@@ -63,7 +63,7 @@ public class HttpRequestMessageReturnTests
         using var request = await BuildViaReflectionAsync("GetUserRequest", handler, SampleUserId, "active");
 
         await Assert.That(request.Method).IsEqualTo(HttpMethod.Get);
-        await Assert.That(request.RequestUri!.ToString()).IsEqualTo("/users/42?filter=active");
+        await Assert.That(request.RequestUri?.ToString()).IsEqualTo("/users/42?filter=active");
         await Assert.That(handler.WasInvoked).IsFalse().Because(NoDispatchReason);
     }
 
@@ -80,7 +80,8 @@ public class HttpRequestMessageReturnTests
         using var reflection = await BuildViaReflectionAsync("GetUserRequest", reflectionHandler, SecondUserId, "b c");
 
         await Assert.That(generated.Method).IsEqualTo(reflection.Method);
-        await Assert.That(generated.RequestUri!.ToString()).IsEqualTo(reflection.RequestUri!.ToString());
+        var requestUri = await Assert.That(reflection.RequestUri).IsNotNull();
+        await Assert.That(generated.RequestUri?.ToString()).IsEqualTo(requestUri.ToString());
     }
 
     /// <summary>The generated POST request carries the body and headers, and its content stays readable (not disposed).</summary>
@@ -95,7 +96,7 @@ public class HttpRequestMessageReturnTests
         using var request = await api.CreateUserRequest(payload, TraceHeaderValue);
 
         await Assert.That(request.Method).IsEqualTo(HttpMethod.Post);
-        await Assert.That(request.RequestUri!.ToString()).IsEqualTo("/users");
+        await Assert.That(request.RequestUri?.ToString()).IsEqualTo("/users");
         await Assert.That(request.Headers.Contains(TraceHeaderName)).IsTrue();
         await Assert.That(request.Headers.GetValues(TraceHeaderName).Single()).IsEqualTo(TraceHeaderValue);
         await Assert.That(request.Headers.UserAgent.ToString()).IsEqualTo(StaticUserAgent);
@@ -103,11 +104,13 @@ public class HttpRequestMessageReturnTests
 
         // The caller owns the request; its content must not have been disposed and stays readable.
         await Assert.That(request.Content).IsNotNull();
-        var body = await request.Content!.ReadAsStringAsync();
+        var content = await Assert.That(request.Content).IsNotNull();
+        var body = await content.ReadAsStringAsync();
         await Assert.That(body).IsEqualTo(SerializedPayload);
 
         // A second read confirms the content is still live after the first read.
-        var secondRead = await request.Content.ReadAsStringAsync();
+        var content2 = await Assert.That(request.Content).IsNotNull();
+        var secondRead = await content2.ReadAsStringAsync();
         await Assert.That(secondRead).IsEqualTo(body);
     }
 
@@ -128,14 +131,17 @@ public class HttpRequestMessageReturnTests
             TraceHeaderValue);
 
         await Assert.That(generated.Method).IsEqualTo(reflection.Method);
-        await Assert.That(generated.RequestUri!.ToString()).IsEqualTo(reflection.RequestUri!.ToString());
+        var requestUri = await Assert.That(reflection.RequestUri).IsNotNull();
+        await Assert.That(generated.RequestUri?.ToString()).IsEqualTo(requestUri.ToString());
         await Assert.That(generated.Headers.GetValues(TraceHeaderName).Single())
             .IsEqualTo(reflection.Headers.GetValues(TraceHeaderName).Single());
         await Assert.That(generated.Headers.UserAgent.ToString())
             .IsEqualTo(reflection.Headers.UserAgent.ToString());
 
-        var generatedBody = await generated.Content!.ReadAsStringAsync();
-        var reflectionBody = await reflection.Content!.ReadAsStringAsync();
+        var content = await Assert.That(generated.Content).IsNotNull();
+        var generatedBody = await content.ReadAsStringAsync();
+        var content2 = await Assert.That(reflection.Content).IsNotNull();
+        var reflectionBody = await content2.ReadAsStringAsync();
         await Assert.That(generatedBody).IsEqualTo(reflectionBody);
     }
 
@@ -152,8 +158,9 @@ public class HttpRequestMessageReturnTests
         using var reflection = await BuildViaReflectionAsync("PingRequest", reflectionHandler, CancellationToken.None);
 
         await Assert.That(generated.Method).IsEqualTo(HttpMethod.Get);
-        await Assert.That(generated.RequestUri!.ToString()).IsEqualTo("/ping");
-        await Assert.That(generated.RequestUri!.ToString()).IsEqualTo(reflection.RequestUri!.ToString());
+        await Assert.That(generated.RequestUri?.ToString()).IsEqualTo("/ping");
+        var requestUri = await Assert.That(reflection.RequestUri).IsNotNull();
+        await Assert.That(generated.RequestUri?.ToString()).IsEqualTo(requestUri.ToString());
         await Assert.That(generatedHandler.WasInvoked).IsFalse();
         await Assert.That(reflectionHandler.WasInvoked).IsFalse();
     }
@@ -176,7 +183,7 @@ public class HttpRequestMessageReturnTests
     {
         var builder = new RequestBuilderImplementation<IRequestMessageApi>();
         var func = builder.BuildRestResultFuncForMethod(methodName);
-        return (Task<HttpRequestMessage>)func(CreateClient(handler), args)!;
+        return ReflectionResult.As<Task<HttpRequestMessage>>(func(CreateClient(handler), args));
     }
 
     /// <summary>An HTTP handler that fails if it is ever asked to send a request.</summary>

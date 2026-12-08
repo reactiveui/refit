@@ -33,7 +33,7 @@ internal static class OtherSerializers
         SampleCheck.Equal(ContentSerializerNameStyle.Newtonsoft, serializer.NameStyle);
         using HttpContent defaultContent = defaults.ToHttpContent(new WirePerson { Id = 1, Name = "Ada" });
         SampleCheck.Equal("Ada", (await defaults.FromHttpContentAsync<WirePerson>(defaultContent))?.Name);
-        using HttpContent omittedNull = serializer.ToHttpContent(new WirePerson { Id = 1, Name = null! });
+        using HttpContent omittedNull = serializer.ToHttpContent(new WirePerson { Id = 1, Name = null });
         SampleCheck.Equal("{\"Id\":1}", await omittedNull.ReadAsStringAsync());
 
         using HttpContent content = serializer.ToHttpContent(new WirePerson { Id = 1, Name = "Ada" });

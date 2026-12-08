@@ -63,7 +63,8 @@ public sealed class ReturnTypeInfoClassificationTests
     public async Task ReturnTypeShapesAreClassified(string methodName, string expected)
     {
         var compilation = Fixture.CreateLibrary(CSharpSyntaxTree.ParseText(Source));
-        var method = (IMethodSymbol)compilation.GetTypeByMetadataName("Shapes.IShapes")!.GetMembers(methodName)[0];
+        var typeByMetadataName = compilation.RequireType("Shapes.IShapes");
+        var method = (IMethodSymbol)typeByMetadataName.GetMembers(methodName)[0];
 
         await Assert.That(InterfaceMemberParsing.GetReturnTypeInfo(method)).IsEqualTo(Enum.Parse<ReturnTypeInfo>(expected));
     }

@@ -123,9 +123,9 @@ public partial class MultipartTests
                 await AssertTextPart(parts, "full_name", FormObjectFullName);
                 await AssertTextPart(parts, "Age", FormObjectAgeText);
 
-                var filePart = parts.Single(static p => p.Headers.ContentDisposition!.Name == "recipe");
-                await Assert.That(filePart.Headers.ContentDisposition!.FileName).IsEqualTo(StreamPartFileName);
-                await Assert.That(filePart.Headers.ContentType!.MediaType).IsEqualTo(PdfMediaType);
+                var filePart = parts.Single(static p => p.Headers.ContentDisposition?.Name == "recipe");
+                await Assert.That(filePart.Headers.ContentDisposition?.FileName).IsEqualTo(StreamPartFileName);
+                await Assert.That(filePart.Headers.ContentType?.MediaType).IsEqualTo(PdfMediaType);
             },
         };
 
@@ -194,11 +194,11 @@ public partial class MultipartTests
     /// <returns>A task representing the assertion work.</returns>
     private static async Task AssertTextPart(List<HttpContent> parts, string name, string value)
     {
-        var part = parts.Single(p => p.Headers.ContentDisposition!.Name == name);
+        var part = parts.Single(p => p.Headers.ContentDisposition?.Name == name);
 
-        await Assert.That(part.Headers.ContentDisposition!.FileName).IsNull();
-        await Assert.That(part.Headers.ContentType!.MediaType).IsEqualTo(PlainTextMediaType);
-        await Assert.That(part.Headers.ContentType!.CharSet).IsEqualTo(Utf8CharSet);
+        await Assert.That(part.Headers.ContentDisposition?.FileName).IsNull();
+        await Assert.That(part.Headers.ContentType?.MediaType).IsEqualTo(PlainTextMediaType);
+        await Assert.That(part.Headers.ContentType?.CharSet).IsEqualTo(Utf8CharSet);
         await Assert.That(await part.ReadAsStringAsync()).IsEqualTo(value);
     }
 }

@@ -106,6 +106,6 @@ public partial class PagedEnumerableTests
     {
         var observable = CursorItems(new PagedApiHandler(TotalItems, PageSize).CreateClient()).ToObservable();
 
-        await Assert.That(() => observable.Subscribe(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => observable.Subscribe(NullArgument.Of<IObserver<PagedItem>>())).Throws<ArgumentNullException>();
     }
 }

@@ -43,6 +43,8 @@ internal static class PagedMethodEmission
         UniqueNameBuilder uniqueNames,
         QueryParameterEmission.EnumFormatterScope enumFormatterScope)
     {
+        // The parser attaches a paging model to every method it classifies as paged, or reports RF013 instead.
+        var paging = methodModel.Request.Paging.GetValueOrDefault();
         var requestMethodName = uniqueNames.New($"BuildRefit{LiteralEmissionHelpers.StripExplicitInterfacePrefix(methodModel.Name)}PageRequest");
         var requestModel = methodModel with
         {
@@ -53,7 +55,7 @@ internal static class PagedMethodEmission
         };
 
         InlineRequestEmission.BuildInlineRefitMethod(builder, requestModel, interfaceModel, true, settingsFieldName, uniqueNames, enumFormatterScope);
-        AppendPagedMethod(builder, methodModel, interfaceModel, isExplicit, settingsFieldName, requestMethodName);
+        AppendPagedMethod(builder, methodModel, paging, interfaceModel, isExplicit, settingsFieldName, requestMethodName);
     }
 
     /// <summary>Appends the statement that returns a built request from a page-request member.</summary>
@@ -66,6 +68,7 @@ internal static class PagedMethodEmission
     /// <summary>Appends the method that returns <c>PagedEnumerable</c> and sends one request per page.</summary>
     /// <param name="builder">The buffer accumulating the interface's generated method source.</param>
     /// <param name="methodModel">The paged method model.</param>
+    /// <param name="paging">The method's paging configuration.</param>
     /// <param name="interfaceModel">The interface model being emitted.</param>
     /// <param name="isExplicit">Whether the method is emitted as an explicit interface implementation.</param>
     /// <param name="settingsFieldName">The unique generated field name that stores Refit settings.</param>
@@ -73,12 +76,12 @@ internal static class PagedMethodEmission
     internal static void AppendPagedMethod(
         PooledStringBuilder builder,
         in MethodModel methodModel,
+        in PagingModel paging,
         InterfaceModel interfaceModel,
         bool isExplicit,
         string settingsFieldName,
         string requestMethodName)
     {
-        var paging = methodModel.Request.Paging!.Value;
         var locals = InlineRequestEmission.CreateMethodLocalNameBuilder(methodModel.Parameters);
         var names = new PagedNames(
             locals.New("refitSettings"),

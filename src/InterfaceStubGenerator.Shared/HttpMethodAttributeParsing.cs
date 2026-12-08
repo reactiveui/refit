@@ -31,9 +31,22 @@ internal static class HttpMethodAttributeParsing
 
     /// <summary>Gets the HTTP method name represented by a Refit method attribute.</summary>
     /// <param name="attributeClass">The resolved HTTP method attribute type.</param>
+    /// <param name="httpMethodBaseAttribute">Refit's <c>HttpMethodAttribute</c>, which locates the built-in attributes.</param>
     /// <returns>The HTTP method name, or an empty string when a custom attribute's verb is not statically readable.</returns>
-    internal static string GetHttpMethodName(INamedTypeSymbol attributeClass) =>
-        MapKnownHttpVerb(attributeClass.MetadataName) ?? ResolveCustomHttpVerb(attributeClass);
+    internal static string GetHttpMethodName(INamedTypeSymbol attributeClass, INamedTypeSymbol httpMethodBaseAttribute) =>
+        (IsBuiltInHttpMethodAttribute(attributeClass, httpMethodBaseAttribute) ? MapKnownHttpVerb(attributeClass.MetadataName) : null)
+        ?? ResolveCustomHttpVerb(attributeClass);
+
+    /// <summary>Checks whether an attribute is declared beside Refit's <c>HttpMethodAttribute</c>.</summary>
+    /// <param name="attributeClass">The applied HTTP method attribute type.</param>
+    /// <param name="httpMethodBaseAttribute">Refit's <c>HttpMethodAttribute</c>.</param>
+    /// <returns><see langword="true"/> when the attribute is a top-level type in Refit's own assembly and namespace.</returns>
+    internal static bool IsBuiltInHttpMethodAttribute(INamedTypeSymbol attributeClass, INamedTypeSymbol httpMethodBaseAttribute) =>
+        // A user attribute can reuse a built-in name such as GetAttribute and override Method with another verb, so
+        // the name alone is not enough: only the types Refit itself ships map by name.
+        attributeClass.ContainingType is null
+        && SymbolEqualityComparer.Default.Equals(attributeClass.ContainingAssembly, httpMethodBaseAttribute.ContainingAssembly)
+        && SymbolEqualityComparer.Default.Equals(attributeClass.ContainingNamespace, httpMethodBaseAttribute.ContainingNamespace);
 
     /// <summary>Resolves a statically-readable custom HTTP verb, or an empty string when the method must fall back.</summary>
     /// <param name="attributeClass">The custom HTTP method attribute type.</param>
@@ -100,7 +113,7 @@ internal static class HttpMethodAttributeParsing
             }
         }
 
-        return default!;
+        return default;
     }
 
     /// <summary>Gets the expression a property getter returns, as an expression body or a single return statement.</summary>

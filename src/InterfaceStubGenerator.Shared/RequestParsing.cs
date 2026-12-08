@@ -128,15 +128,21 @@ internal static class RequestParsing
     /// <param name="methodSymbol">The Refit method symbol.</param>
     /// <param name="context">The shared generation context.</param>
     /// <returns>The HTTP method, raw path, normalized path, and path parameter placeholders.</returns>
+    /// <exception cref="InvalidOperationException">The method has no HTTP method attribute.</exception>
     internal static (string HttpMethod, string Path, string NormalizedPath, PathParameterLocations PathParameters) ResolveRequestTarget(
         IMethodSymbol methodSymbol,
         in InterfaceGenerationContext context)
     {
-        var httpMethodAttribute = RequestParameterParsingHelpers.FindHttpMethodAttribute(
-            methodSymbol,
-            context.Symbols.HttpMethodBaseAttributeSymbol)!;
+        // Only methods that carry an HTTP method attribute are parsed as Refit methods.
+        if (RequestParameterParsingHelpers.FindHttpMethodAttribute(methodSymbol, context.Symbols.HttpMethodBaseAttributeSymbol)
+            is not { AttributeClass: { } attributeClass } httpMethodAttribute)
+        {
+            throw new InvalidOperationException($"'{methodSymbol.Name}' has no HTTP method attribute.");
+        }
 
-        var httpMethod = HttpMethodAttributeParsing.GetHttpMethodName(httpMethodAttribute.AttributeClass!);
+        var httpMethod = HttpMethodAttributeParsing.GetHttpMethodName(
+            attributeClass,
+            context.Symbols.HttpMethodBaseAttributeSymbol);
         var path = RequestParameterParsingHelpers.CombinePathPrefix(context.PathPrefix, GetHttpPath(httpMethodAttribute));
         var normalizedPath = RequestParameterParsingHelpers.NormalizeConstantPathForInline(path);
         var pathParameters = ExtractPathParameterPlaceholderNames(normalizedPath);
@@ -188,13 +194,13 @@ internal static class RequestParsing
         IMethodSymbol methodSymbol,
         in InterfaceGenerationContext context)
     {
-        if (PagedMethodParsing.FindMethodRefitAttribute(methodSymbol, PagedMethodParsing.PagedAttributeDisplayName) is { } paged)
+        if (PagedMethodParsing.FindMethodRefitAttribute(methodSymbol, PagedMethodParsing.PagedAttributeDisplayName) is not null)
         {
             context.Diagnostics.Add(Diagnostic.Create(
                 DiagnosticDescriptors.SourceGenOnlyAttributeRequiresInlineRequest,
                 methodSymbol.Locations[0],
                 methodSymbol.Name,
-                paged.AttributeClass!.Name));
+                PagedMethodParsing.PagedAttributeDisplayName));
             return;
         }
 
@@ -217,7 +223,7 @@ internal static class RequestParsing
                     DiagnosticDescriptors.SourceGenOnlyAttributeRequiresInlineRequest,
                     methodSymbol.Locations[0],
                     methodSymbol.Name,
-                    attribute.AttributeClass!.Name));
+                    attribute.AttributeClass.Name));
                 return;
             }
         }

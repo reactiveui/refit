@@ -15,15 +15,19 @@ public sealed partial class CloseGenericMethodKeyTests
     public Task Equals_ClonedAndAlteredTypeVectors_FollowsStructuralEquality() =>
         Gen.OneOf(typeof(string), typeof(int), typeof(decimal), typeof(DateTime)).Array[1, 6].SampleAsync(static async types =>
         {
-            var method = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.GenericMethod))!;
-            var key = new CloseGenericMethodKey(method, types);
-            var copy = new CloseGenericMethodKey(method, [.. types]);
+            var method = typeof(IGenericMethodKeyFixture).GetMethod(nameof(IGenericMethodKeyFixture.GenericMethod));
+            var methodValue = await Assert.That(method).IsNotNull();
+            var key = new CloseGenericMethodKey(methodValue, types);
+            var methodValue2 = await Assert.That(method).IsNotNull();
+            var copy = new CloseGenericMethodKey(methodValue2, [.. types]);
             Type[] changed = [.. types];
             changed[^1] = typeof(Guid);
 
             await Assert.That(key.Equals(key) && key.Equals(copy) && copy.Equals(key)).IsTrue();
             await Assert.That(key.GetHashCode()).IsEqualTo(copy.GetHashCode());
-            await Assert.That(key.Equals(new(method, changed))).IsFalse();
-            await Assert.That(key.Equals(new(method, types[..^1]))).IsFalse();
+            var methodValue3 = await Assert.That(method).IsNotNull();
+            await Assert.That(key.Equals(new(methodValue3, changed))).IsFalse();
+            var methodValue4 = await Assert.That(method).IsNotNull();
+            await Assert.That(key.Equals(new(methodValue4, types[..^1]))).IsFalse();
         });
 }

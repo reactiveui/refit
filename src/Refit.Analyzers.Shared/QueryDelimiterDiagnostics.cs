@@ -41,11 +41,18 @@ internal static class QueryDelimiterDiagnostics
 
             report(Diagnostic.Create(
                 DiagnosticDescriptors.QueryDelimiterAsAlias,
-                attribute.ApplicationSyntaxReference!.GetSyntax(cancellationToken).GetLocation(),
+                LocateAttribute(attribute, cancellationToken),
                 delimiter,
                 parameter.Name));
         }
     }
+
+    /// <summary>Gets the source location of an attribute.</summary>
+    /// <param name="attribute">The attribute applied in source.</param>
+    /// <param name="cancellationToken">The analysis cancellation token.</param>
+    /// <returns>The attribute's location, or <see cref="Location.None"/> when it has no syntax.</returns>
+    private static Location LocateAttribute(AttributeData attribute, CancellationToken cancellationToken) =>
+        attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation() ?? Location.None;
 
     /// <summary>Checks whether a query attribute already specifies its name.</summary>
     /// <param name="attribute">The query attribute.</param>

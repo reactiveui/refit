@@ -19,7 +19,7 @@ public sealed class ReflectionPropertyQueryParameterTests
         var request = await new RequestBuilderImplementation<IReflectionPropertyQueryApi>()
             .BuildRequestFactoryForMethod(nameof(IReflectionPropertyQueryApi.Search))(["hello", "trace-42", "blue"]);
 
-        await Assert.That(request.RequestUri!.PathAndQuery).IsEqualTo("/search?q=hello&tag=blue");
+        await Assert.That(request.RequestUri?.PathAndQuery).IsEqualTo("/search?q=hello&tag=blue");
 
         await Assert.That(request.Options.TryGetValue(new HttpRequestOptionsKey<string>("trace-id"), out var trace)).IsTrue();
         await Assert.That(trace).IsEqualTo("trace-42");

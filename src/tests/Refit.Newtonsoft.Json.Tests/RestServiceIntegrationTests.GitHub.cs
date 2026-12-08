@@ -59,14 +59,14 @@ public partial class RestServiceIntegrationTests
 
         var result = await fixture.GetUserWithMetadata(OctocatLogin);
 
-        await Assert.That(result.Headers!.Any()).IsTrue();
+        await Assert.That(result.Headers).IsNotEmpty();
         await Assert.That(result.IsSuccessStatusCode).IsTrue();
         await Assert.That(result.ReasonPhrase).IsNotNull();
         await Assert.That(result.RequestMessage).IsNotNull();
         await Assert.That(result.StatusCode == default).IsFalse();
         await Assert.That(result.Version).IsNotNull();
-        await Assert.That(result.Content!.Login).IsEqualTo(OctocatLogin);
-        await Assert.That(string.IsNullOrEmpty(result.Content.AvatarUrl)).IsFalse();
+        await Assert.That(result.Content?.Login).IsEqualTo(OctocatLogin);
+        await Assert.That(string.IsNullOrEmpty(result.Content?.AvatarUrl)).IsFalse();
 
         await handler.VerifyAllCalledAsync();
     }
@@ -139,14 +139,14 @@ public partial class RestServiceIntegrationTests
         var result = await ObservableTestHelpers.AwaitWithTimeout(
             fixture.GetUserObservableWithMetadata(OctocatLogin));
 
-        await Assert.That(result.Headers!.Any()).IsTrue();
+        await Assert.That(result.Headers).IsNotEmpty();
         await Assert.That(result.IsSuccessStatusCode).IsTrue();
         await Assert.That(result.ReasonPhrase).IsNotNull();
         await Assert.That(result.RequestMessage).IsNotNull();
         await Assert.That(result.StatusCode == default).IsFalse();
         await Assert.That(result.Version).IsNotNull();
-        await Assert.That(result.Content!.Login).IsEqualTo(OctocatLogin);
-        await Assert.That(string.IsNullOrEmpty(result.Content.AvatarUrl)).IsFalse();
+        await Assert.That(result.Content?.Login).IsEqualTo(OctocatLogin);
+        await Assert.That(string.IsNullOrEmpty(result.Content?.AvatarUrl)).IsFalse();
 
         await handler.VerifyAllCalledAsync();
     }
@@ -170,14 +170,14 @@ public partial class RestServiceIntegrationTests
         var result = await ObservableTestHelpers.AwaitWithTimeout(
             fixture.GetUserIApiResponseObservableWithMetadata(OctocatLogin));
 
-        await Assert.That(result.Headers!.Any()).IsTrue();
+        await Assert.That(result.Headers).IsNotEmpty();
         await Assert.That(result.IsSuccessStatusCode).IsTrue();
         await Assert.That(result.ReasonPhrase).IsNotNull();
         await Assert.That(result.RequestMessage).IsNotNull();
         await Assert.That(result.StatusCode == default).IsFalse();
         await Assert.That(result.Version).IsNotNull();
-        await Assert.That(result.Content!.Login).IsEqualTo(OctocatLogin);
-        await Assert.That(string.IsNullOrEmpty(result.Content.AvatarUrl)).IsFalse();
+        await Assert.That(result.Content?.Login).IsEqualTo(OctocatLogin);
+        await Assert.That(string.IsNullOrEmpty(result.Content?.AvatarUrl)).IsFalse();
 
         await handler.VerifyAllCalledAsync();
     }

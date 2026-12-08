@@ -138,7 +138,7 @@ internal static partial class RequestExecutionHelpers
     /// <param name="maxBytes">The maximum frame size in bytes.</param>
     /// <returns>The wrapper, if needed.</returns>
     private static FramedResponseStream? LimitStreamingFrames(Stream stream, StreamingContentFormat format, int? maxBytes) =>
-        format != StreamingContentFormat.JsonArray && maxBytes is { } limit
+        maxBytes is { } limit
             ? new FramedResponseStream(stream, format, limit)
             : null;
 }

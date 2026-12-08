@@ -6,7 +6,7 @@ using System.IO;
 
 namespace Refit;
 
-/// <summary>Limits the bytes in each JSON line or server-sent event before the parser buffers them.</summary>
+/// <summary>Limits the bytes in each JSON line, server-sent event or top-level JSON array element before the parser buffers them.</summary>
 /// <param name="inner">The response stream, owned by the caller.</param>
 /// <param name="format">The response framing.</param>
 /// <param name="maxBytes">The maximum bytes per frame.</param>
@@ -14,6 +14,15 @@ internal sealed class FramedResponseStream(Stream inner, StreamingContentFormat 
 {
     /// <summary>The bytes counted in the current frame.</summary>
     private int _frameBytes;
+
+    /// <summary>The JSON array or object nesting depth; the top-level array's elements sit at depth 1.</summary>
+    private int _jsonDepth;
+
+    /// <summary>Whether the JSON scanner is inside a string.</summary>
+    private bool _jsonInString;
+
+    /// <summary>Whether the previous JSON string byte was an unescaped backslash.</summary>
+    private bool _jsonEscape;
 
     /// <summary>Whether the previous byte was a carriage return.</summary>
     private bool _previousCarriageReturn;
@@ -115,9 +124,12 @@ internal sealed class FramedResponseStream(Stream inner, StreamingContentFormat 
 
         for (var index = 0; index < bytes.Length; index++)
         {
-            var accepted = format == StreamingContentFormat.JsonLines
-                ? AcceptJsonLineByte(bytes[index])
-                : AcceptSseByte(bytes[index]);
+            var accepted = format switch
+            {
+                StreamingContentFormat.JsonLines => AcceptJsonLineByte(bytes[index]),
+                StreamingContentFormat.JsonArray => AcceptJsonArrayByte(bytes[index]),
+                _ => AcceptSseByte(bytes[index]),
+            };
             if (accepted)
             {
                 continue;
@@ -144,6 +156,67 @@ internal sealed class FramedResponseStream(Stream inner, StreamingContentFormat 
         }
 
         return (!previousCarriageReturn || CountFrameByte()) && (value == '\r' || CountFrameByte());
+    }
+
+    /// <summary>Counts the bytes of each top-level JSON array element, resetting at the array's brackets and its own commas.</summary>
+    /// <param name="value">The byte to inspect.</param>
+    /// <returns>Whether the byte fits in the element.</returns>
+    /// <remarks>
+    /// Only strings, escapes and nesting are tracked, which is enough to find element boundaries without parsing.
+    /// Malformed JSON still reaches the serializer, which reports it.
+    /// </remarks>
+    private bool AcceptJsonArrayByte(byte value)
+    {
+        if (_jsonInString)
+        {
+            AdvanceJsonString(value);
+            return CountFrameByte();
+        }
+
+        return IsJsonArrayBoundary(value) ? ResetFrame() : CountFrameByte();
+    }
+
+    /// <summary>Tracks escapes and the closing quote of a JSON string.</summary>
+    /// <param name="value">A byte inside a string.</param>
+    private void AdvanceJsonString(byte value)
+    {
+        if (_jsonEscape)
+        {
+            _jsonEscape = false;
+            return;
+        }
+
+        _jsonEscape = value == '\\';
+        _jsonInString = value != '"';
+    }
+
+    /// <summary>Tracks nesting and string starts for a byte outside a string.</summary>
+    /// <param name="value">A byte outside a string.</param>
+    /// <returns><see langword="true"/> for a bracket of the top-level array or a comma between its elements.</returns>
+    private bool IsJsonArrayBoundary(byte value)
+    {
+        if (value is (byte)'[' or (byte)'{')
+        {
+            _jsonDepth++;
+            return _jsonDepth == 1;
+        }
+
+        if (value is (byte)']' or (byte)'}' && _jsonDepth > 0)
+        {
+            _jsonDepth--;
+            return _jsonDepth == 0;
+        }
+
+        _jsonInString = value == '"';
+        return value == ',' && _jsonDepth == 1;
+    }
+
+    /// <summary>Starts a new frame at a JSON array boundary.</summary>
+    /// <returns>Always <see langword="true"/>; a boundary byte is never counted.</returns>
+    private bool ResetFrame()
+    {
+        _frameBytes = 0;
+        return true;
     }
 
     /// <summary>Counts SSE field bytes and resets at an empty line.</summary>

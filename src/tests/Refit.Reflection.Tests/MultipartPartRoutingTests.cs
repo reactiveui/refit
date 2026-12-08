@@ -19,7 +19,7 @@ public sealed class MultipartPartRoutingTests
 
         await Assert.That(handler.Parts).HasSingleItem();
         await Assert.That(handler.Parts[0].Name).IsEqualTo("file");
-        await Assert.That(handler.RequestUri!.Query).IsEqualTo(string.Empty);
+        await Assert.That(handler.RequestUri?.Query).IsEqualTo(string.Empty);
     }
 
     /// <summary>A query-attributed argument on a multipart method is routed to the query string.</summary>
@@ -31,7 +31,7 @@ public sealed class MultipartPartRoutingTests
 
         await Assert.That(handler.Parts).HasSingleItem();
         await Assert.That(handler.Parts[0].Name).IsEqualTo("file");
-        await Assert.That(handler.RequestUri!.Query).Contains("tag=mytag");
+        await Assert.That(handler.RequestUri?.Query).Contains("tag=mytag");
     }
 
     /// <summary>An object-property argument bound to the path is routed to the query string, not a multipart part.</summary>
@@ -45,7 +45,7 @@ public sealed class MultipartPartRoutingTests
 
         await Assert.That(handler.Parts).HasSingleItem();
         await Assert.That(handler.Parts[0].Name).IsEqualTo("file");
-        await Assert.That(handler.RequestUri!.AbsolutePath).Contains("/object/abc");
+        await Assert.That(handler.RequestUri?.AbsolutePath).Contains("/object/abc");
     }
 
     /// <summary>Sends a request through a capturing handler and returns the handler that observed it.</summary>
@@ -58,7 +58,8 @@ public sealed class MultipartPartRoutingTests
         var func = fixture.BuildRestResultFuncForMethod(method);
         var handler = new MultipartCapturingHttpMessageHandler();
         using var client = HttpClientTestFactory.Create(handler, new("http://api/"));
-        await (Task)func(client, args)!;
+        var value = ReflectionResult.As<Task>(func(client, args));
+        await value;
         return handler;
     }
 }

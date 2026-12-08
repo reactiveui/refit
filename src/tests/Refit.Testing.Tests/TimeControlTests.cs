@@ -89,7 +89,7 @@ public sealed class TimeControlTests
     {
         var handler = new StubHttp();
 
-        await Assert.That(() => handler.TimeProvider = null!).Throws<ArgumentNullException>();
+        await Assert.That(() => handler.TimeProvider = NullArgument.Of<TimeProvider>()).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies <see cref="StubHttp.TimeProvider"/> defaults to <see cref="TimeProvider.System"/> and reflects an assigned value.</summary>
@@ -114,6 +114,6 @@ public sealed class TimeControlTests
     {
         var handler = new StubHttp();
 
-        await Assert.That(() => handler.RequestCapture = null!).Throws<ArgumentNullException>();
+        await Assert.That(() => handler.RequestCapture = NullArgument.Of<RequestCapture>()).Throws<ArgumentNullException>();
     }
 }

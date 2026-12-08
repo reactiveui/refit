@@ -27,8 +27,8 @@ public sealed partial class ReflectionExistingQueryMergeTests
             target,
             [new("filter%20key", "value /", true), new("token", "a b")]);
 
-        await Assert.That(request.RequestUri!.OriginalString).IsEqualTo(expected);
-        await Assert.That(request.RequestUri.IsAbsoluteUri).IsFalse();
+        await Assert.That(request.RequestUri?.OriginalString).IsEqualTo(expected);
+        await Assert.That(request.RequestUri?.IsAbsoluteUri).IsFalse();
     }
 
     /// <summary>Verifies an existing single query parameter is preserved before the appended one.</summary>
@@ -103,6 +103,6 @@ public sealed partial class ReflectionExistingQueryMergeTests
         var reflected = await new RequestBuilderImplementation<IReflectionAbsoluteUrlApi>()
             .BuildRequestFactoryForMethod(nameof(IReflectionAbsoluteUrlApi.GetAbsoluteWithQuery))([url, "abc"]);
 
-        await Assert.That(reflected.RequestUri!.AbsoluteUri).IsEqualTo(expectedAbsoluteUri);
+        await Assert.That(reflected.RequestUri?.AbsoluteUri).IsEqualTo(expectedAbsoluteUri);
     }
 }

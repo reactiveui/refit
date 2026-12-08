@@ -72,7 +72,7 @@ public sealed partial class ApiResponseTests
     [Test]
     public async Task ConstructorsRequireResponseAndRequestMessage()
     {
-        await Assert.That(static () => new ApiResponse<string>(null!, "body", new()))
+        await Assert.That(static () => new ApiResponse<string>(NullArgument.Of<HttpResponseMessage>(), "body", new()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => new ApiResponse<string>(new(HttpStatusCode.OK), "body", new()))
             .ThrowsExactly<ArgumentException>();
@@ -168,13 +168,15 @@ public sealed partial class ApiResponseTests
             new InvalidOperationException("inner"));
         using var requestErrorResponse = new ApiResponse<string>(request, null, null, new(), requestError);
         using var apiResponseMessage = CreateResponse(HttpStatusCode.BadRequest, "bad");
+        var requestMessage = await Assert.That(apiResponseMessage.RequestMessage).IsNotNull();
         var apiError = await ApiException.Create(
-            apiResponseMessage.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             apiResponseMessage,
             new());
+        var requestMessage2 = await Assert.That(apiResponseMessage.RequestMessage).IsNotNull();
         using var responseErrorResponse = new ApiResponse<string>(
-            apiResponseMessage.RequestMessage!,
+            requestMessage2,
             apiResponseMessage,
             null,
             new(),
@@ -216,7 +218,8 @@ public sealed partial class ApiResponseTests
         // successful-with-content. The error object models the deserialization failure.
         using var okResponse = CreateResponse(HttpStatusCode.OK, "x");
         using var failedResponse = CreateResponse(HttpStatusCode.BadRequest, "boom");
-        var deserError = await ApiException.Create(failedResponse.RequestMessage!, HttpMethod.Get, failedResponse, new());
+        var requestMessage = await Assert.That(failedResponse.RequestMessage).IsNotNull();
+        var deserError = await ApiException.Create(requestMessage, HttpMethod.Get, failedResponse, new());
         using var okWithError = new ApiResponse<string>(okResponse, "body", new(), deserError);
         await Assert.That(okWithError.IsSuccessStatusCode).IsTrue();
         await Assert.That(okWithError.IsSuccessful).IsFalse();
@@ -333,7 +336,8 @@ public sealed partial class ApiResponseTests
     {
         // Failure WITH a captured error -> Error present.
         using var badResponse = CreateResponse(HttpStatusCode.BadRequest, "boom");
-        var error = await ApiException.Create(badResponse.RequestMessage!, HttpMethod.Get, badResponse, new());
+        var requestMessage = await Assert.That(badResponse.RequestMessage).IsNotNull();
+        var error = await ApiException.Create(requestMessage, HttpMethod.Get, badResponse, new());
         using var withError = new ApiResponse<string>(badResponse, null, new(), error);
         await Assert.That(withError.IsSuccessful).IsFalse();
         await Assert.That(withError.Error).IsNotNull();
@@ -574,7 +578,8 @@ public sealed partial class ApiResponseTests
     {
         using var okResponse = CreateResponse(HttpStatusCode.OK, "x");
         using var failureResponse = CreateResponse(HttpStatusCode.BadRequest, "boom");
-        var deserError = await ApiException.Create(failureResponse.RequestMessage!, HttpMethod.Get, failureResponse, new());
+        var requestMessage = await Assert.That(failureResponse.RequestMessage).IsNotNull();
+        var deserError = await ApiException.Create(requestMessage, HttpMethod.Get, failureResponse, new());
         using var response = new ApiResponse<string>(okResponse, "body", new(), deserError);
 
         await Assert.That(response.IsSuccessStatusCode).IsTrue();
@@ -590,7 +595,8 @@ public sealed partial class ApiResponseTests
     public async Task ErrorIsVisibleThroughBaseInterfaceOnConcreteResponse()
     {
         using var badResponse = CreateResponse(HttpStatusCode.BadRequest, "boom");
-        var error = await ApiException.Create(badResponse.RequestMessage!, HttpMethod.Get, badResponse, new());
+        var requestMessage = await Assert.That(badResponse.RequestMessage).IsNotNull();
+        var error = await ApiException.Create(requestMessage, HttpMethod.Get, badResponse, new());
         using var response = new ApiResponse<string>(badResponse, null, new(), error);
 
         await Assert.That(((IApiResponse)response).Error).IsSameReferenceAs(error);
@@ -613,7 +619,7 @@ public sealed partial class ApiResponseTests
         apiResponse.Dispose();
 
         await Assert.That(apiResponse.ContentHeaders).IsNotNull();
-        await Assert.That(apiResponse.ContentHeaders!.ContentLength).IsNull();
+        await Assert.That(apiResponse.ContentHeaders?.ContentLength).IsNull();
 
         var explicitContent = new UnknownLengthContent { Headers = { ContentLength = explicitLength } };
         using var explicitLengthResponse = new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = new(HttpMethod.Get, ExampleUri), Content = explicitContent, };
@@ -621,17 +627,17 @@ public sealed partial class ApiResponseTests
         explicitApiResponse.Dispose();
 
         await Assert.That(explicitApiResponse.ContentHeaders).IsNotNull();
-        await Assert.That(explicitApiResponse.ContentHeaders!.ContentLength).IsEqualTo(explicitLength);
+        await Assert.That(explicitApiResponse.ContentHeaders?.ContentLength).IsEqualTo(explicitLength);
 
         using var errorHttpResponse = new HttpResponseMessage(HttpStatusCode.BadRequest) { RequestMessage = new(HttpMethod.Get, ExampleUri), Content = new UnknownLengthContent(), };
         var apiException = await ApiException.Create(
-            errorHttpResponse.RequestMessage!,
+            errorHttpResponse.RequestMessage,
             HttpMethod.Get,
             errorHttpResponse,
             new());
 
         await Assert.That(apiException.ContentHeaders).IsNotNull();
-        await Assert.That(apiException.ContentHeaders!.ContentLength).IsNull();
+        await Assert.That(apiException.ContentHeaders?.ContentLength).IsNull();
     }
 
     /// <summary>Yields one constructed response per interesting state for exhaustive cross-checks.</summary>

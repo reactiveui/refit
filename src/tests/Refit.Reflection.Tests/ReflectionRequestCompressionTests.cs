@@ -90,7 +90,8 @@ public sealed class ReflectionRequestCompressionTests
         using var client = HttpClientTestFactory.Create(handler, new(BaseUrl));
 
         // The runner disposes the request once the call completes, so the body has to be read as it is sent.
-        await (Task)factory(client, [BodyText])!;
+        var value = ReflectionResult.As<Task>(factory(client, [BodyText]));
+        await value;
 
         return (handler.ContentEncoding, handler.Body);
     }

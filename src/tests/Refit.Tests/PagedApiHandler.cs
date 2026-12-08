@@ -67,8 +67,7 @@ internal sealed class PagedApiHandler(int totalItems, int pageSize) : HttpMessag
     /// <inheritdoc/>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var uri = request.RequestUri!;
-        _requests.Enqueue(new(uri, request.Headers.Authorization?.ToString(), request.Headers.TryGetValues(ContinuationHeader, out var continuation) ? continuation.First() : null));
+        _requests.Enqueue(new(RequireUri(request), request.Headers.Authorization?.ToString(), request.Headers.TryGetValues(ContinuationHeader, out var continuation) ? continuation.First() : null));
 
         if (OnRequest is { } step)
         {
@@ -88,12 +87,19 @@ internal sealed class PagedApiHandler(int totalItems, int pageSize) : HttpMessag
         return response;
     }
 
+    /// <summary>Gets the address of a request the handler received.</summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The request address.</returns>
+    /// <exception cref="InvalidOperationException">The request has no address.</exception>
+    private static Uri RequireUri(HttpRequestMessage request) =>
+        request.RequestUri ?? throw new InvalidOperationException("The paged API received a request without an address.");
+
     /// <summary>Renders the response for a request.</summary>
     /// <param name="request">The request.</param>
     /// <returns>The zero-based page the request addressed, its JSON body and its response headers.</returns>
     private (int Page, string Json, IReadOnlyList<(string Name, string Value)> Headers) Render(HttpRequestMessage request)
     {
-        var uri = request.RequestUri!;
+        var uri = RequireUri(request);
         var query = QueryHelpers.ParseQuery(uri.Query);
         if (uri.AbsolutePath == "/cursor/items")
         {

@@ -32,7 +32,9 @@ internal static class CosmosMock
     /// <returns>The JSON response, with the continuation in a header while documents remain.</returns>
     internal static HttpResponseMessage Serve(HttpRequestMessage request)
     {
-        int maxItemCount = int.Parse(HeaderValue(request, MaxItemCountHeader)!, CultureInfo.InvariantCulture);
+        int maxItemCount = int.Parse(
+            HeaderValue(request, MaxItemCountHeader) ?? throw new InvalidOperationException($"The mocked service needs the '{MaxItemCountHeader}' header."),
+            CultureInfo.InvariantCulture);
         string? continuation = HeaderValue(request, ContinuationHeader);
         int start = continuation is null ? 0 : Decode(continuation);
         int end = Math.Min(start + maxItemCount, DocumentCount);

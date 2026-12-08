@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -34,55 +35,55 @@ public class ReflectionQueryBuildingBenchmarks
     private static readonly int[] _sampleCollectionElements = [1, 2, 3, 4, 5];
 
     /// <summary>The request builder under test.</summary>
-    private RequestBuilderImplementation _builder = null!;
+    private RequestBuilderImplementation? _builder;
 
     /// <summary>A populated model flattened into a query map.</summary>
-    private ReflectionQueryModel _queryModel = null!;
+    private ReflectionQueryModel? _queryModel;
 
     /// <summary>The boxed model reused across the object-flattening benchmarks.</summary>
-    private object _queryModelBoxed = null!;
+    private object? _queryModelBoxed;
 
     /// <summary>A dictionary flattened into a query map.</summary>
-    private IDictionary _dictionary = null!;
+    private IDictionary? _dictionary;
 
     /// <summary>The parsed scalar-query method.</summary>
-    private RestMethodInfoInternal _scalarQuery = null!;
+    private RestMethodInfoInternal? _scalarQuery;
 
     /// <summary>The parsed collection-query method.</summary>
-    private RestMethodInfoInternal _collectionQuery = null!;
+    private RestMethodInfoInternal? _collectionQuery;
 
     /// <summary>The parsed object-query method.</summary>
-    private RestMethodInfoInternal _objectQuery = null!;
+    private RestMethodInfoInternal? _objectQuery;
 
     /// <summary>The boxed scalar query value.</summary>
-    private object _scalarValue = null!;
+    private object? _scalarValue;
 
     /// <summary>The boxed collection query value.</summary>
-    private object _collectionValue = null!;
+    private object? _collectionValue;
 
     /// <summary>The query attribute declared on the collection-query parameter.</summary>
-    private QueryAttribute _collectionQueryAttribute = null!;
+    private QueryAttribute? _collectionQueryAttribute;
 
     /// <summary>A prebuilt list of query entries encoded into a query string.</summary>
-    private List<QueryParameterEntry> _queryEntries = null!;
+    private List<QueryParameterEntry>? _queryEntries;
 
     /// <summary>A raw query string parsed into query entries.</summary>
-    private string _rawQueryString = null!;
+    private string? _rawQueryString;
 
     /// <summary>An integer collection joined into a delimited query value.</summary>
-    private int[] _collectionElements = null!;
+    private int[]? _collectionElements;
 
     /// <summary>The collection-query parameter's reflected information.</summary>
-    private ParameterInfo _collectionParameter = null!;
+    private ParameterInfo? _collectionParameter;
 
     /// <summary>A property flattened into a query key.</summary>
-    private PropertyInfo _nameProperty = null!;
+    private PropertyInfo? _nameProperty;
 
     /// <summary>A property probed for serialization-ignore attributes.</summary>
-    private PropertyInfo _idProperty = null!;
+    private PropertyInfo? _idProperty;
 
     /// <summary>A boxed simple value classified for query flattening.</summary>
-    private object _simpleValue = null!;
+    private object? _simpleValue;
 
     /// <summary>Prepares the builder, models, methods and reflected metadata before the benchmarks run.</summary>
     [GlobalSetup]
@@ -99,7 +100,7 @@ public class ReflectionQueryBuildingBenchmarks
             Tags = _sampleTags,
             Inner = new() { Code = "abc", Label = "primary" },
         };
-        _queryModelBoxed = _queryModel;
+        _queryModelBoxed = GlobalSetupState.Require(_queryModel);
         _dictionary = new Dictionary<string, string> { ["status"] = "open", ["sort"] = "desc", ["page"] = "recent" };
 
         _scalarQuery = ReflectionBenchmarkFixtures.Build(nameof(IReflectionRequestService.ScalarQueryAsync), settings);
@@ -108,10 +109,10 @@ public class ReflectionQueryBuildingBenchmarks
 
         _scalarValue = "widgets";
         _collectionElements = _sampleCollectionElements;
-        _collectionValue = _collectionElements;
+        _collectionValue = GlobalSetupState.Require(_collectionElements);
 
-        _collectionParameter = _collectionQuery.ParameterInfoArray[0];
-        _collectionQueryAttribute = _collectionParameter.GetCustomAttribute<QueryAttribute>()!;
+        _collectionParameter = GlobalSetupState.Require(_collectionQuery).ParameterInfoArray[0];
+        _collectionQueryAttribute = GlobalSetupState.Require(_collectionParameter).GetCustomAttribute<QueryAttribute>();
 
         _queryEntries =
         [
@@ -122,8 +123,8 @@ public class ReflectionQueryBuildingBenchmarks
         ];
         _rawQueryString = "?status=open&sort=desc&page=2";
 
-        _nameProperty = typeof(ReflectionQueryModel).GetProperty(nameof(ReflectionQueryModel.Name))!;
-        _idProperty = typeof(ReflectionQueryModel).GetProperty(nameof(ReflectionQueryModel.Id))!;
+        _nameProperty = typeof(ReflectionQueryModel).GetProperty(nameof(ReflectionQueryModel.Name));
+        _idProperty = typeof(ReflectionQueryModel).GetProperty(nameof(ReflectionQueryModel.Id));
         _simpleValue = ReflectionBenchmarkFixtures.SampleUserId;
     }
 
@@ -131,13 +132,13 @@ public class ReflectionQueryBuildingBenchmarks
     /// <returns>The number of query-map entries.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public int BuildQueryMapObject() => _builder.BuildQueryMap(_queryModelBoxed).Count;
+    public int BuildQueryMapObject() => GlobalSetupState.Require(_builder).BuildQueryMap(GlobalSetupState.Require(_queryModelBoxed)).Count;
 
     /// <summary>Flattens a dictionary into query-map entries.</summary>
     /// <returns>The number of query-map entries.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public int BuildQueryMapDictionary() => _builder.BuildQueryMap(_dictionary).Count;
+    public int BuildQueryMapDictionary() => GlobalSetupState.Require(_builder).BuildQueryMap(GlobalSetupState.Require(_dictionary)).Count;
 
     /// <summary>Adds a scalar query parameter.</summary>
     /// <returns>The number of query entries added.</returns>
@@ -145,7 +146,7 @@ public class ReflectionQueryBuildingBenchmarks
     public int AddQueryParametersScalar()
     {
         var entries = new List<QueryParameterEntry>();
-        _builder.AddQueryParameters(_scalarQuery, null, _scalarValue, entries, QueryParameterIndex, null);
+        GlobalSetupState.Require(_builder).AddQueryParameters(GlobalSetupState.Require(_scalarQuery), null, GlobalSetupState.Require(_scalarValue), entries, QueryParameterIndex, null);
         return entries.Count;
     }
 
@@ -155,7 +156,13 @@ public class ReflectionQueryBuildingBenchmarks
     public int AddQueryParametersCollection()
     {
         var entries = new List<QueryParameterEntry>();
-        _builder.AddQueryParameters(_collectionQuery, _collectionQueryAttribute, _collectionValue, entries, QueryParameterIndex, null);
+        GlobalSetupState.Require(_builder).AddQueryParameters(
+            GlobalSetupState.Require(_collectionQuery),
+            GlobalSetupState.Require(_collectionQueryAttribute),
+            GlobalSetupState.Require(_collectionValue),
+            entries,
+            QueryParameterIndex,
+            null);
         return entries.Count;
     }
 
@@ -165,7 +172,7 @@ public class ReflectionQueryBuildingBenchmarks
     public int AddQueryParametersObject()
     {
         var entries = new List<QueryParameterEntry>();
-        _builder.AddQueryParameters(_objectQuery, null, _queryModelBoxed, entries, QueryParameterIndex, null);
+        GlobalSetupState.Require(_builder).AddQueryParameters(GlobalSetupState.Require(_objectQuery), null, GlobalSetupState.Require(_queryModelBoxed), entries, QueryParameterIndex, null);
         return entries.Count;
     }
 
@@ -173,7 +180,7 @@ public class ReflectionQueryBuildingBenchmarks
     /// <returns>The encoded query string.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public string CreateQueryString() => RequestBuilderImplementation.CreateQueryString(_queryEntries);
+    public string CreateQueryString() => RequestBuilderImplementation.CreateQueryString(GlobalSetupState.Require(_queryEntries));
 
     /// <summary>Parses a raw query string into query entries.</summary>
     /// <returns>The number of parsed query entries.</returns>
@@ -181,7 +188,7 @@ public class ReflectionQueryBuildingBenchmarks
     public int ParseQueryStringInto()
     {
         List<QueryParameterEntry>? entries = null;
-        RequestBuilderImplementation.ParseQueryStringInto(_rawQueryString, ref entries);
+        RequestBuilderImplementation.ParseQueryStringInto(GlobalSetupState.Require(_rawQueryString), ref entries);
         return entries?.Count ?? 0;
     }
 
@@ -190,29 +197,33 @@ public class ReflectionQueryBuildingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public string JoinFormattedQueryValues() =>
-        _builder.JoinFormattedQueryValues(_collectionElements, _collectionParameter, _collectionParameter.ParameterType, CsvDelimiter);
+        GlobalSetupState.Require(_builder).JoinFormattedQueryValues(
+            GlobalSetupState.Require(_collectionElements),
+            GlobalSetupState.Require(_collectionParameter),
+            GlobalSetupState.Require(_collectionParameter).ParameterType,
+            CsvDelimiter);
 
     /// <summary>Builds the query key for a property.</summary>
     /// <returns>The property query key.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public string BuildPropertyQueryKey() => _builder.BuildPropertyQueryKey(_nameProperty, null, null);
+    public string BuildPropertyQueryKey() => GlobalSetupState.Require(_builder).BuildPropertyQueryKey(GlobalSetupState.Require(_nameProperty), null, null);
 
     /// <summary>Classifies a simple value that is emitted directly.</summary>
     /// <returns><see langword="true"/> when the value is emitted directly.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public bool DoNotConvertToQueryMapSimple() => RequestBuilderImplementation.DoNotConvertToQueryMap(_simpleValue);
+    public bool DoNotConvertToQueryMapSimple() => RequestBuilderImplementation.DoNotConvertToQueryMap(GlobalSetupState.Require(_simpleValue));
 
     /// <summary>Classifies a complex value that must be flattened, scanning its interfaces.</summary>
     /// <returns><see langword="true"/> when the value is emitted directly.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public bool DoNotConvertToQueryMapComplex() => RequestBuilderImplementation.DoNotConvertToQueryMap(_queryModelBoxed);
+    public bool DoNotConvertToQueryMapComplex() => RequestBuilderImplementation.DoNotConvertToQueryMap(GlobalSetupState.Require(_queryModelBoxed));
 
     /// <summary>Scans a property's attribute data for a serialization-ignore marker.</summary>
     /// <returns><see langword="true"/> when the property is ignored.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public bool ShouldIgnorePropertyInQueryMap() => RequestBuilderImplementation.ShouldIgnorePropertyInQueryMap(_idProperty);
+    public bool ShouldIgnorePropertyInQueryMap() => RequestBuilderImplementation.ShouldIgnorePropertyInQueryMap(GlobalSetupState.Require(_idProperty));
 }

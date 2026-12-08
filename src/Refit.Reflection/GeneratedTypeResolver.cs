@@ -43,7 +43,7 @@ internal static class GeneratedTypeResolver
     /// <param name="settings">The settings the implementation will use.</param>
     /// <param name="instance">The created implementation.</param>
     /// <returns><see langword="true"/> when the generated type has a constructor taking only a client and settings.</returns>
-    internal static bool TryCreateInline(Type refitInterfaceType, HttpClient client, RefitSettings settings, out object? instance)
+    internal static bool TryCreateInline(Type refitInterfaceType, HttpClient client, RefitSettings settings, [NotNullWhen(true)] out object? instance)
     {
         // The name lookup and the constructor search run once per interface; every other call only invokes.
         var activator = _inlineActivators.GetOrAdd(refitInterfaceType, ResolveInline);

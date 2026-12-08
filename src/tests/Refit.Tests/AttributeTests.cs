@@ -59,7 +59,7 @@ public class AttributeTests
     public async Task HeadersAttributeStoresHeadersAndDefaultsNullToEmpty()
     {
         var withHeaders = new HeadersAttribute("Accept: application/json", "X-Trace: 1");
-        var withNull = new HeadersAttribute(null!);
+        var withNull = new HeadersAttribute(null);
 
         await Assert.That(withHeaders.Headers).IsEquivalentTo(ExpectedHeaders);
         await Assert.That(withNull.Headers).IsEmpty();

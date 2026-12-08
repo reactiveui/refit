@@ -68,7 +68,7 @@ public sealed partial class ObjectToInferredTypesConverterTests
                 await Assert.That(Read(Write(flag))).IsEqualTo(flag);
                 await Assert.That(Read(Write(text))).IsEqualTo(text);
                 await Assert.That(read).IsTypeOf<DateTime>();
-                await Assert.That(((DateTime)read!).Ticks).IsEqualTo(utc.Ticks);
+                await Assert.That((read as DateTime?)?.Ticks).IsEqualTo(utc.Ticks);
             }
         });
 }

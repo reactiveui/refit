@@ -4,6 +4,7 @@
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
 using Microsoft.CodeAnalysis;
+using Refit.Benchmarks;
 
 namespace Refit.Generator.Benchmarks;
 
@@ -18,10 +19,10 @@ namespace Refit.Generator.Benchmarks;
 public class InlineEligibilityBenchmarks
 {
     /// <summary>The Refit method symbols whose request shapes are classified.</summary>
-    private List<IMethodSymbol> _methods = null!;
+    private List<IMethodSymbol> _methods = [];
 
     /// <summary>The resolved Refit base HTTP method attribute symbol.</summary>
-    private INamedTypeSymbol _httpAttribute = null!;
+    private INamedTypeSymbol? _httpAttribute;
 
     /// <summary>The resolved <c>System.IFormattable</c> symbol used by the value-formatting fast path.</summary>
     private INamedTypeSymbol? _formattable;
@@ -42,9 +43,10 @@ public class InlineEligibilityBenchmarks
     public int ClassifyAll()
     {
         var eligible = 0;
+        var httpAttribute = GlobalSetupState.Require(_httpAttribute);
         foreach (var method in _methods)
         {
-            if (InlineRequestClassification.CanBuildRequestInline(method, _httpAttribute, _formattable))
+            if (InlineRequestClassification.CanBuildRequestInline(method, httpAttribute, _formattable))
             {
                 eligible++;
             }

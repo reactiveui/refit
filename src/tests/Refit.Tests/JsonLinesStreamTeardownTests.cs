@@ -36,7 +36,8 @@ public sealed class JsonLinesStreamTeardownTests
         var ids = new List<int>();
         await foreach (var item in serializer.DeserializeStreamAsync<StreamItem>(stream, StreamingContentFormat.JsonLines))
         {
-            ids.Add(item!.Id);
+            var item2 = await Assert.That(item).IsNotNull();
+            ids.Add(item2.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([1, ExpectedId2, ExpectedId3]);
@@ -54,6 +55,6 @@ public sealed class JsonLinesStreamTeardownTests
         await using var enumerator = sequence.GetAsyncEnumerator();
 
         await Assert.That(await enumerator.MoveNextAsync()).IsTrue();
-        await Assert.That(enumerator.Current!.Id).IsEqualTo(1);
+        await Assert.That(enumerator.Current?.Id).IsEqualTo(1);
     }
 }

@@ -189,7 +189,8 @@ public sealed class GeneratedRequestBuildingFallbackReasonTests
                     Task<string> Call(int value);
                 }
                 """));
-        var method = compilation.GetTypeByMetadataName("IApi")!.GetMembers("Call").OfType<IMethodSymbol>().Single();
+        var typeByMetadataName = compilation.RequireType("IApi");
+        var method = typeByMetadataName.GetMembers("Call").OfType<IMethodSymbol>().Single();
         var generic = AnalyzerExplanation.Describe(method, new((AnalyzerFallbackReason)int.MaxValue, -1)).Problem;
 
         foreach (var reason in Enum.GetValues<AnalyzerFallbackReason>())
@@ -224,7 +225,8 @@ public sealed class GeneratedRequestBuildingFallbackReasonTests
                     Task<string> Call(int value);
                 }
                 """));
-        var sourceMethod = compilation.GetTypeByMetadataName("IApi")!.GetMembers("Call").OfType<IMethodSymbol>().Single();
+        var typeByMetadataName = compilation.RequireType("IApi");
+        var sourceMethod = typeByMetadataName.GetMembers("Call").OfType<IMethodSymbol>().Single();
         var metadataMethod = compilation.GetSpecialType(SpecialType.System_Object).GetMembers(nameof(ToString)).OfType<IMethodSymbol>().Single();
 
         var paged = AnalyzerExplanation.Locate(sourceMethod, new(AnalyzerFallbackReason.InvalidPagedMethod, -1), null);
@@ -292,7 +294,8 @@ public sealed class GeneratedRequestBuildingFallbackReasonTests
     /// <returns>A task representing the asynchronous assertion.</returns>
     private static async Task AssertFallback(Diagnostic diagnostic, string reason, string locationText, Compatibility compatibility)
     {
-        var text = await diagnostic.Location.SourceTree!.GetTextAsync();
+        var sourceTree = await Assert.That(diagnostic.Location.SourceTree).IsNotNull();
+        var text = await sourceTree.GetTextAsync();
         var located = text.ToString(diagnostic.Location.SourceSpan);
         var message = diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
 

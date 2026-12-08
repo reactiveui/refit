@@ -75,8 +75,8 @@ public static partial class GeneratedRequestRunner
     public static string RequireAbsoluteUrl(object? url)
     {
         var text = url is Uri uri ? uri.OriginalString : url as string;
-        return Uri.TryCreate(text, UriKind.Absolute, out _)
-            ? text!
+        return text is not null && Uri.TryCreate(text, UriKind.Absolute, out _)
+            ? text
             : throw new ArgumentException(FormatAbsoluteUrlError(url), nameof(url));
     }
 

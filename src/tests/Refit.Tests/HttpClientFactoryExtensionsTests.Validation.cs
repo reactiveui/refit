@@ -16,58 +16,58 @@ public partial class HttpClientFactoryExtensionsTests
     [SuppressMessage("Usage", "CA2263:Prefer generic overload", Justification = "Test intentionally exercises the non-generic Type overload.")]
     private static async Task AssertValidServicesRejectNullInterfaceAndSettings(IServiceCollection services)
     {
-        await Assert.That(() => services.AddRefitClient(null!)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => services.AddKeyedRefitClient(typeof(IFooWithOtherAttribute), null!))
+        await Assert.That(() => services.AddRefitClient(NullArgument.Of<Type>())).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => services.AddKeyedRefitClient(typeof(IFooWithOtherAttribute), null))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => services.AddKeyedRefitClient<IFooWithOtherAttribute>(null!))
+        await Assert.That(() => services.AddKeyedRefitClient<IFooWithOtherAttribute>(null))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => services.AddKeyedRefitClient<IFooWithOtherAttribute>(null!, new RefitSettings()))
+        await Assert.That(() => services.AddKeyedRefitClient<IFooWithOtherAttribute>(null, new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient<IFooWithOtherAttribute>(
-                    null!,
+                    null,
                     static _ => null))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => services.AddKeyedRefitClient(null!, ServiceKey))
+        await Assert.That(() => services.AddKeyedRefitClient(NullArgument.Of<Type>(), ServiceKey))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => services.AddRefitClient(null!, new RefitSettings()))
+        await Assert.That(() => services.AddRefitClient(NullArgument.Of<Type>(), new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => services.AddRefitClient(null!, new RefitSettings(), ServiceClientName))
+        await Assert.That(() => services.AddRefitClient(NullArgument.Of<Type>(), new RefitSettings(), ServiceClientName))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     (Func<IServiceProvider, RefitSettings?>?)null))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     (Func<IServiceProvider, RefitSettings?>?)null,
                     ServiceClientName))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient(
                     typeof(IFooWithOtherAttribute),
-                    null!,
+                    null,
                     new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient(
                     typeof(IFooWithOtherAttribute),
-                    null!,
+                    null,
                     new RefitSettings(),
                     ServiceClientName))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient(
                     typeof(IFooWithOtherAttribute),
-                    null!,
+                    null,
                     (Func<IServiceProvider, RefitSettings?>?)null))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient(
                     typeof(IFooWithOtherAttribute),
-                    null!,
+                    null,
                     (Func<IServiceProvider, RefitSettings?>?)null,
                     ServiceClientName))
             .ThrowsExactly<ArgumentNullException>();
@@ -81,26 +81,26 @@ public partial class HttpClientFactoryExtensionsTests
     {
         await Assert.That(
                 () => services.AddKeyedRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     ServiceKey,
                     new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     ServiceKey,
                     new RefitSettings(),
                     ServiceClientName))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     ServiceKey,
                     (Func<IServiceProvider, RefitSettings?>?)null))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => services.AddKeyedRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     ServiceKey,
                     (Func<IServiceProvider, RefitSettings?>?)null,
                     ServiceClientName))
@@ -219,48 +219,48 @@ public partial class HttpClientFactoryExtensionsTests
     [SuppressMessage("Usage", "CA2263:Prefer generic overload", Justification = "Test intentionally exercises the non-generic Type overload.")]
     private static async Task AssertValidBuilderRejectsNullArguments(IHttpClientBuilder builder)
     {
-        await Assert.That(() => builder.AddRefitClient(null!)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => builder.AddKeyedRefitClient(typeof(IFooWithOtherAttribute), null!))
+        await Assert.That(() => builder.AddRefitClient(NullArgument.Of<Type>())).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => builder.AddKeyedRefitClient(typeof(IFooWithOtherAttribute), null))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => builder.AddKeyedRefitClient<IFooWithOtherAttribute>(null!))
+        await Assert.That(() => builder.AddKeyedRefitClient<IFooWithOtherAttribute>(null))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => builder.AddKeyedRefitClient<IFooWithOtherAttribute>(null!, new RefitSettings()))
+        await Assert.That(() => builder.AddKeyedRefitClient<IFooWithOtherAttribute>(null, new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => builder.AddKeyedRefitClient<IFooWithOtherAttribute>(
-                    null!,
+                    null,
                     static _ => null))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => builder.AddKeyedRefitClient(null!, BuilderKey))
+        await Assert.That(() => builder.AddKeyedRefitClient(NullArgument.Of<Type>(), BuilderKey))
             .ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => builder.AddRefitClient(null!, new RefitSettings()))
+        await Assert.That(() => builder.AddRefitClient(NullArgument.Of<Type>(), new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => builder.AddRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     (Func<IServiceProvider, RefitSettings?>?)null))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => builder.AddKeyedRefitClient(
                     typeof(IFooWithOtherAttribute),
-                    null!,
+                    null,
                     new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => builder.AddKeyedRefitClient(
                     typeof(IFooWithOtherAttribute),
-                    null!,
+                    null,
                     (Func<IServiceProvider, RefitSettings?>?)null))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => builder.AddKeyedRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     BuilderKey,
                     new RefitSettings()))
             .ThrowsExactly<ArgumentNullException>();
         await Assert.That(
                 () => builder.AddKeyedRefitClient(
-                    null!,
+                    NullArgument.Of<Type>(),
                     BuilderKey,
                     (Func<IServiceProvider, RefitSettings?>?)null))
             .ThrowsExactly<ArgumentNullException>();

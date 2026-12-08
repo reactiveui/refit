@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 using System.Collections.Specialized;
 using System.Globalization;
-using System.Web;
 
 namespace Refit.Documentation.Paging;
 
@@ -27,9 +26,9 @@ internal static class GcsMock
     /// <returns>The JSON response.</returns>
     internal static HttpResponseMessage Serve(HttpRequestMessage request)
     {
-        NameValueCollection query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
-        int maxResults = int.Parse(query["maxResults"]!, CultureInfo.InvariantCulture);
-        int start = string.IsNullOrEmpty(query["pageToken"]) ? 0 : int.Parse(query["pageToken"]![TokenPrefix.Length..], CultureInfo.InvariantCulture);
+        NameValueCollection query = MockQuery.Parse(request);
+        int maxResults = MockQuery.RequiredInt(query, "maxResults");
+        int start = MockQuery.Optional(query, "pageToken") is { } token ? int.Parse(token[TokenPrefix.Length..], CultureInfo.InvariantCulture) : 0;
         int end = Math.Min(start + maxResults, ObjectCount);
 
         GcsObjectList list = new() { Kind = "storage#objects" };

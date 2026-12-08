@@ -208,7 +208,12 @@ internal static class Multipart
         SampleCheck.Equal(TextMediaType, standalone.Headers.ContentType?.MediaType);
         TextPart named = new(Greeting, string.Empty, "application/x-sample", "chosen");
         using HttpRequestMessage request = await api.BuildAsync(named);
-        using IEnumerator<HttpContent> parts = ((MultipartFormDataContent)request.Content!).GetEnumerator();
+        if (request.Content is not MultipartFormDataContent multipart)
+        {
+            throw new InvalidOperationException("A [Multipart] request carries multipart content.");
+        }
+
+        using IEnumerator<HttpContent> parts = multipart.GetEnumerator();
         SampleCheck.Equal(true, parts.MoveNext());
         HttpContent part = parts.Current;
         SampleCheck.Equal(false, parts.MoveNext());

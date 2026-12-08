@@ -66,11 +66,11 @@ public partial class GeneratedRequestRunnerTests
 
                 // ApiResponse separates an unsuccessful read from the HTTP status code.
                 using var result = await GeneratedRequestRunner.SendAsync<ApiResponse<JsonLineRecord>, JsonLineRecord>(client, request, settings, true, false, false, cancellationToken);
-                await Assert.That(result!.Error is null).IsEqualTo(expectedSuccess);
+                await Assert.That(result?.Error is null).IsEqualTo(expectedSuccess);
 
                 // With limits off, deserialization keeps the original empty-body shortcut.
                 var empty = limit is null && declaredLength == 0;
-                await Assert.That(result.Content?.Name).IsEqualTo(expectedSuccess && !empty ? body : null);
+                await Assert.That(result?.Content?.Name).IsEqualTo(expectedSuccess && !empty ? body : null);
             });
 
     /// <summary>Verifies each subscription starts its own request and receives the accepted prefix before the frame error.</summary>

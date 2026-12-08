@@ -189,8 +189,8 @@ public partial class NextLinkOriginPolicyTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(failure!.Message.Contains("https://evil.example.net", StringComparison.Ordinal)).IsTrue();
-            await Assert.That(failure.Message.Contains("secret=abc", StringComparison.Ordinal)).IsFalse();
+            await Assert.That(failure?.Message?.Contains("https://evil.example.net", StringComparison.Ordinal)).IsTrue();
+            await Assert.That(failure?.Message?.Contains("secret=abc", StringComparison.Ordinal)).IsFalse();
         }
     }
 
@@ -224,7 +224,7 @@ public partial class NextLinkOriginPolicyTests
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
     public async Task IsAllowed_NullLink_Throws() =>
-        await Assert.That(static () => NextLinkOriginPolicy.Unrestricted.IsAllowed(null!)).Throws<ArgumentNullException>();
+        await Assert.That(static () => NextLinkOriginPolicy.Unrestricted.IsAllowed(NullArgument.Of<Uri>())).Throws<ArgumentNullException>();
 
     /// <summary>Verifies an allow-list without origins is rejected.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
@@ -236,13 +236,13 @@ public partial class NextLinkOriginPolicyTests
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
     public async Task Allow_NullOrigin_Throws() =>
-        await Assert.That(static () => NextLinkOriginPolicy.Allow(ApiOriginUri, null!)).Throws<ArgumentNullException>();
+        await Assert.That(static () => NextLinkOriginPolicy.Allow(ApiOriginUri, NullArgument.Of<Uri>())).Throws<ArgumentNullException>();
 
     /// <summary>Verifies a null origin array is rejected.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
     public async Task Allow_NullArray_Throws() =>
-        await Assert.That(static () => NextLinkOriginPolicy.Allow(null!)).Throws<ArgumentNullException>();
+        await Assert.That(static () => NextLinkOriginPolicy.Allow(NullArgument.Of<Uri[]>())).Throws<ArgumentNullException>();
 
     /// <summary>Verifies an origin that is relative or not http or https is rejected.</summary>
     /// <param name="origin">The invalid origin under test.</param>

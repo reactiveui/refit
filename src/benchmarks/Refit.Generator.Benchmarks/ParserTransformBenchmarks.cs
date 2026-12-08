@@ -7,6 +7,7 @@ using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Refit.Benchmarks;
 
 namespace Refit.Generator.Benchmarks;
 
@@ -20,7 +21,7 @@ namespace Refit.Generator.Benchmarks;
 public class ParserTransformBenchmarks
 {
     /// <summary>The compilation the parser transform runs against.</summary>
-    private CSharpCompilation _compilation = null!;
+    private CSharpCompilation? _compilation;
 
     /// <summary>The pre-collected syntactic candidates fed to the transform.</summary>
     private (ImmutableArray<MethodDeclarationSyntax> Methods, ImmutableArray<InterfaceDeclarationSyntax> Interfaces) _candidates;
@@ -41,5 +42,6 @@ public class ParserTransformBenchmarks
     /// <returns>The parsed interface count, consumed so the transform is not elided and no model is boxed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public int Parse() => GeneratorHarness.Parse(_compilation, _candidates).Interfaces.Length;
+    public int Parse() =>
+        GeneratorHarness.Parse(GlobalSetupState.Require(_compilation), _candidates).Interfaces.Length;
 }

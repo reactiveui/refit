@@ -90,7 +90,7 @@ public sealed partial class SystemTextJsonQueryConverterTests
     private static string Flatten<T>(T? value, RefitSettings settings)
     {
         var builder = new GeneratedQueryStringBuilder(Path);
-        new SystemTextJsonQueryConverter<T>().Flatten(value!, string.Empty, ref builder, settings);
+        new SystemTextJsonQueryConverter<T?>().Flatten(value, string.Empty, ref builder, settings);
         return builder.Build();
     }
 

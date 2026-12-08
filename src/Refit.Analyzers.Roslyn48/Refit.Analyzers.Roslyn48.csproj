@@ -26,6 +26,7 @@
     <Compile Include="..\InterfaceStubGenerator.Shared\ReturnTypeAdapterParsing.cs" LinkBase="InterfaceStubGenerator.Shared" />
     <Compile Include="..\InterfaceStubGenerator.Shared\AssemblyAliasQualification.cs" LinkBase="InterfaceStubGenerator.Shared" />
     <Compile Include="..\InterfaceStubGenerator.Shared\RequestParsing.cs" LinkBase="InterfaceStubGenerator.Shared" />
+    <Compile Include="..\InterfaceStubGenerator.Shared\MetadataIdentifierValidation.cs" LinkBase="InterfaceStubGenerator.Shared" />
     <Compile Include="..\InterfaceStubGenerator.Shared\RequestParameterParsing.cs" LinkBase="InterfaceStubGenerator.Shared" />
     <Compile Include="..\InterfaceStubGenerator.Shared\RequestParameterKindParsing.cs" LinkBase="InterfaceStubGenerator.Shared" />
     <Compile Include="..\InterfaceStubGenerator.Shared\HttpMethodAttributeParsing.cs" LinkBase="InterfaceStubGenerator.Shared" />

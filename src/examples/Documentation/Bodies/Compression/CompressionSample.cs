@@ -72,8 +72,13 @@ internal static class CompressionSample
     /// <returns>Whether the restored JSON matches.</returns>
     private static async Task<bool> CheckDecodedAsync(HttpRequestMessage request)
     {
-        await using Stream source = await request.Content!.ReadAsStreamAsync();
-        await using Stream decoded = CreateDecoder(source, request.Content);
+        if (request.Content is not { } content)
+        {
+            return false;
+        }
+
+        await using Stream source = await content.ReadAsStreamAsync();
+        await using Stream decoded = CreateDecoder(source, content);
         using StreamReader reader = new(decoded);
         return await reader.ReadToEndAsync() == PersonJson;
     }

@@ -135,7 +135,7 @@ internal static class QueryParameterEmission
         }
 
         // A generated path parameter without a rendering strategy of its own is an object whose properties bind placeholders.
-        foreach (var binding in parameter.Path.PathObjectBindings!)
+        foreach (var binding in parameter.Path.PathObjectBindings ?? [])
         {
             if (binding.ValueFormat.Kind != InlineFormatKind.FormatterOnly)
             {
@@ -263,15 +263,15 @@ internal static class QueryParameterEmission
                     break;
                 }
 
-            case QueryParameterShape.Dictionary:
+            case QueryParameterShape.Dictionary when query.Dictionary is { } dictionary:
                 {
-                    QueryDictionaryEmission.AppendDictionaryQueryStatements(sb, parameter, query, providerField, emission);
+                    QueryDictionaryEmission.AppendDictionaryQueryStatements(sb, parameter, query, dictionary, providerField, emission);
                     break;
                 }
 
-            case QueryParameterShape.Converter:
+            case QueryParameterShape.Converter when query.Converter is { } converter:
                 {
-                    AppendConverterQueryStatements(sb, parameter, query, emission);
+                    AppendConverterQueryStatements(sb, parameter, converter, emission);
                     break;
                 }
 
@@ -512,15 +512,14 @@ internal static class QueryParameterEmission
     /// <summary>Appends the statement delegating one converter-bound parameter to its <c>IQueryConverter&lt;T&gt;</c>.</summary>
     /// <param name="sb">The statement builder.</param>
     /// <param name="parameter">The parameter model.</param>
-    /// <param name="query">The query-binding metadata.</param>
+    /// <param name="converter">The converter the parameter is bound to.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
     internal static void AppendConverterQueryStatements(
         PooledStringBuilder sb,
         in RequestParameterModel parameter,
-        QueryParameterModel query,
+        QueryConverterModel converter,
         in InlineValueEmission emission)
     {
-        var converter = query.Converter!;
         var bodyIndent = SpanBufferEmission.Indent(Emitter.MethodBodyIndentation);
         var guarded = parameter.Identity.CanBeNull;
         var indent = guarded ? $"{bodyIndent}    " : bodyIndent;

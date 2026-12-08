@@ -231,19 +231,19 @@ public sealed partial class StreamingReplyTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ReplyStreamRejectsNullSource() =>
-        await Assert.That(static () => Reply.Stream(null!)).Throws<ArgumentNullException>();
+        await Assert.That(static () => Reply.Stream(NullArgument.Of<StreamSource>())).Throws<ArgumentNullException>();
 
     /// <summary>Verifies <see cref="Reply.JsonLines{T}"/> rejects a null item sequence.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ReplyJsonLinesRejectsNullItems() =>
-        await Assert.That(static () => Reply.JsonLines<User>(null!)).Throws<ArgumentNullException>();
+        await Assert.That(static () => Reply.JsonLines(NullArgument.Of<IEnumerable<User>>())).Throws<ArgumentNullException>();
 
     /// <summary>Verifies <see cref="Reply.ServerSentEvents{T}"/> rejects a null item sequence.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ReplyServerSentEventsRejectsNullItems() =>
-        await Assert.That(static () => Reply.ServerSentEvents<User>(null!)).Throws<ArgumentNullException>();
+        await Assert.That(static () => Reply.ServerSentEvents(NullArgument.Of<IEnumerable<User>>())).Throws<ArgumentNullException>();
 
     /// <summary>Collects an asynchronous sequence into a list.</summary>
     /// <typeparam name="T">The element type.</typeparam>

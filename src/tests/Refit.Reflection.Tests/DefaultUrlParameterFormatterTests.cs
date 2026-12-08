@@ -36,9 +36,10 @@ public partial class DefaultUrlParameterFormatterTests
 
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTime))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTime,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTime))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsNull();
@@ -53,9 +54,10 @@ public partial class DefaultUrlParameterFormatterTests
 
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTime))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTime,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTime))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("08/21/2023 00:00:00");
@@ -70,9 +72,10 @@ public partial class DefaultUrlParameterFormatterTests
 
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTimeWithAttributeFormatYear,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("2023");
@@ -88,9 +91,10 @@ public partial class DefaultUrlParameterFormatterTests
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
         urlParameterFormatter.AddFormat<DateTime>(GeneralDateFormat);
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTimeWithAttributeFormatYear,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("2023");
@@ -106,9 +110,10 @@ public partial class DefaultUrlParameterFormatterTests
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
         urlParameterFormatter.AddFormat<DefaultUrlParameterFormatterTestRequest, DateTime>(GeneralDateFormat);
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTimeWithAttributeFormatYear,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("2023");
@@ -125,9 +130,10 @@ public partial class DefaultUrlParameterFormatterTests
         urlParameterFormatter.AddFormat<DateTime>(GeneralDateFormat);
         urlParameterFormatter.AddFormat<DefaultUrlParameterFormatterTestRequest, DateTime>(GeneralDateFormat);
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTimeWithAttributeFormatYear,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTimeWithAttributeFormatYear))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("2023");
@@ -143,9 +149,10 @@ public partial class DefaultUrlParameterFormatterTests
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
         urlParameterFormatter.AddFormat<DateTime>("yyyy");
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTime))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTime,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTime))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("2023");
@@ -161,9 +168,10 @@ public partial class DefaultUrlParameterFormatterTests
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
         urlParameterFormatter.AddFormat<DefaultUrlParameterFormatterTestRequest, DateTime>("yyyy");
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTime))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTime,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTime))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("2023");
@@ -180,9 +188,10 @@ public partial class DefaultUrlParameterFormatterTests
         urlParameterFormatter.AddFormat<DateTime>(GeneralDateFormat);
         urlParameterFormatter.AddFormat<DefaultUrlParameterFormatterTestRequest, DateTime>("yyyy");
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.DateTime))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.DateTime,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.DateTime))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("2023");
@@ -204,7 +213,8 @@ public partial class DefaultUrlParameterFormatterTests
         var parameters = new DefaultUrlParameterFormatterTestRequest { DateTime = new DateTime(2023, 8, 21, 0, 0, 0, DateTimeKind.Unspecified), };
 
         var output = await factory([parameters]);
-        var uri = new Uri(new(BaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseUrl), requestUri);
 
         await Assert.That(uri.Query).IsEqualTo(
             "?DateTime=2023");
@@ -233,7 +243,8 @@ public partial class DefaultUrlParameterFormatterTests
         };
 
         var output = await factory([parameters]);
-        var uri = new Uri(new(BaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseUrl), requestUri);
 
         await Assert.That(uri.Query).IsEqualTo(
             "?DateTimeCollection=2023%2C2024");
@@ -259,7 +270,8 @@ public partial class DefaultUrlParameterFormatterTests
         };
 
         var output = await factory([parameters]);
-        var uri = new Uri(new(BaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseUrl), requestUri);
 
         await Assert.That(uri.Query).IsEqualTo(
             "?DateTimeDictionary.1=2023&DateTimeDictionary.2=2024");
@@ -289,7 +301,8 @@ public partial class DefaultUrlParameterFormatterTests
         };
 
         var output = await factory([parameters]);
-        var uri = new Uri(new(BaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseUrl), requestUri);
 
         await Assert.That(uri.Query).IsEqualTo(
             "?DateTimeKeyedDictionary.2023=1&DateTimeKeyedDictionary.2024=2");
@@ -304,9 +317,10 @@ public partial class DefaultUrlParameterFormatterTests
 
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.Flags))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.Flags,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.Flags))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("First, Second");
@@ -321,9 +335,10 @@ public partial class DefaultUrlParameterFormatterTests
 
         var urlParameterFormatter = new DefaultUrlParameterFormatter();
 
+        var propertyValue = await Assert.That(parameters.GetType().GetProperty(nameof(parameters.Flags))).IsNotNull();
         var output = urlParameterFormatter.Format(
             parameters.Flags,
-            new CachedAttributeProvider(parameters.GetType().GetProperty(nameof(parameters.Flags))!),
+            new CachedAttributeProvider(propertyValue),
             parameters.GetType());
 
         await Assert.That(output).IsEqualTo("-1");

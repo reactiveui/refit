@@ -63,7 +63,8 @@ public sealed partial class StreamSourceTests
         source.Release(new User(1, "a"));
         var bytes = await source.ReadChunkAsync(CancellationToken.None);
 
-        await Assert.That(Encoding.UTF8.GetString(bytes!)).IsEqualTo("{\"id\":1,\"login\":\"a\"}\n");
+        var value = RequireChunk(bytes);
+        await Assert.That(Encoding.UTF8.GetString(value)).IsEqualTo("{\"id\":1,\"login\":\"a\"}\n");
     }
 
     /// <summary>Verifies a server-sent event frames every line of a multi-line payload with a <c>data:</c> prefix.</summary>
@@ -76,7 +77,8 @@ public sealed partial class StreamSourceTests
 
         source.Release(new User(1, "a"));
         var bytes = await source.ReadChunkAsync(CancellationToken.None);
-        var text = Encoding.UTF8.GetString(bytes!);
+        var value = RequireChunk(bytes);
+        var text = Encoding.UTF8.GetString(value);
 
         foreach (var line in text.TrimEnd('\n').Split('\n'))
         {
@@ -97,7 +99,8 @@ public sealed partial class StreamSourceTests
         source.Complete();
         var bytes = await source.ReadChunkAsync(CancellationToken.None);
 
-        await Assert.That(Encoding.UTF8.GetString(bytes!)).IsEqualTo("[]");
+        var value = RequireChunk(bytes);
+        await Assert.That(Encoding.UTF8.GetString(value)).IsEqualTo("[]");
         var end = await source.ReadChunkAsync(CancellationToken.None);
         await Assert.That(end).IsNull();
     }
@@ -115,9 +118,12 @@ public sealed partial class StreamSourceTests
         source.Release(new User(SecondId, "b"));
         source.Complete();
 
-        var first = Encoding.UTF8.GetString((await source.ReadChunkAsync(CancellationToken.None))!);
-        var second = Encoding.UTF8.GetString((await source.ReadChunkAsync(CancellationToken.None))!);
-        var closing = Encoding.UTF8.GetString((await source.ReadChunkAsync(CancellationToken.None))!);
+        var value = RequireChunk(await source.ReadChunkAsync(CancellationToken.None));
+        var first = Encoding.UTF8.GetString(value);
+        var value2 = RequireChunk(await source.ReadChunkAsync(CancellationToken.None));
+        var second = Encoding.UTF8.GetString(value2);
+        var value3 = RequireChunk(await source.ReadChunkAsync(CancellationToken.None));
+        var closing = Encoding.UTF8.GetString(value3);
 
         await Assert.That(first).IsEqualTo("[{\"id\":1,\"login\":\"a\"}");
         await Assert.That(second).IsEqualTo(",{\"id\":2,\"login\":\"b\"}");
@@ -135,7 +141,8 @@ public sealed partial class StreamSourceTests
         source.ReleaseText("raw-text");
         var bytes = await source.ReadChunkAsync(CancellationToken.None);
 
-        await Assert.That(Encoding.UTF8.GetString(bytes!)).IsEqualTo("raw-text");
+        var value = RequireChunk(bytes);
+        await Assert.That(Encoding.UTF8.GetString(value)).IsEqualTo("raw-text");
     }
 
     /// <summary>Verifies raw bytes are sent as-is.</summary>
@@ -164,7 +171,7 @@ public sealed partial class StreamSourceTests
         source.ReleaseBytes([]);
         var bytes = await source.ReadChunkAsync(CancellationToken.None);
 
-        await Assert.That(bytes!.Length).IsEqualTo(0);
+        await Assert.That(bytes?.Length).IsEqualTo(0);
     }
 
     /// <summary>Verifies <see cref="StreamSource.ReleaseText"/> rejects a null argument.</summary>
@@ -174,7 +181,7 @@ public sealed partial class StreamSourceTests
     {
         var source = new StreamSource();
 
-        await Assert.That(() => source.ReleaseText(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => source.ReleaseText(NullArgument.Of<string>())).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies <see cref="StreamSource.ReleaseBytes"/> rejects a null argument.</summary>
@@ -184,7 +191,7 @@ public sealed partial class StreamSourceTests
     {
         var source = new StreamSource();
 
-        await Assert.That(() => source.ReleaseBytes(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => source.ReleaseBytes(NullArgument.Of<byte[]>())).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies <see cref="StreamSource.Fail(Exception)"/> rejects a null argument.</summary>
@@ -194,7 +201,7 @@ public sealed partial class StreamSourceTests
     {
         var source = new StreamSource();
 
-        await Assert.That(() => source.Fail(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => source.Fail(NullArgument.Of<Exception>())).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies releasing after the body ended throws.</summary>
@@ -224,8 +231,10 @@ public sealed partial class StreamSourceTests
         source.ReleaseText("b");
         source.Disconnect();
 
-        await Assert.That(Encoding.UTF8.GetString((await source.ReadChunkAsync(CancellationToken.None))!)).IsEqualTo("a");
-        await Assert.That(Encoding.UTF8.GetString((await source.ReadChunkAsync(CancellationToken.None))!)).IsEqualTo("b");
+        var value = RequireChunk(await source.ReadChunkAsync(CancellationToken.None));
+        await Assert.That(Encoding.UTF8.GetString(value)).IsEqualTo("a");
+        var value2 = RequireChunk(await source.ReadChunkAsync(CancellationToken.None));
+        await Assert.That(Encoding.UTF8.GetString(value2)).IsEqualTo("b");
 #if NET8_0_OR_GREATER
         await Assert.That(async () => await source.ReadChunkAsync(CancellationToken.None)).ThrowsExactly<HttpIOException>();
 #else
@@ -245,7 +254,8 @@ public sealed partial class StreamSourceTests
         source.ReleaseText("x");
         source.Fail(error);
 
-        await Assert.That(Encoding.UTF8.GetString((await source.ReadChunkAsync(CancellationToken.None))!)).IsEqualTo("x");
+        var value = RequireChunk(await source.ReadChunkAsync(CancellationToken.None));
+        await Assert.That(Encoding.UTF8.GetString(value)).IsEqualTo("x");
         await Assert.That(async () => await source.ReadChunkAsync(CancellationToken.None)).ThrowsExactly<InvalidTimeZoneException>();
     }
 
@@ -304,7 +314,8 @@ public sealed partial class StreamSourceTests
         source.ReleaseText("late-arrival");
         var bytes = await pending;
 
-        await Assert.That(Encoding.UTF8.GetString(bytes!)).IsEqualTo("late-arrival");
+        var value = RequireChunk(bytes);
+        await Assert.That(Encoding.UTF8.GetString(value)).IsEqualTo("late-arrival");
     }
 
     /// <summary>Verifies cancelling a stalled read throws without consuming the parked waiter for other readers.</summary>
@@ -336,7 +347,9 @@ public sealed partial class StreamSourceTests
         source.ReleaseText("one");
         source.ReleaseText("two");
 
-        var results = new[] { Encoding.UTF8.GetString((await first)!), Encoding.UTF8.GetString((await second)!) };
+        var value = RequireChunk(await first);
+        var value2 = RequireChunk(await second);
+        var results = new[] { Encoding.UTF8.GetString(value), Encoding.UTF8.GetString(value2) };
         Array.Sort(results, StringComparer.Ordinal);
 
         await Assert.That(results[0]).IsEqualTo("one");
@@ -369,4 +382,11 @@ public sealed partial class StreamSourceTests
         await Assert.That(end).IsNull();
         await Assert.That(source.ReadChunks).IsEqualTo(ExpectedReadChunks);
     }
+
+    /// <summary>Gets a chunk the source was expected to return.</summary>
+    /// <param name="chunk">The chunk read from the source, or <see langword="null"/> when the stream ended.</param>
+    /// <returns>The chunk.</returns>
+    /// <exception cref="InvalidOperationException">The stream ended before the expected chunk.</exception>
+    private static byte[] RequireChunk(byte[]? chunk) =>
+        chunk ?? throw new InvalidOperationException("The stream ended before the expected chunk.");
 }

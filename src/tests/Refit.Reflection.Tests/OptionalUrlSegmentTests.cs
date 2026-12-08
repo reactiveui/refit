@@ -123,8 +123,9 @@ public sealed class OptionalUrlSegmentTests
     {
         var builder = new RequestBuilderImplementation<IOptionalSegmentApi>();
         var factory = builder.BuildRequestFactoryForMethod(method);
-        var request = await factory(arguments!);
-        return new Uri(new("http://api/"), request.RequestUri!).PathAndQuery;
+        var request = await factory(NullArgument.InArray(arguments));
+        var requestUri = await Assert.That(request.RequestUri).IsNotNull();
+        return new Uri(new("http://api/"), requestUri).PathAndQuery;
     }
 
     /// <summary>Drives a call on a source-generated client and returns the captured relative path and query.</summary>
@@ -147,6 +148,7 @@ public sealed class OptionalUrlSegmentTests
 
         var fixture = handler.CreateGeneratedClient<IOptionalSegmentApi>(BaseUrl);
         await call(fixture);
-        return captured!.PathAndQuery;
+        var captured2 = await Assert.That(captured).IsNotNull();
+        return captured2.PathAndQuery;
     }
 }
