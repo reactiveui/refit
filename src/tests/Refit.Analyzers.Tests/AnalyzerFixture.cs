@@ -204,12 +204,12 @@ internal static class AnalyzerFixture
           """;
 
     /// <summary>An analyzer-config options provider that exposes a single global option.</summary>
-    /// <param name="key">The global option key.</param>
-    /// <param name="value">The global option value.</param>
-    private sealed class TestAnalyzerConfigOptionsProvider(string key, string value) : AnalyzerConfigOptionsProvider
+    /// <param name="optionKey">The global option key.</param>
+    /// <param name="optionValue">The global option value.</param>
+    private sealed class TestAnalyzerConfigOptionsProvider(string optionKey, string optionValue) : AnalyzerConfigOptionsProvider
     {
         /// <inheritdoc/>
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new TestAnalyzerConfigOptions(key, value);
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new TestAnalyzerConfigOptions(optionKey, optionValue);
 
         /// <inheritdoc/>
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
