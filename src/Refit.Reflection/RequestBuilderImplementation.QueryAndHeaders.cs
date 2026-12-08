@@ -135,7 +135,7 @@ internal partial class RequestBuilderImplementation
             ? CreateQueryString(queryParamsToAdd)
             : string.Empty;
 
-        ret.RequestUri = new(path + query, UriKind.Relative);
+        ret.RequestUri = RelativeRequestUri.Create(path + query);
     }
 
     /// <summary>Assigns the request URI directly from a <c>[Url]</c> parameter's absolute value, appending any

@@ -27,6 +27,25 @@ internal interface INetFrameworkSmokeApi
     [Get("/search")]
     Task<string> SearchAsync(string q, int page);
 
+    /// <summary>Fetches a caller-supplied path through a root catch-all.</summary>
+    /// <param name="path">The caller-supplied path.</param>
+    /// <returns>The raw response body.</returns>
+    [Get("/{**path}")]
+    Task<string> GetCatchAllAsync(string path);
+
+    /// <summary>Fetches a caller-encoded path through a root catch-all, used verbatim.</summary>
+    /// <param name="path">The caller-supplied, already encoded path.</param>
+    /// <returns>The raw response body.</returns>
+    [Get("/{**path}")]
+    Task<string> GetEncodedCatchAllAsync([Encoded] string path);
+
+    /// <summary>Fetches a caller-encoded path through a root catch-all that is re-encoded as unescaped.</summary>
+    /// <param name="path">The caller-supplied, already encoded path.</param>
+    /// <returns>The raw response body.</returns>
+    [Get("/{**path}")]
+    [QueryUriFormat(UriFormat.Unescaped)]
+    Task<string> GetEncodedUnescapedCatchAllAsync([Encoded] string path);
+
     /// <summary>Fetches a todo whose response body never arrives.</summary>
     /// <param name="cancellationToken">A token that cancels the request, including reading the body.</param>
     /// <returns>The fetched todo; the call only ends when it is cancelled.</returns>

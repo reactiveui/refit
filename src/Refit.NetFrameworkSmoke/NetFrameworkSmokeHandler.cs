@@ -15,6 +15,9 @@ internal sealed class NetFrameworkSmokeHandler : HttpMessageHandler
     /// <summary>Gets a value indicating whether the generated query string matched the expected shape.</summary>
     internal bool SawExpectedQuery { get; private set; }
 
+    /// <summary>Gets the absolute URI of the most recent request.</summary>
+    internal Uri? LastRequestUri { get; private set; }
+
     /// <summary>Gets the body served for <c>/stalled</c>, which never delivers a byte until it is disposed.</summary>
     internal StalledResponseStream StalledBody { get; } = new();
 
@@ -23,6 +26,8 @@ internal sealed class NetFrameworkSmokeHandler : HttpMessageHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
+        LastRequestUri = request.RequestUri;
+
         if (request.RequestUri?.AbsolutePath == "/stalled")
         {
             return new(HttpStatusCode.OK) { Content = new StreamContent(StalledBody) };
@@ -48,7 +53,7 @@ internal sealed class NetFrameworkSmokeHandler : HttpMessageHandler
 
         return request.RequestUri?.AbsolutePath == "/todos/42"
             ? Json("{\"id\":42,\"title\":\"fetched on net framework\"}")
-            : new(HttpStatusCode.NotFound);
+            : new(HttpStatusCode.NotFound) { RequestMessage = request };
     }
 
     /// <summary>Builds an OK response with the given JSON content.</summary>

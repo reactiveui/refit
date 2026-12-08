@@ -10,6 +10,8 @@ const int SearchPage = 3;
 
 const string MissingClientFragment = "doesn't look like a Refit interface";
 
+const string ConfiguredAuthority = "netfx.refit.test";
+
 const int StalledCancelAfterMilliseconds = 200;
 
 const int StalledTimeoutSeconds = 30;
@@ -51,6 +53,21 @@ if (searched != "found" || !handler.SawExpectedQuery)
     throw new InvalidOperationException("The .NET Framework generated query string was not constructed correctly.");
 }
 
+// A caller value that expands to "//host" or "\/host" must not replace the configured host. .NET Framework parses
+// relative references with its own Uri rules, so check both URL resolution modes here as well.
+string[] networkPathValues = ["/attacker.example/collect", "\\/attacker.example/collect", "\\attacker.example/", "%2Fattacker.example/collect"];
+
+foreach (var urlResolution in new[] { UrlResolutionMode.RefitLegacy, UrlResolutionMode.Rfc3986 })
+{
+    var guarded = RestService.ForGenerated<INetFrameworkSmokeApi>(client, new RefitSettings { UrlResolution = urlResolution });
+    foreach (var value in networkPathValues)
+    {
+        await RequireConfiguredHostAsync(() => guarded.GetCatchAllAsync(value), urlResolution, value).ConfigureAwait(false);
+        await RequireConfiguredHostAsync(() => guarded.GetEncodedCatchAllAsync(value), urlResolution, value).ConfigureAwait(false);
+        await RequireConfiguredHostAsync(() => guarded.GetEncodedUnescapedCatchAllAsync(value), urlResolution, value).ConfigureAwait(false);
+    }
+}
+
 // A body that stops arriving must not keep the bounded buffer read alive after the caller cancels. The .NET Framework
 // buffering overload takes no token, so Refit disposes the content to end the read.
 using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(StalledCancelAfterMilliseconds)))
@@ -70,6 +87,26 @@ using (var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(
     catch (OperationCanceledException) when (cancellation.IsCancellationRequested && handler.StalledBody.IsDisposed)
     {
         // Expected: the read was abandoned and its body released.
+    }
+}
+
+// Sends one request and throws when it reached a host other than the configured one. The status is irrelevant: the
+// smoke handler answers unknown paths with 404, and only the URI the request reached is checked.
+async Task RequireConfiguredHostAsync(Func<Task<string>> send, UrlResolutionMode urlResolution, string value)
+{
+    try
+    {
+        _ = await send().ConfigureAwait(false);
+    }
+    catch (ApiException)
+    {
+        // A 404 still proves which host the request reached.
+    }
+
+    if (handler.LastRequestUri?.Authority != ConfiguredAuthority)
+    {
+        throw new InvalidOperationException(
+            $"The .NET Framework {urlResolution} request for '{value}' reached '{handler.LastRequestUri}' instead of the configured host.");
     }
 }
 
