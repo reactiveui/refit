@@ -16,6 +16,8 @@ in the [main README](../README.md).
 
 ## V18.x.x
 
+See the [18.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v18.0.0) on GitHub for every change in that release.
+
 ### Breaking changes in V18.x
 
 Refit 18 comes from a security review. It found places where data the client does not control could push it into
@@ -64,6 +66,8 @@ Requests also stay on the configured host when a route value starts with `//`, `
 change.
 
 ## V17.x.x
+
+See the [17.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v17.0.0) on GitHub for every change in that release.
 
 ### Breaking changes in V17.x
 
@@ -176,6 +180,8 @@ converters, so the System.Text.Json fast path stays available. If your interface
 
 ## V16.x.x
 
+See the [16.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v16.0.0) on GitHub for every change in that release.
+
 ### Breaking changes in V16.x
 
 * **The .NET 11 assemblies are built without runtime-async.** Refit 12.0.0 to 15.2.0 built the .NET 11 assemblies with
@@ -188,6 +194,8 @@ converters, so the System.Text.Json fast path stays available. If your interface
 
 ## V15.x.x
 
+See the [15.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v15.0.0) on GitHub for every change in that release.
+
 ### Breaking changes in V15.x
 
 * **Response buffering now propagates caller cancellation.** If a caller cancels while Refit buffers response content,
@@ -195,6 +203,8 @@ converters, so the System.Text.Json fast path stays available. If your interface
   failures remain best-effort.
 
 ## V14.x.x
+
+See the [14.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v14.0.0) on GitHub for every change in that release.
 
 ### Breaking changes in V14.x
 
@@ -453,6 +463,8 @@ visible in three places.
 
 ## V13.x.x
 
+See the [13.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v13.0.0) on GitHub for every change in that release.
+
 ### Breaking changes in V13.x
 
 Refit 13 hardens the default security posture from a security audit. The new behavior is safe by default; the changes
@@ -489,6 +501,8 @@ The release also adds two opt-in, non-breaking knobs on `RefitSettings` for hard
   `StubApiResponse<T>` for unit-testing code that consumes `IApiResponse<T>`. See
   [Testing your Refit clients](../README.md#testing-your-refit-clients).
 ## V12.x.x
+
+See the [12.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v12.0.0) on GitHub for every change in that release.
 
 ### Breaking changes in V12.x
 
@@ -529,6 +543,8 @@ details.
 
 ## V11.x.x
 
+See the [11.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/v11.0.0) on GitHub for every change in that release.
+
 ### Breaking changes in 11.x
 
 Refit 11 introduces `ApiRequestException` to represent requests that fail before receiving a response from the server.
@@ -556,10 +572,14 @@ the response was received and is successful.
 
 ## Updates in 8.0.x
 
+See the [8.0.0 release notes](https://github.com/reactiveui/refit/releases/tag/8.0.0) on GitHub for every change in that release.
+
 Fixes for some issues experienced, this led to some breaking changes.
 See [Releases](https://github.com/reactiveui/refit/releases) for full details.
 
 ## V6.x.x
+
+See the [6.0.1 release notes](https://github.com/reactiveui/refit/releases/tag/v6.0.1) on GitHub for every change in that release.
 
 Refit 6 requires Visual Studio 16.8 or higher, or the .NET SDK 5.0.100 or higher. It can target any .NET Standard 2.0
 platform.
