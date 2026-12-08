@@ -6,7 +6,7 @@
 
   <PropertyGroup Label="Shared Version Variables">
     <!-- StyleSharp and PerformanceSharp ship from the same repo on a single version line. -->
-    <SharpAnalyzersVersion>5.5.3</SharpAnalyzersVersion>
+    <SharpAnalyzersVersion>5.5.4</SharpAnalyzersVersion>
     <NetFrameworkReferenceAssembliesVersion>1.0.3</NetFrameworkReferenceAssembliesVersion>
   </PropertyGroup>
 
