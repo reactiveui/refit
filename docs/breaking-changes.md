@@ -3,6 +3,7 @@
 Every breaking change and notable addition, newest first. Each major version links back to the feature documentation
 in the [main README](../README.md).
 
+* [V18.x.x](#v18xx)
 * [V17.x.x](#v17xx)
 * [V16.x.x](#v16xx)
 * [V15.x.x](#v15xx)
@@ -12,6 +13,55 @@ in the [main README](../README.md).
 * [V11.x.x](#v11xx)
 * [Updates in 8.0.x](#updates-in-80x)
 * [V6.x.x](#v6xx)
+
+## V18.x.x
+
+### Breaking changes in V18.x
+
+Refit 18 comes from a security review. It found places where data the client does not control could push it into
+unsafe behaviour: a response large enough to use up memory, a paging feed that never ends, or a redirect that gets past
+an origin check. The fixes add limits that are on by default. Every limit can be raised, or turned off with `null`, so
+a client that needs the old behaviour can have it back. Most apps need no changes.
+
+**Response limits**
+
+1. **Responses read as a string or deserialized value are limited to 16 MiB.** A larger body throws
+   `HttpRequestException`; an `IObservable<T>` method ends with `OnError`. Prefer streaming to raising the limit:
+   * Return `IAsyncEnumerable<T>` for a large list. Refit reads a JSON array one element at a time, and JSON Lines and
+     server-sent events by content type. For Rx, wrap it with `StreamingResponse.ToObservable(() => api.StreamRows(token))`
+     to get one `OnNext` per item instead of one `IObservable<List<T>>` value.
+   * Return `Stream`, `HttpContent` or `HttpResponseMessage` for files and exports. Refit does not read these bodies,
+     so set your own limit if the source is not trusted.
+   * Or set `RefitSettings.MaxResponseContentLength` to a higher value, or `null`.
+2. **Streaming frames are limited to 1 MiB each.** This covers JSON Lines and server-sent events. An oversized frame
+   throws `InvalidDataException` (or `OnError`) after the earlier items are delivered. Set
+   `RefitSettings.MaxStreamingFrameLength`. JSON Lines also expects one complete JSON value per line on every target.
+3. **`ApiException.Content` keeps at most 65,536 characters.** Set `RefitSettings.MaxExceptionContentLength` to keep
+   more, or `null` for the whole body.
+
+**Pagination**
+
+4. **Item enumeration skips at most 64 empty pages in a row.** One more throws `InvalidOperationException`; the
+   observer of `ToObservable()` gets `OnError`. `AsPages()` and `ToPageObservable()` are not affected. Call
+   `WithMaxConsecutiveEmptyPages(n)` before enumerating, or pass `null` for the 17.x behaviour.
+5. **Link paging with `SameOrigin` or `Origins` does not follow redirects.** Use the endpoint's final URL, or
+   `AnyOrigin` where no origin rule is needed. For an `HttpClient` that Refit did not build, turn off its redirects and
+   set `RefitSettings.Requests.PaginationClientDisablesAutomaticRedirects = true`; otherwise restricted paging throws
+   `PlatformNotSupportedException`.
+6. **The HTTP client factory's default primary handler is a routing handler.** Code that casts it, for example to
+   `HttpClientHandler`, should supply its own handler with `ConfigurePrimaryHttpMessageHandler` instead.
+
+**Generator and errors**
+
+7. **Query objects expand inline up to 1,024 properties.** A method over the limit reports `RF006` and uses the
+   reflection request builder. Without reflection, write only the keys you need with
+   `[QueryConverter(typeof(MyConverter))]` and an `IQueryConverter<T>`. This build-time limit has no setting.
+8. **`ExceptionRedactor` also runs on transport errors.** It now receives the `ApiRequestException` raised when a
+   request fails before a response arrives. A redactor that assumes every exception is an `ApiException` should check
+   the type first.
+
+Requests also stay on the configured host when a route value starts with `//`, `\/`, `/\` or `\\`. This needs no
+change.
 
 ## V17.x.x
 
