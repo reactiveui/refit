@@ -30,17 +30,21 @@ public sealed class RestServiceRequestOptionMetadataTests
         var generatedFixture = RestService.For<IGitHubApi>(client);
 
         _ = await generatedFixture.GetUser(SampleUserName);
-        var generatedRequest = handler.RequestMessage!;
+        var generatedRequest = handler.RequestMessage;
 
         // Reflection path: the reflection request builder sets the same options from RestMethodInfo metadata.
         var reflectionFixture = new RequestBuilderImplementation<IGitHubApi>();
         var reflectionRun = reflectionFixture.RunRequest(nameof(IGitHubApi.GetUser), "{}");
-        var reflectionRequest = (await reflectionRun([SampleUserName])).RequestMessage!;
+        var reflectionRequest = (await reflectionRun([SampleUserName])).RequestMessage;
 
-        var generatedMethodName = ReadStringOption(generatedRequest, HttpRequestMessageOptions.MethodName);
-        var generatedTemplate = ReadStringOption(generatedRequest, HttpRequestMessageOptions.RelativePathTemplate);
-        var reflectionMethodName = ReadStringOption(reflectionRequest, HttpRequestMessageOptions.MethodName);
-        var reflectionTemplate = ReadStringOption(reflectionRequest, HttpRequestMessageOptions.RelativePathTemplate);
+        var generatedRequest2 = await Assert.That(generatedRequest).IsNotNull();
+        var generatedMethodName = ReadStringOption(generatedRequest2, HttpRequestMessageOptions.MethodName);
+        var generatedRequest3 = await Assert.That(generatedRequest).IsNotNull();
+        var generatedTemplate = ReadStringOption(generatedRequest3, HttpRequestMessageOptions.RelativePathTemplate);
+        var reflectionRequest2 = await Assert.That(reflectionRequest).IsNotNull();
+        var reflectionMethodName = ReadStringOption(reflectionRequest2, HttpRequestMessageOptions.MethodName);
+        var reflectionRequest3 = await Assert.That(reflectionRequest).IsNotNull();
+        var reflectionTemplate = ReadStringOption(reflectionRequest3, HttpRequestMessageOptions.RelativePathTemplate);
 
         await Assert.That(generatedMethodName).IsEqualTo(nameof(IGitHubApi.GetUser));
         await Assert.That(generatedTemplate).IsEqualTo(GetUserRouteTemplate);
@@ -50,8 +54,9 @@ public sealed class RestServiceRequestOptionMetadataTests
         await Assert.That(reflectionTemplate).IsEqualTo(generatedTemplate);
 
         // The template stays low-cardinality; the filled request URI resolves the placeholder to the argument value.
-        await Assert.That(generatedRequest.RequestUri!.PathAndQuery).IsEqualTo($"/users/{SampleUserName}");
-        await Assert.That(generatedTemplate).IsNotEqualTo(generatedRequest.RequestUri!.PathAndQuery);
+        await Assert.That(generatedRequest?.RequestUri?.PathAndQuery).IsEqualTo($"/users/{SampleUserName}");
+        var requestUri = await Assert.That(generatedRequest?.RequestUri).IsNotNull();
+        await Assert.That(generatedTemplate).IsNotEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Reads a string request option across the option (net6+) and legacy property backing stores.</summary>

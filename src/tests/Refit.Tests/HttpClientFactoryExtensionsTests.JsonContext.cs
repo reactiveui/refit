@@ -26,7 +26,7 @@ public partial class HttpClientFactoryExtensionsTests
             services.AddRefitGeneratedClient<IGeneratedSettingsFactoryApi>(InventoryJsonContext.Default));
 
         var serializer = await Assert.That(client.Settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
-        await Assert.That(serializer!.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
+        await Assert.That(serializer?.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
         await Assert.That(client.Client.BaseAddress).IsEqualTo(new(JsonContextBaseAddress));
     }
 
@@ -39,7 +39,8 @@ public partial class HttpClientFactoryExtensionsTests
             services.AddRefitGeneratedClient<IGeneratedSettingsFactoryApi>(InventoryJsonContext.Default, true));
 
         var serializer = await Assert.That(client.Settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
-        await Assert.That(serializer!.SerializerOptions.TypeInfoResolverChain[^1]).IsTypeOf<DefaultJsonTypeInfoResolver>();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain).IsNotNull();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain?[^1]).IsTypeOf<DefaultJsonTypeInfoResolver>();
     }
 
     /// <summary>Verifies settings from the factory keep their options and gain the context.</summary>
@@ -55,8 +56,9 @@ public partial class HttpClientFactoryExtensionsTests
 
         var serializer = await Assert.That(client.Settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
         await Assert.That(client.Settings).IsSameReferenceAs(supplied);
-        await Assert.That(serializer!.SerializerOptions.PropertyNamingPolicy).IsSameReferenceAs(namingPolicy);
-        await Assert.That(serializer.SerializerOptions.TypeInfoResolverChain[0]).IsSameReferenceAs(InventoryJsonContext.Default);
+        await Assert.That(serializer?.SerializerOptions?.PropertyNamingPolicy).IsSameReferenceAs(namingPolicy);
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain).IsNotNull();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain?[0]).IsSameReferenceAs(InventoryJsonContext.Default);
     }
 
     /// <summary>Verifies a factory that yields no settings falls back to the context's own options.</summary>
@@ -68,7 +70,7 @@ public partial class HttpClientFactoryExtensionsTests
             services.AddRefitGeneratedClient<IGeneratedSettingsFactoryApi>(InventoryJsonContext.Default, static _ => null));
 
         var serializer = await Assert.That(client.Settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
-        await Assert.That(serializer!.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
+        await Assert.That(serializer?.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
     }
 
     /// <summary>Verifies the named overload registers the underlying HTTP client under that name.</summary>
@@ -117,7 +119,7 @@ public partial class HttpClientFactoryExtensionsTests
             services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(JsonContextServiceKey, InventoryJsonContext.Default));
 
         var serializer = await Assert.That(client.Settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
-        await Assert.That(serializer!.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
+        await Assert.That(serializer?.SerializerOptions).IsSameReferenceAs(InventoryJsonContext.Default.Options);
     }
 
     /// <summary>Verifies the keyed overload with a settings factory keeps the settings and gains the context.</summary>
@@ -132,7 +134,8 @@ public partial class HttpClientFactoryExtensionsTests
 
         var serializer = await Assert.That(client.Settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
         await Assert.That(client.Settings).IsSameReferenceAs(supplied);
-        await Assert.That(serializer!.SerializerOptions.TypeInfoResolverChain[0]).IsSameReferenceAs(InventoryJsonContext.Default);
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain).IsNotNull();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain?[0]).IsSameReferenceAs(InventoryJsonContext.Default);
     }
 
     /// <summary>Verifies the fullest keyed overload applies the name and the reflection fallback.</summary>
@@ -165,9 +168,10 @@ public partial class HttpClientFactoryExtensionsTests
     public async Task JsonContextRegistrationsRejectMissingArguments()
     {
         var services = new ServiceCollection();
-        IServiceCollection missing = null!;
+        var missing = NullArgument.Of<IServiceCollection>();
 
-        await Assert.That(() => services.AddRefitGeneratedClient<IGeneratedSettingsFactoryApi>(null!, true)).Throws<ArgumentNullException>();
+        await Assert.That(() => services.AddRefitGeneratedClient<IGeneratedSettingsFactoryApi>(NullArgument.Of<System.Text.Json.Serialization.JsonSerializerContext>(), true))
+            .Throws<ArgumentNullException>();
         await Assert.That(() => services.AddKeyedRefitGeneratedClient<IGeneratedSettingsFactoryApi>(null, InventoryJsonContext.Default))
             .Throws<ArgumentNullException>();
         await Assert.That(() => missing.AddRefitGeneratedClient<IGeneratedSettingsFactoryApi>(InventoryJsonContext.Default, true))

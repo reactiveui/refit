@@ -46,7 +46,7 @@ internal sealed class StalledResponseStream : Stream
         _ = _disposed.Task.ContinueWith(
             static (_, pending) =>
             {
-                var (result, completed) = ((TaskCompletionSource<int>, AsyncCallback?))pending!;
+                var (result, completed) = ((TaskCompletionSource<int>, AsyncCallback?))pending;
                 result.SetException(new ObjectDisposedException(nameof(StalledResponseStream)));
                 completed?.Invoke(result.Task);
             },

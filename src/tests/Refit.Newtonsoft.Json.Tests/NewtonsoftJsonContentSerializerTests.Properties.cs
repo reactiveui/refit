@@ -30,8 +30,10 @@ public sealed class NewtonsoftJsonContentSerializerTests
                 var restored = await serializer.FromHttpContentAsync<JsonPayload>(content, cancellationToken);
                 var fromString = serializer.DeserializeFromString<JsonPayload>(await content.ReadAsStringAsync(cancellationToken));
 
-                await AssertPayloadAsync(restored!, sample);
-                await AssertPayloadAsync(fromString!, sample);
+                var restored2 = await Assert.That(restored).IsNotNull();
+                await AssertPayloadAsync(restored2, sample);
+                var fromString2 = await Assert.That(fromString).IsNotNull();
+                await AssertPayloadAsync(fromString2, sample);
             });
 
     /// <summary>Verifies the response charset settings control decoding for UTF-16 and Latin-1 content.</summary>
@@ -47,7 +49,8 @@ public sealed class NewtonsoftJsonContentSerializerTests
 
                 var restored = await new NewtonsoftJsonContentSerializer().FromHttpContentAsync<JsonPayload>(content, cancellationToken);
 
-                await AssertPayloadAsync(restored!, expected);
+                var restored2 = await Assert.That(restored).IsNotNull();
+                await AssertPayloadAsync(restored2, expected);
             });
 
     /// <summary>Compares the scalar values and the order of all nullable elements.</summary>

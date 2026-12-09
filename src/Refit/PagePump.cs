@@ -35,38 +35,36 @@ internal static class PagePump
             var current = await FetchAsync(first, fetch, next, stop.Token).ConfigureAwait(false);
             var fetched = 1;
             current.ThrowIfFailed();
-            var more = current.HasPage;
-            while (more)
+            while (current.TryGetPage(out var page))
             {
-                if (prefetch && current.CanAdvance(fetched, maxPages))
+                if (prefetch && current.CanAdvance(fetched, maxPages) && current.Continuation.TryGetNext(out var readAheadToken))
                 {
-                    readAhead = FetchAsync(current.Continuation.Token!, fetch, next, stop.Token);
+                    readAhead = FetchAsync(readAheadToken, fetch, next, stop.Token);
                 }
 
                 try
                 {
-                    yield return current.Page!;
+                    yield return page;
                 }
                 finally
                 {
-                    Dispose(current.Page);
+                    Dispose(page);
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                more = current.ShouldAdvance(fetched, maxPages);
-                if (!more)
+
+                // ShouldAdvance is true only when the continuation names a following page, so its token is present.
+                if (!current.ShouldAdvance(fetched, maxPages) || !current.Continuation.TryGetNext(out var token))
                 {
-                    // The loop condition ends the sequence.
-                    continue;
+                    break;
                 }
 
                 fetched++;
                 current = readAhead is null
-                    ? await FetchAsync(current.Continuation.Token!, fetch, next, stop.Token).ConfigureAwait(false)
+                    ? await FetchAsync(token, fetch, next, stop.Token).ConfigureAwait(false)
                     : await readAhead.ConfigureAwait(false);
                 readAhead = null;
                 current.ThrowIfFailed();
-                more = current.HasPage;
             }
         }
         finally

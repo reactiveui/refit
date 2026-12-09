@@ -465,7 +465,7 @@ internal partial class RestMethodInfoInternal
     internal static string GetUrlNameForParameter(ParameterInfo paramInfo)
     {
         var aliasAttr = paramInfo.GetCustomAttribute<AliasAsAttribute>(true);
-        return aliasAttr is not null ? aliasAttr.Name : paramInfo.Name!;
+        return aliasAttr is not null ? aliasAttr.Name : paramInfo.Name ?? string.Empty;
     }
 
     /// <summary>Gets the URL name to use for a property, honoring any alias attribute.</summary>
@@ -481,14 +481,14 @@ internal partial class RestMethodInfoInternal
     /// <param name="paramInfo">The parameter whose attachment name is resolved.</param>
     /// <returns>The attachment name, or null when none is specified.</returns>
     [ExcludeFromCodeCoverage] // The AttachmentName arm needs the [Obsolete] AttachmentNameAttribute, which CS0618 forbids a test from applying, so the branch cannot be covered.
-    internal static string GetAttachmentNameForParameter(ParameterInfo paramInfo)
+    internal static string? GetAttachmentNameForParameter(ParameterInfo paramInfo)
     {
 #pragma warning disable CS0618 // Type or member is obsolete
         var nameAttr = paramInfo.GetCustomAttribute<AttachmentNameAttribute>(true);
 #pragma warning restore CS0618 // Type or member is obsolete
 
         // also check for AliasAs
-        return nameAttr?.Name ?? paramInfo.GetCustomAttribute<AliasAsAttribute>(true)?.Name!;
+        return nameAttr?.Name ?? paramInfo.GetCustomAttribute<AliasAsAttribute>(true)?.Name;
     }
 
     /// <summary>Finds the single cancellation token parameter for the method.</summary>

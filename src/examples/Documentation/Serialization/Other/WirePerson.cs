@@ -14,8 +14,8 @@ public sealed class WirePerson
     /// <summary>Gets or sets the service's person identifier.</summary>
     public int Id { get; set; }
 
-    /// <summary>Gets or sets the person's name using explicit wire names.</summary>
+    /// <summary>Gets or sets the person's name using explicit wire names, or <see langword="null"/> when it is not known.</summary>
     [JsonProperty("display_name")]
     [XmlElement("display_name")]
-    public string Name { get; set; } = string.Empty;
+    public string? Name { get; set; } = string.Empty;
 }

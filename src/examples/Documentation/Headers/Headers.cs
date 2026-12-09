@@ -80,7 +80,7 @@ internal static class Headers
         HeaderAttribute header = new(RegionHeader);
         string[] values = ["X-Region: north"];
         HeadersAttribute headers = new(values);
-        HeadersAttribute empty = new(null!);
+        HeadersAttribute empty = new(null);
         AuthorizeAttribute bearer = new();
         AuthorizeAttribute basic = new("Basic");
         PropertyAttribute explicitKey = new("context");

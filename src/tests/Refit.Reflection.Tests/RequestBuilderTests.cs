@@ -105,7 +105,9 @@ public partial class RequestBuilderTests
         var factory = fixture.RunRequest(GetWithCancellationMethod);
         var output = await factory([]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestMessage!.RequestUri!);
+        var requestMessage = await Assert.That(output.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo");
         await Assert.That(output.CancellationToken.IsCancellationRequested).IsFalse();
     }
@@ -121,7 +123,9 @@ public partial class RequestBuilderTests
         using var cts = new CancellationTokenSource();
         var output = await factory([AlternateSampleId, cts.Token]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestMessage!.RequestUri!);
+        var requestMessage = await Assert.That(output.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/42");
         await Assert.That(output.CancellationToken.IsCancellationRequested).IsFalse();
     }
@@ -154,7 +158,9 @@ public partial class RequestBuilderTests
 
         var output = await factory([cts.Token]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestMessage!.RequestUri!);
+        var requestMessage = await Assert.That(output.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo");
         await Assert.That(output.CancellationToken.IsCancellationRequested).IsFalse();
     }
@@ -195,7 +201,7 @@ public partial class RequestBuilderTests
         var output = await factory([cts.Token]);
 
         await Assert.That(observedCancellationToken).IsEqualTo(cts.Token);
-        await Assert.That(output.RequestMessage!.Headers.Authorization?.ToString()).IsEqualTo("Bearer tokenValue");
+        await Assert.That(output.RequestMessage?.Headers?.Authorization?.ToString()).IsEqualTo("Bearer tokenValue");
     }
 
     /// <summary>An HttpContent response is wrapped in an ApiResponse.</summary>
@@ -212,10 +218,9 @@ public partial class RequestBuilderTests
         var mpc = new MultipartContent("foosubtype");
 
         var task =
-            (Task<ApiResponse<HttpContent>>)
-                factory(
+            ReflectionResult.As<Task<ApiResponse<HttpContent>>>(factory(
                     new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                    [mpc])!;
+                    [mpc]));
         var result = await task;
 
         await Assert.That(result.Headers).IsNotNull();
@@ -224,7 +229,7 @@ public partial class RequestBuilderTests
         await Assert.That(result.StatusCode == default).IsFalse();
         await Assert.That(result.Version).IsNotNull();
 
-        await Assert.That(testHttpMessageHandler.RequestMessage!.Content).IsEqualTo(mpc);
+        await Assert.That(testHttpMessageHandler.RequestMessage?.Content).IsEqualTo(mpc);
         await Assert.That(result.Content).IsEqualTo(retContent);
     }
 
@@ -242,13 +247,12 @@ public partial class RequestBuilderTests
         var mpc = new MultipartContent("foosubtype");
 
         var task =
-            (Task<HttpContent>)
-                factory(
+            ReflectionResult.As<Task<HttpContent>>(factory(
                     new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                    [mpc])!;
+                    [mpc]));
         var result = await task;
 
-        await Assert.That(testHttpMessageHandler.RequestMessage!.Content).IsEqualTo(mpc);
+        await Assert.That(testHttpMessageHandler.RequestMessage?.Content).IsEqualTo(mpc);
         await Assert.That(result).IsEqualTo(retContent);
     }
 
@@ -388,10 +392,9 @@ public partial class RequestBuilderTests
         _ = streamResponse.Seek(0L, SeekOrigin.Begin);
 
         var task =
-            (Task<ApiResponse<Stream>>)
-                factory(
+            ReflectionResult.As<Task<ApiResponse<Stream>>>(factory(
                     new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                    ["test-file"])!;
+                    ["test-file"]));
         var result = await task;
 
         await Assert.That(result.Headers).IsNotNull();
@@ -400,7 +403,8 @@ public partial class RequestBuilderTests
         await Assert.That(result.StatusCode == default).IsFalse();
         await Assert.That(result.Version).IsNotNull();
 
-        using var reader = new StreamReader(result.Content!);
+        var content = await Assert.That(result.Content).IsNotNull();
+        using var reader = new StreamReader(content);
         await Assert.That(await reader.ReadToEndAsync()).IsEqualTo(reponseContent);
     }
 
@@ -413,13 +417,14 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRestResultFuncForMethod("GetApiResponse");
         var testHttpMessageHandler = new TestHttpMessageHandler();
 
-        var response = (IApiResponse<string>)
+        var response = (IApiResponse<string>?)
             factory(
                 new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                [])!;
+                []);
 
-        await Assert.That(response.RequestMessage).IsSameReferenceAs(testHttpMessageHandler.RequestMessage);
-        await Assert.That(response.RequestMessage!.RequestUri).IsEqualTo(testHttpMessageHandler.RequestMessage!.RequestUri);
+        await Assert.That(response?.RequestMessage).IsSameReferenceAs(testHttpMessageHandler.RequestMessage);
+        var requestMessage = await Assert.That(testHttpMessageHandler.RequestMessage).IsNotNull();
+        await Assert.That(response?.RequestMessage?.RequestUri).IsEqualTo(requestMessage.RequestUri);
     }
 
     /// <summary>A stream response is returned directly.</summary>
@@ -440,10 +445,9 @@ public partial class RequestBuilderTests
         _ = streamResponse.Seek(0L, SeekOrigin.Begin);
 
         var task =
-            (Task<Stream>)
-                factory(
+            ReflectionResult.As<Task<Stream>>(factory(
                     new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                    ["test-file"])!;
+                    ["test-file"]));
         var result = await task;
 
         using var reader = new StreamReader(result);
@@ -459,15 +463,14 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRestResultFuncForMethod("GetValue");
         var testHttpMessageHandler = new TestHttpMessageHandler();
 
-        var valueTask = (ValueTask<string>)
-            factory(
+        var valueTask = ReflectionResult.As<ValueTask<string>>(factory(
                 new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                [ValueArgument])!;
+                [ValueArgument]));
 
         var result = await valueTask;
 
         await Assert.That(result).IsEqualTo("test");
-        await Assert.That(testHttpMessageHandler.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/value");
+        await Assert.That(testHttpMessageHandler.RequestMessage?.RequestUri?.ToString()).IsEqualTo("http://api/value");
     }
 
     /// <summary>ValueTask of ApiResponse returning methods build and execute requests.</summary>
@@ -479,17 +482,16 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRestResultFuncForMethod("GetValue");
         var testHttpMessageHandler = new TestHttpMessageHandler();
 
-        var valueTask = (ValueTask<ApiResponse<string>>)
-            factory(
+        var valueTask = ReflectionResult.As<ValueTask<ApiResponse<string>>>(factory(
                 new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                [ValueArgument])!;
+                [ValueArgument]));
 
         using var response = await valueTask;
 
         await Assert.That(response.IsSuccessStatusCode).IsTrue();
         await Assert.That(response.Content).IsEqualTo("test");
         await Assert.That(response.RequestMessage).IsSameReferenceAs(testHttpMessageHandler.RequestMessage);
-        await Assert.That(response.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/value");
+        await Assert.That(response.RequestMessage.RequestUri?.ToString()).IsEqualTo("http://api/value");
     }
 
     /// <summary>Observable methods cancel when the supplied token is cancelled.</summary>
@@ -504,13 +506,12 @@ public partial class RequestBuilderTests
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
-        var observable = (IObservable<string>)
-            factory(
+        var observable = ReflectionResult.As<IObservable<string>>(factory(
                 new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                [ValueArgument, cts.Token])!;
+                [ValueArgument, cts.Token]));
 
         await Assert.That(() => (Task)ObservableTestHelpers.Await(observable)).ThrowsExactly<TaskCanceledException>();
-        await Assert.That(testHttpMessageHandler.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/value/value");
+        await Assert.That(testHttpMessageHandler.RequestMessage?.RequestUri?.ToString()).IsEqualTo("http://api/value/value");
         await Assert.That(testHttpMessageHandler.CancellationToken.IsCancellationRequested).IsTrue();
     }
 
@@ -522,7 +523,7 @@ public partial class RequestBuilderTests
         var exception = await Assert.That(
             static () => new RequestBuilderImplementation<IInvalidReturnTypeIApiResponse>()).ThrowsExactly<ArgumentException>();
 
-        await Assert.That(exception!.Message).Contains(
+        await Assert.That(exception?.Message).Contains(
             "All REST Methods must return either Task<T> or ValueTask<T> or IObservable<T>");
     }
 
@@ -542,7 +543,8 @@ public partial class RequestBuilderTests
             try
             {
                 var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
-                _ = fixture.BuildRequestFactoryForMethod(v!);
+                var v2 = await Assert.That(v).IsNotNull();
+                _ = fixture.BuildRequestFactoryForMethod(v2);
             }
             catch (Exception)
             {

@@ -37,7 +37,7 @@ public class UrlParameterFormatterMapTests
 
         // 21deg comes from the registered formatter; paris is a string, which has no registry entry and uses the default.
         await Assert.That(generated).IsEqualTo("/weather/21deg/paris");
-        await Assert.That(reflected.RequestUri!.PathAndQuery).IsEqualTo("/weather/21deg/paris");
+        await Assert.That(reflected.RequestUri?.PathAndQuery).IsEqualTo("/weather/21deg/paris");
     }
 
     /// <summary>Verifies a registered formatter renders a query value while an unregistered query value uses the default.</summary>
@@ -54,7 +54,7 @@ public class UrlParameterFormatterMapTests
 
         // temp uses the registered formatter; count is an int with no registry entry and falls back to the default.
         await Assert.That(generated).IsEqualTo("/weather?temp=21deg&count=5");
-        await Assert.That(reflected.RequestUri!.PathAndQuery).IsEqualTo("/weather?temp=21deg&count=5");
+        await Assert.That(reflected.RequestUri?.PathAndQuery).IsEqualTo("/weather?temp=21deg&count=5");
     }
 
     /// <summary>Verifies that with no registry entry the value renders through the default formatter in both paths.</summary>
@@ -71,7 +71,7 @@ public class UrlParameterFormatterMapTests
 
         // The default formatter renders Temperature through IFormattable, so no "deg" suffix is applied.
         await Assert.That(generated).IsEqualTo("/weather/21/paris");
-        await Assert.That(reflected.RequestUri!.PathAndQuery).IsEqualTo("/weather/21/paris");
+        await Assert.That(reflected.RequestUri?.PathAndQuery).IsEqualTo("/weather/21/paris");
     }
 
     /// <summary>Verifies the generated and reflection builders produce identical URLs when a per-type formatter is registered.</summary>
@@ -90,8 +90,10 @@ public class UrlParameterFormatterMapTests
         var reflectedQuery = await new RequestBuilderImplementation<IFormatterMapApi>(settings)
             .BuildRequestFactoryForMethod(nameof(IFormatterMapApi.GetByQuery))([temperature, SampleCount]);
 
-        await Assert.That(generatedPath).IsEqualTo(reflectedPath.RequestUri!.PathAndQuery);
-        await Assert.That(generatedQuery).IsEqualTo(reflectedQuery.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflectedPath.RequestUri).IsNotNull();
+        await Assert.That(generatedPath).IsEqualTo(requestUri.PathAndQuery);
+        var requestUri2 = await Assert.That(reflectedQuery.RequestUri).IsNotNull();
+        await Assert.That(generatedQuery).IsEqualTo(requestUri2.PathAndQuery);
     }
 
     /// <summary>Builds settings that render <see cref="Temperature"/> through a per-type formatter.</summary>
@@ -115,6 +117,8 @@ public class UrlParameterFormatterMapTests
 
         _ = await call(api);
 
-        return handler.RequestMessage!.RequestUri!.PathAndQuery;
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        return requestUri.PathAndQuery;
     }
 }

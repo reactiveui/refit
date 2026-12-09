@@ -130,7 +130,7 @@ public partial class RestServiceIntegrationTests
                     Method = HttpMethod.Post,
                     Template = HttpBinFooUrl,
                     Body = expected,
-                    Where = static message => message.Content!.Headers.ContentType!.MediaType == "application/x-ndjson",
+                    Where = static message => message.Content?.Headers.ContentType?.MediaType == "application/x-ndjson",
                 },
                 Reply.Status(HttpStatusCode.OK)
             },
@@ -282,9 +282,11 @@ public partial class RestServiceIntegrationTests
                     Template = "http://httpbin.org/big",
                     WhereAsync = async m =>
                     {
-                        await using var s = await m.Content!.ReadAsStreamAsync();
+                        var content = await Assert.That(m.Content).IsNotNull();
+                        await using var s = await content.ReadAsStreamAsync();
                         var it = await JsonSerializer.DeserializeAsync<BigObject>(s, _camelCaseJsonOptions);
-                        return it!.BigData!.SequenceEqual(bigObject.BigData!);
+                        var it2 = await Assert.That(it).IsNotNull();
+                        return it2.BigData.SequenceEqual(bigObject.BigData);
                     },
                 },
                 Reply.Status(HttpStatusCode.OK)
@@ -349,8 +351,10 @@ public partial class RestServiceIntegrationTests
         var result = await fixture.Get("foo", XRefitHeaderValue);
 
         await Assert.That(result.Url).IsEqualTo("http://httpbin.org/get?param=foo");
-        await Assert.That(result.Args!["param"]?.ToString()).IsEqualTo("foo");
-        await Assert.That(result.Headers![RefitHeaderName]).IsEqualTo("99");
+        await Assert.That(result.Args).IsNotNull();
+        await Assert.That(result.Args?["param"]?.ToString()).IsEqualTo("foo");
+        await Assert.That(result.Headers).IsNotNull();
+        await Assert.That(result.Headers?[RefitHeaderName]).IsEqualTo("99");
 
         await handler.VerifyAllCalledAsync();
     }
@@ -381,9 +385,10 @@ public partial class RestServiceIntegrationTests
 
         // We should get an InvalidOperationException if we call a method without a base address set
         var result = await Assert.That(
-            () => (Task)fixture.GetUser(null!)).ThrowsExactly<InvalidOperationException>();
+            () => (Task)fixture.GetUser(NullArgument.Of<string>())).ThrowsExactly<InvalidOperationException>();
 
-        await AssertStackTraceContains(nameof(IGitHubApi.GetUser), result!.StackTrace);
+        var result2 = await Assert.That(result).IsNotNull();
+        await AssertStackTraceContains(nameof(IGitHubApi.GetUser), result2.StackTrace);
     }
 
     /// <summary>Verifies simple dynamic query parameters are echoed correctly.</summary>
@@ -409,8 +414,10 @@ public partial class RestServiceIntegrationTests
 
         var resp = await fixture.Get(myParams, XRefitHeaderValue);
 
-        await Assert.That(resp.Args![FirstNameKey]?.ToString()).IsEqualTo("John");
-        await Assert.That(resp.Args["lName"]?.ToString()).IsEqualTo(RamboLastName);
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?[FirstNameKey]?.ToString()).IsEqualTo("John");
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?["lName"]?.ToString()).IsEqualTo(RamboLastName);
     }
 
     /// <summary>Verifies complex dynamic query parameters are echoed correctly.</summary>
@@ -452,9 +459,12 @@ public partial class RestServiceIntegrationTests
 
         var resp = await fixture.GetQuery(myParams);
 
-        await Assert.That(resp.Args![FirstNameKey]?.ToString()).IsEqualTo("John");
-        await Assert.That(resp.Args["LastName"]?.ToString()).IsEqualTo(RamboLastName);
-        await Assert.That(resp.Args["Addr_Zip"]?.ToString()).IsEqualTo("9999");
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?[FirstNameKey]?.ToString()).IsEqualTo("John");
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?["LastName"]?.ToString()).IsEqualTo(RamboLastName);
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?["Addr_Zip"]?.ToString()).IsEqualTo("9999");
     }
 
     /// <summary>Verifies complex dynamic query parameters work for POST requests.</summary>
@@ -496,9 +506,12 @@ public partial class RestServiceIntegrationTests
 
         var resp = await fixture.PostQuery(myParams);
 
-        await Assert.That(resp.Args![FirstNameKey]?.ToString()).IsEqualTo("John");
-        await Assert.That(resp.Args["LastName"]?.ToString()).IsEqualTo(RamboLastName);
-        await Assert.That(resp.Args["Addr_Zip"]?.ToString()).IsEqualTo("9999");
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?[FirstNameKey]?.ToString()).IsEqualTo("John");
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?["LastName"]?.ToString()).IsEqualTo(RamboLastName);
+        await Assert.That(resp.Args).IsNotNull();
+        await Assert.That(resp.Args?["Addr_Zip"]?.ToString()).IsEqualTo("9999");
     }
 
     /// <summary>Verifies an object URL-encoded body flows through generated reflection-free form fields.</summary>
@@ -560,8 +573,8 @@ public partial class RestServiceIntegrationTests
             .That(() => fixture.PostRawStringJson("hello"))
             .ThrowsExactly<ApiException>();
 
-        await Assert.That(exception!.HasRequestContent).IsTrue();
-        await Assert.That(exception.RequestContent).IsEqualTo("\"hello\"");
+        await Assert.That(exception?.HasRequestContent).IsTrue();
+        await Assert.That(exception?.RequestContent).IsEqualTo("\"hello\"");
         await handler.VerifyAllCalledAsync();
     }
 
@@ -578,8 +591,8 @@ public partial class RestServiceIntegrationTests
             .That(() => (Task)fixture.PostNonVoidReturnBodyBuffered(new { name = "bob" }))
             .ThrowsExactly<ApiException>();
 
-        await Assert.That(exception!.HasRequestContent).IsTrue();
-        await Assert.That(exception.RequestContent).Contains("bob");
+        await Assert.That(exception?.HasRequestContent).IsTrue();
+        await Assert.That(exception?.RequestContent).Contains("bob");
         await handler.VerifyAllCalledAsync();
     }
 
@@ -596,8 +609,8 @@ public partial class RestServiceIntegrationTests
             .That(() => fixture.PostRawStringJson("hello"))
             .ThrowsExactly<ApiException>();
 
-        await Assert.That(exception!.HasRequestContent).IsFalse();
-        await Assert.That(exception.RequestContent).IsNull();
+        await Assert.That(exception?.HasRequestContent).IsFalse();
+        await Assert.That(exception?.RequestContent).IsNull();
         await handler.VerifyAllCalledAsync();
     }
 }

@@ -14,10 +14,10 @@ namespace Refit.Benchmarks;
 public class SourceGeneratorBenchmark
 {
     /// <summary>The compilation that the generator runs against.</summary>
-    private Compilation _compilation = null!;
+    private Compilation? _compilation;
 
     /// <summary>The generator driver used to run the generators.</summary>
-    private CSharpGeneratorDriver _driver = null!;
+    private CSharpGeneratorDriver? _driver;
 
     /// <summary>Sets up the compilation and driver for the small-interface compile benchmark.</summary>
     [GlobalSetup(Target = nameof(Compile))]
@@ -29,7 +29,7 @@ public class SourceGeneratorBenchmark
     /// <returns>The resulting generator driver.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public GeneratorDriver Compile() => _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+    public GeneratorDriver Compile() => GlobalSetupState.Require(_driver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 
     /// <summary>Sets up the compilation and driver for the small-interface cached benchmark.</summary>
     [GlobalSetup(Target = nameof(Cached))]
@@ -41,7 +41,7 @@ public class SourceGeneratorBenchmark
     /// <returns>The resulting generator driver.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public GeneratorDriver Cached() => _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+    public GeneratorDriver Cached() => GlobalSetupState.Require(_driver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 
     /// <summary>Sets up the compilation and driver for the many-interfaces compile benchmark.</summary>
     [GlobalSetup(Target = nameof(CompileMany))]
@@ -53,7 +53,7 @@ public class SourceGeneratorBenchmark
     /// <returns>The resulting generator driver.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public GeneratorDriver CompileMany() => _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+    public GeneratorDriver CompileMany() => GlobalSetupState.Require(_driver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 
     /// <summary>Sets up the compilation and driver for the many-interfaces cached benchmark.</summary>
     [GlobalSetup(Target = nameof(CachedMany))]
@@ -65,7 +65,7 @@ public class SourceGeneratorBenchmark
     /// <returns>The resulting generator driver.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public GeneratorDriver CachedMany() => _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+    public GeneratorDriver CachedMany() => GlobalSetupState.Require(_driver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 
     /// <summary>Prepares the query-heavy compilation for a cold generator run.</summary>
     [GlobalSetup(Target = nameof(CompileQueryHeavy))]
@@ -77,7 +77,7 @@ public class SourceGeneratorBenchmark
     /// <returns>The updated generator driver.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public GeneratorDriver CompileQueryHeavy() => _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+    public GeneratorDriver CompileQueryHeavy() => GlobalSetupState.Require(_driver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 
     /// <summary>Prepares the query-heavy compilation for a cached generator run.</summary>
     [GlobalSetup(Target = nameof(CachedQueryHeavy))]
@@ -89,5 +89,5 @@ public class SourceGeneratorBenchmark
     /// <returns>The updated generator driver.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public GeneratorDriver CachedQueryHeavy() => _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+    public GeneratorDriver CachedQueryHeavy() => GlobalSetupState.Require(_driver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 }

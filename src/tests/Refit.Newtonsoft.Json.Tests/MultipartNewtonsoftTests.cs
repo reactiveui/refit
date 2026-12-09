@@ -43,14 +43,14 @@ public class MultipartNewtonsoftTests
 
                 await Assert.That(parts).HasSingleItem();
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo("theObject");
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsNull();
-                await Assert.That(parts[0].Headers.ContentType!.MediaType).IsEqualTo(mediaType);
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo("theObject");
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsNull();
+                await Assert.That(parts[0].Headers.ContentType?.MediaType).IsEqualTo(mediaType);
                 var result0 = await serializer
                     .FromHttpContentAsync<ModelObject>(parts[0])
                     .ConfigureAwait(false);
-                await Assert.That(result0!.Property1).IsEqualTo(model1.Property1);
-                await Assert.That(result0!.Property2).IsEqualTo(model1.Property2);
+                await Assert.That(result0?.Property1).IsEqualTo(model1.Property1);
+                await Assert.That(result0?.Property2).IsEqualTo(model1.Property2);
             },
         };
 
@@ -90,23 +90,23 @@ public class MultipartNewtonsoftTests
 
                 await Assert.That(parts.Count).IsEqualTo(expectedPartCount);
 
-                await Assert.That(parts[0].Headers.ContentDisposition!.Name).IsEqualTo("theObjects");
-                await Assert.That(parts[0].Headers.ContentDisposition!.FileName).IsNull();
-                await Assert.That(parts[0].Headers.ContentType!.MediaType).IsEqualTo(mediaType);
+                await Assert.That(parts[0].Headers.ContentDisposition?.Name).IsEqualTo("theObjects");
+                await Assert.That(parts[0].Headers.ContentDisposition?.FileName).IsNull();
+                await Assert.That(parts[0].Headers.ContentType?.MediaType).IsEqualTo(mediaType);
                 var result0 = await serializer
                     .FromHttpContentAsync<ModelObject>(parts[0])
                     .ConfigureAwait(false);
-                await Assert.That(result0!.Property1).IsEqualTo(model1.Property1);
-                await Assert.That(result0!.Property2).IsEqualTo(model1.Property2);
+                await Assert.That(result0?.Property1).IsEqualTo(model1.Property1);
+                await Assert.That(result0?.Property2).IsEqualTo(model1.Property2);
 
-                await Assert.That(parts[1].Headers.ContentDisposition!.Name).IsEqualTo("theObjects");
-                await Assert.That(parts[1].Headers.ContentDisposition!.FileName).IsNull();
-                await Assert.That(parts[1].Headers.ContentType!.MediaType).IsEqualTo(mediaType);
+                await Assert.That(parts[1].Headers.ContentDisposition?.Name).IsEqualTo("theObjects");
+                await Assert.That(parts[1].Headers.ContentDisposition?.FileName).IsNull();
+                await Assert.That(parts[1].Headers.ContentType?.MediaType).IsEqualTo(mediaType);
                 var result1 = await serializer
                     .FromHttpContentAsync<ModelObject>(parts[1])
                     .ConfigureAwait(false);
-                await Assert.That(result1!.Property1).IsEqualTo(model2.Property1);
-                await Assert.That(result1!.Property2).IsEqualTo(model2.Property2);
+                await Assert.That(result1?.Property1).IsEqualTo(model2.Property1);
+                await Assert.That(result1?.Property2).IsEqualTo(model2.Property2);
             },
         };
 
@@ -126,11 +126,13 @@ public class MultipartNewtonsoftTests
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            var content = request.Content as MultipartFormDataContent;
-            await Assert.That(content).IsTypeOf<MultipartFormDataContent>();
-            await Assert.That(Asserts).IsNotNull();
+            if (request.Content is not MultipartFormDataContent content)
+            {
+                throw new InvalidOperationException("The request did not carry multipart form content.");
+            }
 
-            await Asserts!(content!);
+            var asserts = Asserts ?? throw new InvalidOperationException("The test set no multipart assertions.");
+            await asserts(content);
 
             return new(HttpStatusCode.OK);
         }

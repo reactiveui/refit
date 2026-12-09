@@ -68,7 +68,7 @@ public sealed class ReflectionHooksFlattenTests
     [Test]
     public async Task EnsureResponseContentSubstitutesEmptyWhenNull()
     {
-        using var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = null! };
+        using var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = null };
 
         var content = RequestExecutionHelpers.EnsureResponseContent(response);
 

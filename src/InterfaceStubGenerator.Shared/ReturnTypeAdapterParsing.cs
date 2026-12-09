@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Microsoft.CodeAnalysis;
@@ -103,11 +104,11 @@ internal static class ReturnTypeAdapterParsing
     internal static bool TryMatchReturnTypeAdapter(
         ITypeSymbol returnType,
         in InterfaceGenerationContext context,
-        out INamedTypeSymbol closedAdapter,
-        out ITypeSymbol resultType)
+        [NotNullWhen(true)] out INamedTypeSymbol? closedAdapter,
+        [NotNullWhen(true)] out ITypeSymbol? resultType)
     {
-        closedAdapter = null!;
-        resultType = null!;
+        closedAdapter = null;
+        resultType = null;
 
         var adapterInterface = context.Symbols.ReturnTypeAdapterInterface;
         if (adapterInterface is null
@@ -162,9 +163,9 @@ internal static class ReturnTypeAdapterParsing
         }
 
         // Every adapter reaching here was discovered by CollectReturnTypeAdapterType, which only keeps types that
-        // implement the adapter interface, so this lookup always resolves.
-        var openInterface = FindImplementedAdapterInterface(adapter, adapterInterface)!;
-        return openInterface.TypeArguments[0] is INamedTypeSymbol templateReturn
+        // implement the adapter interface, so this lookup resolves.
+        return FindImplementedAdapterInterface(adapter, adapterInterface) is { } openInterface
+               && openInterface.TypeArguments[0] is INamedTypeSymbol templateReturn
                && SymbolEqualityComparer.Default.Equals(
                    templateReturn.OriginalDefinition,
                    returnType.OriginalDefinition)
@@ -208,15 +209,18 @@ internal static class ReturnTypeAdapterParsing
             }
         }
 
-        foreach (var argument in mapped)
+        var ordered = new ITypeSymbol[mapped.Length];
+        for (var i = 0; i < mapped.Length; i++)
         {
-            if (argument is null)
+            if (mapped[i] is not { } argument)
             {
                 return false;
             }
+
+            ordered[i] = argument;
         }
 
-        adapterOrdered = mapped!;
+        adapterOrdered = ordered;
         return true;
     }
 

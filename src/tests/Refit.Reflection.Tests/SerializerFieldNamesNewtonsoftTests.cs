@@ -19,7 +19,8 @@ public sealed class SerializerFieldNamesNewtonsoftTests
         var property = typeof(NewtonsoftFieldNameModel).GetProperty(
             nameof(NewtonsoftFieldNameModel.Name));
 
-        var fieldName = SerializerFieldNames.Resolve(serializer, property!);
+        var propertyValue = await Assert.That(property).IsNotNull();
+        var fieldName = SerializerFieldNames.Resolve(serializer, propertyValue);
 
         await Assert.That(fieldName).IsEqualTo("json_name");
     }
@@ -33,7 +34,8 @@ public sealed class SerializerFieldNamesNewtonsoftTests
         var property = typeof(NewtonsoftFieldNameModel).GetProperty(
             nameof(NewtonsoftFieldNameModel.Unaliased));
 
-        var fieldName = SerializerFieldNames.Resolve(serializer, property!);
+        var propertyValue = await Assert.That(property).IsNotNull();
+        var fieldName = SerializerFieldNames.Resolve(serializer, propertyValue);
 
         await Assert.That(fieldName).IsNull();
     }

@@ -12,6 +12,7 @@ internal static class QueryDictionaryEmission
     /// <param name="sb">The statement builder.</param>
     /// <param name="parameter">The parameter model.</param>
     /// <param name="query">The query-binding metadata.</param>
+    /// <param name="dictionary">The dictionary's key and value metadata.</param>
     /// <param name="providerField">The cached attribute-provider field name.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
     /// <remarks>
@@ -24,10 +25,10 @@ internal static class QueryDictionaryEmission
         PooledStringBuilder sb,
         in RequestParameterModel parameter,
         QueryParameterModel query,
+        QueryDictionaryModel dictionary,
         string providerField,
         in QueryParameterEmission.InlineValueEmission emission)
     {
-        var dictionary = query.Dictionary!;
         var bodyIndent = SpanBufferEmission.Indent(Emitter.MethodBodyIndentation);
         var guarded = parameter.Identity.CanBeNull;
         var indent = guarded ? $"{bodyIndent}    " : bodyIndent;
@@ -57,7 +58,7 @@ internal static class QueryDictionaryEmission
         }
 
         var entry = new QueryParameterEmission.DictionaryEntrySite(entryLocal, keyLocal, valueLocal, valueIndent);
-        AppendDictionaryEntryStatements(sb, parameter, query, providerField, emission, entry);
+        AppendDictionaryEntryStatements(sb, parameter, query, dictionary, providerField, emission, entry);
 
         if (dictionary.ValueCanBeNull)
         {
@@ -78,6 +79,7 @@ internal static class QueryDictionaryEmission
     /// <param name="sb">The statement builder.</param>
     /// <param name="parameter">The parameter model.</param>
     /// <param name="query">The query-binding metadata.</param>
+    /// <param name="dictionary">The dictionary's key and value metadata.</param>
     /// <param name="providerField">The cached attribute-provider field name.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
     /// <param name="entry">The generated locals and indentation for the current entry.</param>
@@ -85,11 +87,11 @@ internal static class QueryDictionaryEmission
         PooledStringBuilder sb,
         in RequestParameterModel parameter,
         QueryParameterModel query,
+        QueryDictionaryModel dictionary,
         string providerField,
         in QueryParameterEmission.InlineValueEmission emission,
         in QueryParameterEmission.DictionaryEntrySite entry)
     {
-        var dictionary = query.Dictionary!;
         var (entryLocal, keyLocal, valueLocal, indent) = entry;
         var keyTypeOf = $"typeof({dictionary.KeyTypeName})";
         var customKey = QueryObjectEmission.EmitFormatUrlParameter($"{entryLocal}.Key", QueryObjectEmission.EmptyProviderExpression, keyTypeOf, emission);
@@ -140,12 +142,11 @@ internal static class QueryDictionaryEmission
         in QueryParameterEmission.DictionaryEntrySite entry,
         QueryObjectPropertyModel[] valueProperties)
     {
-        var dictionary = query.Dictionary!;
         var (_, keyLocal, valueLocal, entryIndent) = entry;
         var indent = $"{entryIndent}    ";
 
         var parentKeyExpression = keyLocal;
-        if (dictionary.PrefixSegment is { } prefix)
+        if (query.Dictionary?.PrefixSegment is { } prefix)
         {
             var parentKeyLocal = $"{keyLocal}_prefixed";
             _ = sb.Append(indent).Append("var ").Append(parentKeyLocal).Append(" = ")

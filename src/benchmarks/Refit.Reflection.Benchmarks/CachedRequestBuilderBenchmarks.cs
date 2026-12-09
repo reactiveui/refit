@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -29,7 +30,7 @@ public class CachedRequestBuilderBenchmarks
     private static readonly Type[] _genericArguments = [typeof(string)];
 
     /// <summary>The caching request builder with a primed cache.</summary>
-    private CachedRequestBuilderImplementation _cached = null!;
+    private CachedRequestBuilderImplementation? _cached;
 
     /// <summary>Builds the caching wrapper and primes its cache before the benchmarks run.</summary>
     [GlobalSetup]
@@ -40,9 +41,9 @@ public class CachedRequestBuilderBenchmarks
         _cached = new(inner);
 
         // Prime the cache so the benchmarks exercise the cache-hit path rather than the first-build path.
-        _ = _cached.BuildRestResultFuncForMethod(nameof(IReflectionRequestService.ConstantRouteAsync));
-        _ = _cached.BuildRestResultFuncForMethod(nameof(IReflectionRequestService.UserByIdAsync), _intParameters);
-        _ = _cached.BuildRestResultFuncForMethod(nameof(IReflectionRequestService.TypedItemAsync), _stringParameters, _genericArguments);
+        _ = GlobalSetupState.Require(_cached).BuildRestResultFuncForMethod(nameof(IReflectionRequestService.ConstantRouteAsync));
+        _ = GlobalSetupState.Require(_cached).BuildRestResultFuncForMethod(nameof(IReflectionRequestService.UserByIdAsync), _intParameters);
+        _ = GlobalSetupState.Require(_cached).BuildRestResultFuncForMethod(nameof(IReflectionRequestService.TypedItemAsync), _stringParameters, _genericArguments);
     }
 
     /// <summary>Returns the cached delegate for a parameterless method.</summary>
@@ -50,19 +51,19 @@ public class CachedRequestBuilderBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Func<HttpClient, object[], object?> CacheHitParameterless() =>
-        _cached.BuildRestResultFuncForMethod(nameof(IReflectionRequestService.ConstantRouteAsync));
+        GlobalSetupState.Require(_cached).BuildRestResultFuncForMethod(nameof(IReflectionRequestService.ConstantRouteAsync));
 
     /// <summary>Returns the cached delegate for a method keyed by parameter types.</summary>
     /// <returns>The cached result delegate.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Func<HttpClient, object[], object?> CacheHitParameterTypes() =>
-        _cached.BuildRestResultFuncForMethod(nameof(IReflectionRequestService.UserByIdAsync), _intParameters);
+        GlobalSetupState.Require(_cached).BuildRestResultFuncForMethod(nameof(IReflectionRequestService.UserByIdAsync), _intParameters);
 
     /// <summary>Returns the cached delegate for a generic method keyed by parameter and generic argument types.</summary>
     /// <returns>The cached result delegate.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Func<HttpClient, object[], object?> CacheHitGeneric() =>
-        _cached.BuildRestResultFuncForMethod(nameof(IReflectionRequestService.TypedItemAsync), _stringParameters, _genericArguments);
+        GlobalSetupState.Require(_cached).BuildRestResultFuncForMethod(nameof(IReflectionRequestService.TypedItemAsync), _stringParameters, _genericArguments);
 }

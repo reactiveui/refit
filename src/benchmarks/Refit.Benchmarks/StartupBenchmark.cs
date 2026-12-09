@@ -19,7 +19,7 @@ public class StartupBenchmark
     private readonly RefitSettings _settings = new() { HttpMessageHandlerFactory = static () => new StaticValueHttpResponseHandler("Ok", HttpStatusCode.OK), };
 
     /// <summary>A pre-created service instance used by first-call benchmarks.</summary>
-    private IPerformanceService _initialisedService = null!;
+    private IPerformanceService? _initialisedService;
 
     /// <summary>Creates the service instance used by first-call benchmarks.</summary>
     [IterationSetup(Targets = [nameof(FirstCallConstantRouteAsync), nameof(FirstCallComplexRequestAsync)])]
@@ -35,7 +35,7 @@ public class StartupBenchmark
     /// <returns>The HTTP response.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public Task<HttpResponseMessage> FirstCallConstantRouteAsync() => _initialisedService.ConstantRouteAsync();
+    public Task<HttpResponseMessage> FirstCallConstantRouteAsync() => GlobalSetupState.Require(_initialisedService).ConstantRouteAsync();
 
     /// <summary>Benchmarks creating a service and making a constant-route call.</summary>
     /// <returns>The HTTP response.</returns>
@@ -51,7 +51,7 @@ public class StartupBenchmark
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpResponseMessage> FirstCallComplexRequestAsync() =>
-        _initialisedService.ObjectRequestAsync(new() { SomeProperty = "myProperty", SomeQuery = "myQuery" });
+        GlobalSetupState.Require(_initialisedService).ObjectRequestAsync(new() { SomeProperty = "myProperty", SomeQuery = "myQuery" });
 
     /// <summary>Benchmarks creating a service and making a complex request.</summary>
     /// <returns>The HTTP response.</returns>

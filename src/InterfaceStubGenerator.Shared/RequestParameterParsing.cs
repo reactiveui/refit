@@ -613,14 +613,14 @@ internal static class RequestParameterParsing
         var valid = true;
         foreach (var parameter in parameters)
         {
-            if (parameter.Kind != RequestParameterKind.JsonTypeInfo)
+            // The parser sets a target on every JsonTypeInfo parameter.
+            if (parameter is not { Kind: RequestParameterKind.JsonTypeInfo, JsonTypeInfoTarget: { } target })
             {
                 continue;
             }
 
             bodyType ??= FindJsonBodyType(parameters) ?? string.Empty;
             seen ??= [with(StringComparer.Ordinal)];
-            var target = parameter.JsonTypeInfoTarget!;
             var problem = DescribeJsonTypeInfoProblem(target, seen.Add(target), bodyType, deserializedResultType, canGenerateInline);
             if (problem is null)
             {
@@ -888,7 +888,7 @@ internal static class RequestParameterParsing
             context.Generation,
             out var query)
             ? new(
-                QueryRequestParameter(parameter, parameterType, query!, context.Generation),
+                QueryRequestParameter(parameter, parameterType, query, context.Generation),
                 true,
                 0,
                 0,

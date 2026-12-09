@@ -36,8 +36,9 @@ public class AbsoluteUrlDispatchTests
     {
         var generated = await SendGeneratedAsync(api => api.GetRelative(target, token));
         using var reflected = await ReflectAsync(nameof(IUrlDispatchApi.GetRelative), target, token);
-        await Assert.That(generated.RequestMessage!.RequestUri!.AbsoluteUri).IsEqualTo(expected);
-        await Assert.That(new Uri(new Uri(BaseAddress), reflected.RequestUri!).AbsoluteUri).IsEqualTo(expected);
+        await Assert.That(generated.RequestMessage?.RequestUri?.AbsoluteUri).IsEqualTo(expected);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(new Uri(new Uri(BaseAddress), requestUri).AbsoluteUri).IsEqualTo(expected);
     }
 
     /// <summary>Preserves relative URI objects when returning a request without sending it.</summary>
@@ -55,8 +56,8 @@ public class AbsoluteUrlDispatchTests
         var uri = new Uri(target, UriKind.RelativeOrAbsolute);
         using var generated = await api.BuildRelative(uri).WaitAsync(cancellationToken);
         using var reflected = await ReflectAsync(nameof(IUrlDispatchApi.BuildRelative), uri).WaitAsync(cancellationToken);
-        await Assert.That(generated.RequestUri!.OriginalString).IsEqualTo(target);
-        await Assert.That(reflected.RequestUri!.OriginalString).IsEqualTo(target);
+        await Assert.That(generated.RequestUri?.OriginalString).IsEqualTo(target);
+        await Assert.That(reflected.RequestUri?.OriginalString).IsEqualTo(target);
     }
 
     /// <summary>Appends converter queries before fragments without double-escaping keys.</summary>
@@ -72,8 +73,8 @@ public class AbsoluteUrlDispatchTests
         using var generated = await api.BuildRelativeWithConverter(uri, filter).WaitAsync(cancellationToken);
         using var reflected = await ReflectAsync(nameof(IUrlDispatchApi.BuildRelativeWithConverter), uri, filter).WaitAsync(cancellationToken);
         const string expected = "callback?code=a%2Fb&filter%20key=value%20%2F#section";
-        await Assert.That(generated.RequestUri!.OriginalString).IsEqualTo(expected);
-        await Assert.That(reflected.RequestUri!.OriginalString).IsEqualTo(expected);
+        await Assert.That(generated.RequestUri?.OriginalString).IsEqualTo(expected);
+        await Assert.That(reflected.RequestUri?.OriginalString).IsEqualTo(expected);
     }
 
     /// <summary>Rejects values that cannot supply a non-empty URI reference.</summary>
@@ -95,8 +96,8 @@ public class AbsoluteUrlDispatchTests
         var generated = await SendGeneratedAsync(static api => api.GetAbsolute(AbsoluteUrl));
         var reflected = await ReflectAsync(nameof(IUrlDispatchApi.GetAbsolute), AbsoluteUrl);
 
-        await Assert.That(generated.RequestMessage!.RequestUri!.AbsoluteUri).IsEqualTo(AbsoluteUrl);
-        await Assert.That(reflected.RequestUri!.AbsoluteUri).IsEqualTo(AbsoluteUrl);
+        await Assert.That(generated.RequestMessage?.RequestUri?.AbsoluteUri).IsEqualTo(AbsoluteUrl);
+        await Assert.That(reflected.RequestUri?.AbsoluteUri).IsEqualTo(AbsoluteUrl);
     }
 
     /// <summary>Verifies a <c>[Query]</c> parameter is appended to the absolute URL in both builders.</summary>
@@ -110,8 +111,8 @@ public class AbsoluteUrlDispatchTests
         var generated = await SendGeneratedAsync(static api => api.GetAbsoluteWithQuery(AbsoluteUrl, token));
         var reflected = await ReflectAsync(nameof(IUrlDispatchApi.GetAbsoluteWithQuery), AbsoluteUrl, token);
 
-        await Assert.That(generated.RequestMessage!.RequestUri!.AbsoluteUri).IsEqualTo(expected);
-        await Assert.That(reflected.RequestUri!.AbsoluteUri).IsEqualTo(expected);
+        await Assert.That(generated.RequestMessage?.RequestUri?.AbsoluteUri).IsEqualTo(expected);
+        await Assert.That(reflected.RequestUri?.AbsoluteUri).IsEqualTo(expected);
     }
 
     /// <summary>Verifies a <c>[Url]</c> value that already carries a query string appends further parameters with <c>&amp;</c>.</summary>
@@ -126,8 +127,8 @@ public class AbsoluteUrlDispatchTests
         var generated = await SendGeneratedAsync(static api => api.GetAbsoluteWithQuery(urlWithQuery, token));
         var reflected = await ReflectAsync(nameof(IUrlDispatchApi.GetAbsoluteWithQuery), urlWithQuery, token);
 
-        await Assert.That(generated.RequestMessage!.RequestUri!.AbsoluteUri).IsEqualTo(expected);
-        await Assert.That(reflected.RequestUri!.AbsoluteUri).IsEqualTo(expected);
+        await Assert.That(generated.RequestMessage?.RequestUri?.AbsoluteUri).IsEqualTo(expected);
+        await Assert.That(reflected.RequestUri?.AbsoluteUri).IsEqualTo(expected);
     }
 
     /// <summary>Verifies a <see cref="Uri"/> <c>[Url]</c> value is dispatched as its absolute URI in both builders.</summary>
@@ -140,8 +141,8 @@ public class AbsoluteUrlDispatchTests
         var generated = await SendGeneratedAsync(api => api.GetAbsoluteFromUri(uri));
         var reflected = await ReflectAsync(nameof(IUrlDispatchApi.GetAbsoluteFromUri), uri);
 
-        await Assert.That(generated.RequestMessage!.RequestUri!.AbsoluteUri).IsEqualTo(AbsoluteUrl);
-        await Assert.That(reflected.RequestUri!.AbsoluteUri).IsEqualTo(AbsoluteUrl);
+        await Assert.That(generated.RequestMessage?.RequestUri?.AbsoluteUri).IsEqualTo(AbsoluteUrl);
+        await Assert.That(reflected.RequestUri?.AbsoluteUri).IsEqualTo(AbsoluteUrl);
     }
 
     /// <summary>Verifies a resolved redirect target keeps its encoded query in both request builders.</summary>
@@ -159,8 +160,8 @@ public class AbsoluteUrlDispatchTests
         var generated = await SendGeneratedAsync(api => api.GetAbsoluteFromUri(destination)).WaitAsync(cancellationToken);
         var reflected = await ReflectAsync(nameof(IUrlDispatchApi.GetAbsoluteFromUri), destination).WaitAsync(cancellationToken);
 
-        await Assert.That(generated.RequestMessage!.RequestUri!.AbsoluteUri).IsEqualTo(expected);
-        await Assert.That(reflected.RequestUri!.AbsoluteUri).IsEqualTo(expected);
+        await Assert.That(generated.RequestMessage?.RequestUri?.AbsoluteUri).IsEqualTo(expected);
+        await Assert.That(reflected.RequestUri?.AbsoluteUri).IsEqualTo(expected);
     }
 
     /// <summary>Verifies a POST to a <see cref="Uri"/> <c>[Url]</c> still binds the remaining parameter as the body.</summary>
@@ -174,9 +175,9 @@ public class AbsoluteUrlDispatchTests
         var generated = await SendGeneratedAsync(api => api.PostAbsolute(uri, body));
         var reflected = await ReflectAsync(nameof(IUrlDispatchApi.PostAbsolute), uri, body);
 
-        await Assert.That(generated.RequestMessage!.RequestUri!.AbsoluteUri).IsEqualTo(AbsoluteUrl);
+        await Assert.That(generated.RequestMessage?.RequestUri?.AbsoluteUri).IsEqualTo(AbsoluteUrl);
         await Assert.That(generated.SendContent).IsEqualTo(SerializedBody);
-        await Assert.That(reflected.RequestUri!.AbsoluteUri).IsEqualTo(AbsoluteUrl);
+        await Assert.That(reflected.RequestUri?.AbsoluteUri).IsEqualTo(AbsoluteUrl);
     }
 
     /// <summary>Verifies a relative string <c>[Url]</c> value throws an <see cref="ArgumentException"/> in both builders.</summary>

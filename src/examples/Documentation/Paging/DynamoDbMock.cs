@@ -23,8 +23,13 @@ internal static class DynamoDbMock
     /// <returns>The JSON response.</returns>
     internal static async Task<HttpResponseMessage> ServeAsync(HttpRequestMessage request)
     {
-        DynamoScanRequest scan = JsonSerializer.Deserialize(await request.Content!.ReadAsStringAsync(), PagingJsonContext.Default.DynamoScanRequest)!;
-        int start = scan.ExclusiveStartKey is null ? 0 : int.Parse(scan.ExclusiveStartKey[KeyAttribute].S!, CultureInfo.InvariantCulture);
+        if (request.Content is null
+            || JsonSerializer.Deserialize(await request.Content.ReadAsStringAsync(), PagingJsonContext.Default.DynamoScanRequest) is not { } scan)
+        {
+            throw new InvalidOperationException("A Scan request carries the scan as its JSON body.");
+        }
+
+        int start = scan.ExclusiveStartKey?[KeyAttribute].S is { } startKey ? int.Parse(startKey, CultureInfo.InvariantCulture) : 0;
         int end = Math.Min(start + scan.Limit, ItemCount);
 
         DynamoScanResponse response = new() { Count = end - start };

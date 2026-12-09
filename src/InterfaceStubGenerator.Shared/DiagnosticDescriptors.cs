@@ -53,6 +53,17 @@ internal static class DiagnosticDescriptors
             DiagnosticSeverity.Error,
             true);
 
+    /// <summary>Diagnostic reported when a name read from a referenced assembly is not a valid C# identifier, so it cannot be emitted safely.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "RS2008", Justification = "Diagnostic IDs are stable and intentionally not tracked in an analyzer release-tracking file.")]
+    internal static readonly DiagnosticDescriptor InvalidMetadataIdentifier =
+        new(
+            "RF017",
+            "Referenced name is not a valid C# identifier",
+            "No client is generated for '{0}' because the name '{1}' from referenced metadata is not a valid C# identifier",
+            Category,
+            DiagnosticSeverity.Error,
+            true);
+
     /// <summary>The diagnostic category for Refit generator diagnostics.</summary>
     private const string Category = "Refit";
 }

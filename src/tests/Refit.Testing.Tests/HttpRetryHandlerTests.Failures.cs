@@ -187,14 +187,14 @@ public partial class HttpRetryHandlerTests
         const int invalidMaxDelayDays = 60;
         using (Assert.Multiple())
         {
-            await Assert.That(static () => new HttpRetryHandler(null!)).Throws<ArgumentNullException>();
+            await Assert.That(static () => new HttpRetryHandler(NullArgument.Of<HttpRetryOptions>())).Throws<ArgumentNullException>();
             await Assert.That(static () => new HttpRetryHandler(new() { MaxRetries = -1 })).Throws<ArgumentOutOfRangeException>();
             await Assert.That(static () => new HttpRetryHandler(new() { BaseDelay = TimeSpan.FromTicks(-1) })).Throws<ArgumentOutOfRangeException>();
             await Assert.That(static () => new HttpRetryHandler(new() { MaxDelay = TimeSpan.FromTicks(-1) })).Throws<ArgumentOutOfRangeException>();
             await Assert.That(static () => new HttpRetryHandler(new() { MaxDelay = TimeSpan.FromDays(invalidMaxDelayDays) })).Throws<ArgumentOutOfRangeException>();
             await Assert.That(static () => new HttpRetryHandler(new() { BaseDelay = TimeSpan.MaxValue })).Throws<ArgumentOutOfRangeException>();
             await Assert.That(static () => new HttpRetryHandler(new() { MaxRequestContentBufferSize = 0 })).Throws<ArgumentOutOfRangeException>();
-            await Assert.That(static () => new HttpRetryHandler(new() { TimeProvider = null! })).Throws<ArgumentNullException>();
+            await Assert.That(static () => new HttpRetryHandler(new() { TimeProvider = NullArgument.Of<TimeProvider>() })).Throws<ArgumentNullException>();
         }
     }
 

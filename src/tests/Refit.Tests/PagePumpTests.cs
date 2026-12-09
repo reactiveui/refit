@@ -327,7 +327,7 @@ public class PagePumpTests
             {
                 case Kind.Null:
                     {
-                        return Task.FromResult<TrackedPage>(null!);
+                        return Task.FromResult(NullArgument.Of<TrackedPage>());
                     }
 
                 case Kind.FetchFails:

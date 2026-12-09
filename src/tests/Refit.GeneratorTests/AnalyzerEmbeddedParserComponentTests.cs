@@ -229,7 +229,7 @@ public async Task RawArraysUseStructuralEquality()
         var serialize = methods.Single(static method => method.Name == "Serialize");
         var property = methods.Single(static method => method.Name == "Property");
         var httpMethodAttribute = compilation.GetTypeByMetadataName("Refit.HttpMethodAttribute") ?? throw new InvalidOperationException("Missing HttpMethodAttribute symbol.");
-        var formattable = compilation.GetTypeByMetadataName(FormattableMetadataName);
+        var formattable = compilation.RequireType(FormattableMetadataName);
         await Assert.That(AnalyzerInlineRequestClassification.CanBuildRequestInline(get, httpMethodAttribute, formattable)).IsTrue();
         await Assert.That(AnalyzerReturnTypeAdapterParsing.DiscoverReturnTypeAdapters(compilation, null, CancellationToken.None)).IsEmpty();
         await Assert.That(AnalyzerRequestParsing.ParseRequest(get, AnalyzerReturnTypeInfo.AsyncResult, CreateAliasContext(compilation, generatedRequestBuilding: false)))
@@ -271,8 +271,8 @@ public async Task RawArraysUseStructuralEquality()
         var decimalType = compilation.GetSpecialType(SpecialType.System_Decimal);
         var stringType = compilation.GetSpecialType(SpecialType.System_String);
         var markerType = compilation.GetTypeByMetadataName("Marker") ?? throw new InvalidOperationException("Missing Marker symbol.");
-        var formattable = compilation.GetTypeByMetadataName(FormattableMetadataName);
-        var spanFormattable = compilation.GetTypeByMetadataName("System.ISpanFormattable");
+        var formattable = compilation.RequireType(FormattableMetadataName);
+        var spanFormattable = compilation.RequireType("System.ISpanFormattable");
         await Assert.That(AnalyzerQueryParameterParsing.ClassifyFormattable(intType, formattable, spanFormattable)).IsEqualTo((true, true));
         var fastContext = CreateAliasContext(compilation, supportsSpanEscape: true);
         var noSpanContext = CreateAliasContext(compilation, includeSpanFormattable: false);

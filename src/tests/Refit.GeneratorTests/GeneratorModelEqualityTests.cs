@@ -123,10 +123,11 @@ public partial class GeneratorModelEqualityTests
             [nested],
             true,
             dictionary);
+        var collection = await Assert.That(left.Collection).IsNotNull();
         var right = left with
         {
             ValueFormat = format with { },
-            Collection = left.Collection! with { },
+            Collection = collection with { },
             Nested = [nested with { ValueFormat = format with { } }],
             Dictionary = dictionary with { ValueProperties = [nested with { }] }
         };

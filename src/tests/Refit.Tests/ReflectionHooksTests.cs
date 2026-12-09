@@ -24,7 +24,7 @@ public sealed class ReflectionHooksTests
             .That(static () => ReflectionHooks.RequireFormObjectFlattener(null))
             .ThrowsExactly<NotSupportedException>();
 
-        await Assert.That(exception!.Message).Contains("ReflectionSupport.EnsureRegistered");
+        await Assert.That(exception?.Message).Contains("ReflectionSupport.EnsureRegistered");
     }
 
     /// <summary>Verifies missing JSON type metadata fails with a message that names the context and the reflection registration.</summary>
@@ -36,8 +36,8 @@ public sealed class ReflectionHooksTests
             .That(static () => ReflectionHooks.CreateDefaultJsonResolver(null))
             .ThrowsExactly<NotSupportedException>();
 
-        await Assert.That(exception!.Message).Contains("JsonSerializerContext");
-        await Assert.That(exception.Message).Contains("ReflectionSupport.EnsureRegistered");
+        await Assert.That(exception?.Message).Contains("JsonSerializerContext");
+        await Assert.That(exception?.Message).Contains("ReflectionSupport.EnsureRegistered");
     }
 
     /// <summary>Verifies the default serializer reads and writes JSON once the reflection support is registered.</summary>
@@ -50,7 +50,7 @@ public sealed class ReflectionHooksTests
 
         var roundTrip = serializer.DeserializeFromString<NestedValue>("""{"child":{"name":"x"}}""");
 
-        await Assert.That(roundTrip!.Child!.Name).IsEqualTo("x");
+        await Assert.That(roundTrip?.Child?.Name).IsEqualTo("x");
         await Assert.That(serializer.SerializerOptions.TypeInfoResolver).IsNotNull();
     }
 
@@ -119,9 +119,21 @@ public sealed class ReflectionHooksTests
     [Test]
     public async Task RegisteringAMissingFallbackThrows()
     {
-        await Assert.That(static () => RestService.RegisterReflectionFallbacks(null!, FakeFallbacks.FlattenFormObject, FakeFallbacks.CreateDefaultJsonResolver)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(static () => RestService.RegisterReflectionFallbacks(FakeFallbacks.EnumMemberValue, null!, FakeFallbacks.CreateDefaultJsonResolver)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(static () => RestService.RegisterReflectionFallbacks(FakeFallbacks.EnumMemberValue, FakeFallbacks.FlattenFormObject, null!)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => RestService.RegisterReflectionFallbacks(
+                NullArgument.Of<Func<Type, object, string?>>(),
+                FakeFallbacks.FlattenFormObject,
+                FakeFallbacks.CreateDefaultJsonResolver))
+            .ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => RestService.RegisterReflectionFallbacks(
+                FakeFallbacks.EnumMemberValue,
+                NullArgument.Of<Func<object, Type, RefitSettings, string?, string?, int, IEnumerable<KeyValuePair<string?, string?>>>>(),
+                FakeFallbacks.CreateDefaultJsonResolver))
+            .ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => RestService.RegisterReflectionFallbacks(
+                FakeFallbacks.EnumMemberValue,
+                FakeFallbacks.FlattenFormObject,
+                NullArgument.Of<Func<IJsonTypeInfoResolver>>()))
+            .ThrowsExactly<ArgumentNullException>();
     }
 
     /// <summary>Verifies no reflection resolver is reported and no modifiers move when nothing is registered.</summary>

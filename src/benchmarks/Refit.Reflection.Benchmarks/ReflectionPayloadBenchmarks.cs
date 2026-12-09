@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -34,28 +35,28 @@ public class ReflectionPayloadBenchmarks
     private static readonly byte[] _streamBytes = [9, 8, 7, 6, 5, 4, 3, 2, 1];
 
     /// <summary>The request builder under test.</summary>
-    private RequestBuilderImplementation _builder = null!;
+    private RequestBuilderImplementation? _builder;
 
     /// <summary>The parsed JSON-body method.</summary>
-    private RestMethodInfoInternal _bodyMethod = null!;
+    private RestMethodInfoInternal? _bodyMethod;
 
     /// <summary>The parsed multipart method.</summary>
-    private RestMethodInfoInternal _multipartMethod = null!;
+    private RestMethodInfoInternal? _multipartMethod;
 
     /// <summary>The content serializer used to serialize the body.</summary>
-    private IHttpContentSerializer _serializer = null!;
+    private IHttpContentSerializer? _serializer;
 
     /// <summary>The boxed JSON-body value.</summary>
-    private object _userValue = null!;
+    private object? _userValue;
 
     /// <summary>The boxed multipart text value.</summary>
-    private object _titleValue = null!;
+    private object? _titleValue;
 
     /// <summary>The boxed multipart byte-array value.</summary>
-    private object _payloadValue = null!;
+    private object? _payloadValue;
 
     /// <summary>The boxed multipart stream value.</summary>
-    private object _streamValue = null!;
+    private object? _streamValue;
 
     /// <summary>Prepares the builder, parsed methods, serializer and payload values before the benchmarks run.</summary>
     [GlobalSetup]
@@ -79,7 +80,12 @@ public class ReflectionPayloadBenchmarks
     public HttpContent? AddBodyToRequest()
     {
         var request = new HttpRequestMessage { Method = HttpMethod.Post };
-        _builder.AddBodyToRequest(_bodyMethod, _userValue, request);
+        var bodyMethod = GlobalSetupState.Require(_bodyMethod);
+        GlobalSetupState.Require(_builder).AddBodyToRequest(
+            bodyMethod,
+            GlobalSetupState.Require(bodyMethod.BodyParameterInfo),
+            GlobalSetupState.Require(_userValue),
+            request);
         return request.Content;
     }
 
@@ -88,7 +94,7 @@ public class ReflectionPayloadBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public HttpContent SerializeBody() =>
-        RequestBuilderImplementation.SerializeBody(_serializer, _userValue, typeof(ReflectionUserModel));
+        RequestBuilderImplementation.SerializeBody(GlobalSetupState.Require(_serializer), GlobalSetupState.Require(_userValue), typeof(ReflectionUserModel));
 
     /// <summary>Adds a text multipart part.</summary>
     /// <returns>The multipart content.</returns>
@@ -96,7 +102,7 @@ public class ReflectionPayloadBenchmarks
     public MultipartFormDataContent AddMultiPartText()
     {
         var content = new MultipartFormDataContent();
-        _builder.AddMultiPart(_multipartMethod, TitlePartIndex, _titleValue, content);
+        GlobalSetupState.Require(_builder).AddMultiPart(GlobalSetupState.Require(_multipartMethod), TitlePartIndex, GlobalSetupState.Require(_titleValue), content);
         return content;
     }
 
@@ -106,7 +112,7 @@ public class ReflectionPayloadBenchmarks
     public MultipartFormDataContent AddMultiPartBytes()
     {
         var content = new MultipartFormDataContent();
-        _builder.AddMultiPart(_multipartMethod, PayloadPartIndex, _payloadValue, content);
+        GlobalSetupState.Require(_builder).AddMultiPart(GlobalSetupState.Require(_multipartMethod), PayloadPartIndex, GlobalSetupState.Require(_payloadValue), content);
         return content;
     }
 
@@ -116,7 +122,7 @@ public class ReflectionPayloadBenchmarks
     public MultipartFormDataContent AddMultiPartStream()
     {
         var content = new MultipartFormDataContent();
-        _builder.AddMultiPart(_multipartMethod, StreamPartIndex, _streamValue, content);
+        GlobalSetupState.Require(_builder).AddMultiPart(GlobalSetupState.Require(_multipartMethod), StreamPartIndex, GlobalSetupState.Require(_streamValue), content);
         return content;
     }
 }

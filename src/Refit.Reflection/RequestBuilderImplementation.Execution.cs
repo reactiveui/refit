@@ -52,11 +52,9 @@ internal partial class RequestBuilderImplementation
         // on the source, and CreateLinkedTokenSource never returns null.
         try
         {
-            RequestExecutionHelpers.ThrowIfBaseAddressMissing(client);
-
             var request = await BuildRequestMessageForMethodAsync(
                     restMethod,
-                    client.BaseAddress!.AbsolutePath,
+                    RequestExecutionHelpers.GetRequiredBasePath(client),
                     restMethod.CancellationToken is not null,
                     paramList)
                 .ConfigureAwait(false);
@@ -90,21 +88,18 @@ internal partial class RequestBuilderImplementation
     /// <remarks>The request is intentionally not disposed here: it is handed to the caller for inspection, signing,
     /// logging, or manual dispatch. Any configured async authorization token getter runs at dispatch time and is
     /// therefore not applied to a request obtained this way.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [RequiresDynamicCode("Serializing a body by runtime Type requires runtime generic method instantiation.")]
     internal Task<HttpRequestMessage> BuildRequestMessageWithoutSendingAsync(
         HttpClient client,
         RestMethodInfoInternal restMethod,
-        object[] paramList)
-    {
-        RequestExecutionHelpers.ThrowIfBaseAddressMissing(client);
-
-        return BuildRequestMessageForMethodAsync(
+        object[] paramList) =>
+        BuildRequestMessageForMethodAsync(
             restMethod,
-            client.BaseAddress!.AbsolutePath,
+            RequestExecutionHelpers.GetRequiredBasePath(client),
             restMethod.CancellationToken is not null,
             paramList,
             applyAuthorizationHeaderGetter: false);
-    }
 
     /// <summary>Builds and sends the request for a method with no response body, throwing on error.</summary>
     /// <param name="client">The HTTP client to send with.</param>
@@ -121,11 +116,9 @@ internal partial class RequestBuilderImplementation
         bool paramsContainsCancellationToken,
         CancellationToken cancellationToken)
     {
-        RequestExecutionHelpers.ThrowIfBaseAddressMissing(client);
-
         using var request = await BuildRequestMessageForMethodAsync(
                 restMethod,
-                client.BaseAddress!.AbsolutePath,
+                RequestExecutionHelpers.GetRequiredBasePath(client),
                 paramsContainsCancellationToken,
                 paramList)
             .ConfigureAwait(false);
@@ -162,11 +155,9 @@ internal partial class RequestBuilderImplementation
         bool paramsContainsCancellationToken,
         CancellationToken cancellationToken)
     {
-        RequestExecutionHelpers.ThrowIfBaseAddressMissing(client);
-
         using var request = await BuildRequestMessageForMethodAsync(
                 restMethod,
-                client.BaseAddress!.AbsolutePath,
+                RequestExecutionHelpers.GetRequiredBasePath(client),
                 paramsContainsCancellationToken,
                 paramList)
             .ConfigureAwait(false);
@@ -224,11 +215,9 @@ internal partial class RequestBuilderImplementation
         RestMethodInfoInternal restMethod) =>
         async (client, ct, paramList) =>
         {
-            RequestExecutionHelpers.ThrowIfBaseAddressMissing(client);
-
             var request = await BuildRequestMessageForMethodAsync(
                 restMethod,
-                client.BaseAddress!.AbsolutePath,
+                RequestExecutionHelpers.GetRequiredBasePath(client),
                 restMethod.CancellationToken is not null,
                 paramList).ConfigureAwait(false);
 

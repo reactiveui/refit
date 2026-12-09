@@ -45,8 +45,9 @@ public class PagedAttributeTests
     [Test]
     public async Task DeclaredAttributes_CarryTheirNamedArguments()
     {
-        var method = typeof(IGeneratedPagingApi).GetMethod(nameof(IGeneratedPagingApi.ListedOriginLinkItems))!;
-        var paged = method.GetCustomAttribute<PagedAttribute>()!;
+        var method = typeof(IGeneratedPagingApi).GetMethod(nameof(IGeneratedPagingApi.ListedOriginLinkItems));
+        var methodValue = await Assert.That(method).IsNotNull();
+        var paged = methodValue.GetCustomAttribute<PagedAttribute>();
         var token = typeof(IGeneratedPagingApi).GetMethods()
             .First(static candidate => candidate.Name == nameof(IGeneratedPagingApi.HeaderItems))
             .GetParameters()[0]
@@ -54,9 +55,9 @@ public class PagedAttributeTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(paged.Next).IsEqualTo(NextPath);
-            await Assert.That(paged.Origins).IsEquivalentTo([PagedApiHandler.Origin]);
-            await Assert.That(paged.SameOrigin).IsFalse();
+            await Assert.That(paged?.Next).IsEqualTo(NextPath);
+            await Assert.That(paged?.Origins).IsEquivalentTo([PagedApiHandler.Origin]);
+            await Assert.That(paged?.SameOrigin).IsFalse();
             await Assert.That(token).IsNotNull();
         }
     }

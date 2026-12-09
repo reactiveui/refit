@@ -43,8 +43,8 @@ internal static class Scenarios
     {
         using var http = new StubHttp
         {
-            { Route.Get("/people/1"), Reply.From(static request => Json(request.RequestUri!.Host == "primary.example" ? AdaJson : """{"id":1,"name":"Wrong host"}""")) },
-            { Route.Get("/people/1"), Reply.From(static request => Json(request.RequestUri!.Host == "backup.example" ? """{"id":1,"name":"Backup Ada"}""" : """{"id":1,"name":"Wrong host"}""")) },
+            { Route.Get("/people/1"), Reply.From(static request => Json(request.RequestUri?.Host == "primary.example" ? AdaJson : """{"id":1,"name":"Wrong host"}""")) },
+            { Route.Get("/people/1"), Reply.From(static request => Json(request.RequestUri?.Host == "backup.example" ? """{"id":1,"name":"Backup Ada"}""" : """{"id":1,"name":"Wrong host"}""")) },
         };
         var services = new ServiceCollection();
         services.AddKeyedRefitGeneratedClient<IPeopleApi>("primary", SmokeJsonContext.Default)
@@ -73,7 +73,7 @@ internal static class Scenarios
                 Route.Get("/people"),
                 Reply.From(request =>
                 {
-                    query = request.RequestUri!.Query;
+                    query = request.RequestUri?.Query;
                     return Json($"[{AdaJson}]");
                 })
             },
@@ -97,9 +97,14 @@ internal static class Scenarios
                 Route.Post("/people/1/photo"),
                 Reply.From(async request =>
                 {
-                    foreach (var part in (MultipartFormDataContent)request.Content!)
+                    if (request.Content is not MultipartFormDataContent multipart)
                     {
-                        var partName = part.Headers.ContentDisposition!.Name!.Trim('"');
+                        throw new InvalidOperationException("The photo upload did not send multipart content.");
+                    }
+
+                    foreach (var part in multipart)
+                    {
+                        var partName = part.Headers.ContentDisposition?.Name?.Trim('"') ?? string.Empty;
                         parts[partName] = (part.Headers.ContentType?.MediaType, await part.ReadAsStringAsync().ConfigureAwait(false));
                     }
 
@@ -256,7 +261,8 @@ internal static class Scenarios
                 Route.Post("/people/import"),
                 Reply.From(async (request, cancellationToken) =>
                 {
-                    var body = await request.Content!.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                    var content = request.Content ?? throw new InvalidOperationException("The import sent no body.");
+                    var body = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
                     await using (body.ConfigureAwait(false))
                     {
                         using var reader = new StreamReader(body);
@@ -287,7 +293,7 @@ internal static class Scenarios
         {
             {
                 new RouteMatcher { Method = HttpMethod.Get, Template = "/people/pages", Reusable = true },
-                Reply.From(static request => request.RequestUri!.Query.Contains("cursor=page-2", StringComparison.Ordinal)
+                Reply.From(static request => request.RequestUri?.Query.Contains("cursor=page-2", StringComparison.Ordinal) == true
                     ? Json("""{"items":[{"id":3,"name":"Linus"}],"next":null}""")
                     : Json("""{"items":[{"id":1,"name":"Ada"},{"id":2,"name":"Grace"}],"next":"page-2"}"""))
             },

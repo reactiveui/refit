@@ -26,14 +26,13 @@ public sealed class ObservableRequestCancellationTests
         var handler = new TestHttpMessageHandler();
 
         using var cts = new CancellationTokenSource();
-        var observable = (IObservable<string>)factory(
+        var observable = ReflectionResult.As<IObservable<string>>(factory(
             new(handler) { BaseAddress = new(BaseAddress) },
-            ["value", cts.Token])!;
-
+            ["value", cts.Token]));
         var result = await ObservableTestHelpers.Await(observable);
 
         await Assert.That(result).IsEqualTo("test");
-        await Assert.That(handler.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/value/value");
+        await Assert.That(handler.RequestMessage?.RequestUri?.ToString()).IsEqualTo("http://api/value/value");
     }
 
     /// <summary>An observable method without a cancellation token completes using <see cref="CancellationToken.None"/>.</summary>
@@ -45,13 +44,12 @@ public sealed class ObservableRequestCancellationTests
         var factory = fixture.BuildRestResultFuncForMethod(nameof(IDummyHttpApi.PatchSomething));
         var handler = new TestHttpMessageHandler();
 
-        var observable = (IObservable<string>)factory(
+        var observable = ReflectionResult.As<IObservable<string>>(factory(
             new(handler) { BaseAddress = new(BaseAddress) },
-            [PatchId, "body"])!;
-
+            [PatchId, "body"]));
         var result = await ObservableTestHelpers.Await(observable);
 
         await Assert.That(result).IsEqualTo("test");
-        await Assert.That(handler.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/foo/bar/7");
+        await Assert.That(handler.RequestMessage?.RequestUri?.ToString()).IsEqualTo("http://api/foo/bar/7");
     }
 }

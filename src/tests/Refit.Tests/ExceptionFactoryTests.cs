@@ -93,7 +93,7 @@ public class ExceptionFactoryTests
     {
         var factory = new DefaultApiExceptionFactory(new RefitSettings());
 
-        var exception = await factory.CreateAsync(null!);
+        var exception = await factory.CreateAsync(NullArgument.Of<HttpResponseMessage>());
 
         await Assert.That(exception).IsNull();
     }

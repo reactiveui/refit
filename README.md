@@ -67,8 +67,9 @@ Set these options on the `RefitSettings` for the client that needs a different l
 | Setting | Default | What it limits |
 | --- | --- | --- |
 | `MaxResponseContentLength` | 16 MiB | Bytes in a response that Refit reads as a string or deserializes. |
-| `MaxStreamingFrameLength` | 1 MiB | Bytes in each JSON line or server-sent event, excluding line endings. |
+| `MaxStreamingFrameLength` | 1 MiB | Bytes in each JSON line, server-sent event or top-level JSON array element, excluding line endings and the commas and brackets between array elements. |
 | `MaxExceptionContentLength` | 65,536 characters | The leading characters captured in `ApiException.Content`. |
+| `ResponseBodyTimeout` | 100 seconds | Time Refit spends reading a response body once the headers arrive: buffering, deserializing and capturing error content. |
 
 For example, a reports client can accept larger responses and leave the other limits at their defaults:
 
@@ -78,13 +79,23 @@ var reports = RestService.ForGenerated<IReportsApi>(httpClient, settings);
 ```
 
 Set any option to `null` to turn off that Refit limit for the client. Callers must enforce
-their own read limits for raw `HttpResponseMessage`, `HttpContent`, and `Stream` return values.
+their own read limits and deadlines for raw `HttpResponseMessage`, `HttpContent`, and `Stream`
+return values.
+
+Refit sends requests with `HttpCompletionOption.ResponseHeadersRead`, so `HttpClient.Timeout`
+stops when the headers arrive. `ResponseBodyTimeout` covers the body after that, so a server
+cannot stall or trickle a reply forever. When it passes, the call throws a
+`TaskCanceledException` whose inner exception is a `TimeoutException`, the same shape
+`HttpClient` uses for its own timeout. `IAsyncEnumerable<T>` streams are long-running by
+design and are not limited by it; use `[Timeout]` or a cancellation token for those.
 
 Refit decodes a `Task<string>` response as bytes arrive, without buffering a second copy of
 the body. The returned string still needs to fit in memory. For large feeds, declare an
-endpoint returning `IAsyncEnumerable<T>` and process each item as it arrives. Use JSON Lines
-or server-sent events for a per-frame limit. JSON arrays are read incrementally, but the
-frame setting does not cap individual array elements.
+endpoint returning `IAsyncEnumerable<T>` and process each item as it arrives. The frame
+limit applies to JSON Lines, server-sent events and JSON arrays alike. For a JSON array,
+each top-level element is checked before it is deserialized, so one oversized element
+fails with an `InvalidDataException` instead of being built in memory. A response with no
+recognised streaming content type is read as a JSON array.
 
 To consume the same hardened stream as an `IObservable<T>`, pass the endpoint as a factory:
 

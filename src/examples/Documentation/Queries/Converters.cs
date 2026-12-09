@@ -94,7 +94,7 @@ internal static class Converters
         converter.Flatten(new(1, "Ada"), JsonPrefix, ref unmappedBuilder, mapped);
         SampleCheck.Equal(path, unmappedBuilder.Build());
         GeneratedQueryStringBuilder emptyBuilder = new(QueryPath);
-        converter.Flatten(null!, JsonPrefix, ref emptyBuilder, Settings);
+        new SystemTextJsonQueryConverter<Person?>().Flatten(null, JsonPrefix, ref emptyBuilder, Settings);
         SampleCheck.Equal(QueryPath, emptyBuilder.Build());
     }
 }

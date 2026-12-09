@@ -81,13 +81,15 @@ public static class RestServiceReflectionExtensions
         /// <param name="client">The <see cref="HttpClient"/> the implementation will use to send requests.</param>
         /// <param name="builder"><see cref="IRequestBuilder"/> to use to build requests.</param>
         /// <returns>An instance that implements <paramref name="refitInterfaceType"/>.</returns>
+        /// <exception cref="InvalidOperationException">The generated implementation could not be created.</exception>
         public static object For(Type refitInterfaceType, HttpClient client, IRequestBuilder builder)
         {
             var (generatedType, activator) = GeneratedTypeResolver.ResolveBuilderClient(refitInterfaceType);
 
             // A type without the exact constructor keeps the late-bound search and the error it raises.
             return activator is null
-                ? Activator.CreateInstance(generatedType, client, builder)!
+                ? Activator.CreateInstance(generatedType, client, builder)
+                  ?? throw new InvalidOperationException($"Could not create '{generatedType}'.")
                 : activator.Invoke(client, builder);
         }
 
@@ -104,7 +106,7 @@ public static class RestServiceReflectionExtensions
             // A generated settings factory means every method builds its request inline, so the reflection
             // request builder is never needed for this interface.
             return GeneratedTypeResolver.TryCreateInline(refitInterfaceType, client, resolvedSettings, out var instance)
-                ? instance!
+                ? instance
                 : RestService.For(refitInterfaceType, client, RequestBuilder.ForType(refitInterfaceType, settings));
         }
 

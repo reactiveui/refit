@@ -190,8 +190,8 @@ public class GeneratedJsonTypeInfoParameterTests
         var failure = await Assert.That(async () => _ = await api.GetItem(ItemId, InventoryJsonContext.Default.InventoryItem))
             .Throws<Exception>();
 
-        await Assert.That(failure!.GetBaseException()).IsTypeOf<InvalidOperationException>();
-        await Assert.That(failure.GetBaseException().Message).Contains("IJsonTypeInfoContentSerializer");
+        await Assert.That(failure?.GetBaseException()).IsTypeOf<InvalidOperationException>();
+        await Assert.That(failure?.GetBaseException().Message).Contains("IJsonTypeInfoContentSerializer");
     }
 
     /// <summary>Verifies a body that cannot use the metadata fails when the serializer lacks the capability.</summary>
@@ -205,7 +205,7 @@ public class GeneratedJsonTypeInfoParameterTests
         var failure = await Assert.That(async () => _ = await api.AddItem(Item, InventoryJsonContext.Default.InventoryItem))
             .Throws<Exception>();
 
-        await Assert.That(failure!.GetBaseException()).IsTypeOf<InvalidOperationException>();
+        await Assert.That(failure?.GetBaseException()).IsTypeOf<InvalidOperationException>();
     }
 
     /// <summary>Creates a client whose settings write and read snake-case reflection-based JSON.</summary>

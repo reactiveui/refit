@@ -161,11 +161,13 @@ internal static class QueryValueEmission
     /// <param name="valueFormat">The rendering strategy of a query, form or dictionary value, which is never formatter-only.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
     /// <returns>The inline expression.</returns>
+    /// <exception cref="InvalidOperationException">The value can only be rendered by the URL parameter formatter.</exception>
     internal static string BuildInlineFormatExpression(
         string valueExpression,
         InlineValueFormatModel valueFormat,
         in QueryParameterEmission.InlineValueEmission emission) =>
-        BuildFastFormatExpression(valueExpression, valueFormat, emission)!;
+        BuildFastFormatExpression(valueExpression, valueFormat, emission)
+        ?? throw new InvalidOperationException($"'{valueFormat.TypeName}' has no inline rendering; only the URL parameter formatter can render it.");
 
     /// <summary>Builds the reflection-free fast-path expression for one non-null value.</summary>
     /// <param name="valueExpression">The value expression, evaluated only when non-null.</param>

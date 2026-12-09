@@ -23,7 +23,7 @@ internal static class InterfaceSemanticParsing
         CancellationToken cancellationToken)
     {
         // A method declaration in the model's own syntax tree always has a declared symbol.
-        var symbol = semanticModel.GetDeclaredSymbol(method, cancellationToken)!;
+        var symbol = semanticModel.GetDeclaredSymbol(method, cancellationToken);
         var attribute = semanticModel.Compilation.GetTypeByMetadataName("Refit.HttpMethodAttribute");
         if (attribute is null || !Parser.IsRefitMethod(symbol, attribute))
         {
@@ -251,7 +251,11 @@ internal static class InterfaceSemanticParsing
             if (node is InterfaceDeclarationSyntax declaration
                 && semanticModel.GetDeclaredSymbol(declaration, cancellationToken) is { } symbol
                 && seen.Add(symbol)
-                && HasRefitMethods(symbol, attribute))
+                && HasRefitMethods(symbol, attribute)
+
+                // A name from referenced metadata that is not a C# identifier would be written into the client as
+                // code, so the interface gets no client; the analyzer reports RF017 for it.
+                && MetadataIdentifierValidation.FindInvalidIdentifier(symbol) is null)
             {
                 models.Add(ParseInterface(semanticModel, symbol, context, cancellationToken));
             }

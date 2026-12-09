@@ -24,7 +24,7 @@ public class StreamingBenchmark
     private const int LargeItemCount = 1000;
 
     /// <summary>The Refit streaming service under test.</summary>
-    private IStreamingService _service = null!;
+    private IStreamingService? _service;
 
     /// <summary>Gets or sets the number of items in the response payload.</summary>
     [Params(SmallItemCount, LargeItemCount)]
@@ -55,7 +55,7 @@ public class StreamingBenchmark
     public async Task<int> RefitStreamingAsync()
     {
         var count = 0;
-        await foreach (var user in _service.StreamItemsAsync().ConfigureAwait(false))
+        await foreach (var user in GlobalSetupState.Require(_service).StreamItemsAsync().ConfigureAwait(false))
         {
             if (user is not null)
             {
@@ -71,7 +71,7 @@ public class StreamingBenchmark
     [Benchmark]
     public async Task<int> RefitBufferedAsync()
     {
-        var users = await _service.GetItemsAsync().ConfigureAwait(false);
+        var users = await GlobalSetupState.Require(_service).GetItemsAsync().ConfigureAwait(false);
         return users.Count;
     }
 
@@ -79,7 +79,7 @@ public class StreamingBenchmark
     /// <returns>The decoded response.</returns>
     [Benchmark]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Task<string> RefitBoundedTextAsync() => _service.GetItemsTextAsync();
+    public Task<string> RefitBoundedTextAsync() => GlobalSetupState.Require(_service).GetItemsTextAsync();
 
     /// <summary>Counts streamed items as an observable subscriber.</summary>
     /// <returns>The number of items received.</returns>
@@ -87,7 +87,7 @@ public class StreamingBenchmark
     public async Task<int> RefitObservableAsync()
     {
         var observer = new CountingObserver();
-        var observable = StreamingResponse.ToObservable(_service.StreamItemsAsync);
+        var observable = StreamingResponse.ToObservable(GlobalSetupState.Require(_service).StreamItemsAsync);
         using var subscription = observable.Subscribe(observer);
         return await observer.Count.ConfigureAwait(false);
     }

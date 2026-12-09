@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -33,22 +34,22 @@ public class RouteTemplateBindingBenchmarks
     private const string NestedPropertyPath = "/orgs/{request.inner.code}/audit";
 
     /// <summary>The mapped parameters of the single-segment method.</summary>
-    private ParameterInfo[] _singleSegmentParameters = null!;
+    private ParameterInfo[]? _singleSegmentParameters;
 
     /// <summary>The mapped parameters of the multi-segment method.</summary>
-    private ParameterInfo[] _multiSegmentParameters = null!;
+    private ParameterInfo[]? _multiSegmentParameters;
 
     /// <summary>The mapped parameters of the object-property method.</summary>
-    private ParameterInfo[] _objectPropertyParameters = null!;
+    private ParameterInfo[]? _objectPropertyParameters;
 
     /// <summary>The mapped parameters of the nested-property method.</summary>
-    private ParameterInfo[] _nestedPropertyParameters = null!;
+    private ParameterInfo[]? _nestedPropertyParameters;
 
     /// <summary>The client path prefix combined with a method path template.</summary>
-    private string _clientPathPrefix = null!;
+    private string? _clientPathPrefix;
 
     /// <summary>The method path template combined with the client path prefix.</summary>
-    private string _methodPathTemplate = null!;
+    private string? _methodPathTemplate;
 
     /// <summary>Prepares the mapped parameters before the benchmarks run.</summary>
     [GlobalSetup]
@@ -67,7 +68,7 @@ public class RouteTemplateBindingBenchmarks
     [Benchmark]
     public int BuildParameterMapSingleSegment()
     {
-        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(SingleSegmentPath, _singleSegmentParameters, false);
+        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(SingleSegmentPath, GlobalSetupState.Require(_singleSegmentParameters), false);
         return map.Count + fragments.Count;
     }
 
@@ -76,7 +77,7 @@ public class RouteTemplateBindingBenchmarks
     [Benchmark]
     public int BuildParameterMapMultiSegment()
     {
-        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(MultiSegmentPath, _multiSegmentParameters, false);
+        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(MultiSegmentPath, GlobalSetupState.Require(_multiSegmentParameters), false);
         return map.Count + fragments.Count;
     }
 
@@ -85,7 +86,7 @@ public class RouteTemplateBindingBenchmarks
     [Benchmark]
     public int BuildParameterMapObjectProperty()
     {
-        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(ObjectPropertyPath, _objectPropertyParameters, false);
+        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(ObjectPropertyPath, GlobalSetupState.Require(_objectPropertyParameters), false);
         return map.Count + fragments.Count;
     }
 
@@ -94,7 +95,7 @@ public class RouteTemplateBindingBenchmarks
     [Benchmark]
     public int BuildParameterMapNestedProperty()
     {
-        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(NestedPropertyPath, _nestedPropertyParameters, false);
+        var (map, fragments) = RestMethodInfoInternal.BuildParameterMap(NestedPropertyPath, GlobalSetupState.Require(_nestedPropertyParameters), false);
         return map.Count + fragments.Count;
     }
 
@@ -103,26 +104,26 @@ public class RouteTemplateBindingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Dictionary<string, ParameterInfo> BuildParamValidationDict() =>
-        RestMethodInfoInternal.BuildParamValidationDict(_multiSegmentParameters);
+        RestMethodInfoInternal.BuildParamValidationDict(GlobalSetupState.Require(_multiSegmentParameters));
 
     /// <summary>Builds the nested object-property validation lookup.</summary>
     /// <returns>The object-property validation lookup.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Dictionary<string, (ParameterInfo Parameter, PropertyInfo Property)> BuildObjectParamValidationDict() =>
-        RestMethodInfoInternal.BuildObjectParamValidationDict(_objectPropertyParameters);
+        RestMethodInfoInternal.BuildObjectParamValidationDict(GlobalSetupState.Require(_objectPropertyParameters));
 
     /// <summary>Resolves a dotted <c>{a.b.c}</c> placeholder into its parameter and property chain.</summary>
     /// <returns>The resolved parameter and property chain.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public (ParameterInfo Parameter, IReadOnlyList<PropertyInfo> Chain)? TryResolveNestedPropertyChain() =>
-        RestMethodInfoInternal.TryResolveNestedPropertyChain(_nestedPropertyParameters, "request.inner.code");
+        RestMethodInfoInternal.TryResolveNestedPropertyChain(GlobalSetupState.Require(_nestedPropertyParameters), "request.inner.code");
 
     /// <summary>Combines a client path prefix with a method path template.</summary>
     /// <returns>The combined path.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public string CombineWithPathPrefix() =>
-        RestMethodInfoInternal.CombineWithPathPrefix(_clientPathPrefix, _methodPathTemplate);
+        RestMethodInfoInternal.CombineWithPathPrefix(GlobalSetupState.Require(_clientPathPrefix), GlobalSetupState.Require(_methodPathTemplate));
 }

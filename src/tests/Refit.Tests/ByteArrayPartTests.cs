@@ -24,5 +24,5 @@ public sealed class ByteArrayPartTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task MissingBytesAreRejected() =>
-        await Assert.That(static () => new ByteArrayPart(null!, FileName)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => new ByteArrayPart(NullArgument.Of<byte[]>(), FileName)).ThrowsExactly<ArgumentNullException>();
 }

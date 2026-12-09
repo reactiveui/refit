@@ -51,8 +51,8 @@ public sealed class QueryAttributeNameTests
             nameof(IQueryAttributeNameApi.Object) => api.Object(data),
             _ => api.Path(FirstValue, SecondValue)
         }).WaitAsync(cancellationToken);
-        await Assert.That(generated.RequestUri!.OriginalString).IsEqualTo(expected);
-        await Assert.That(reflected.RequestUri!.OriginalString).IsEqualTo(expected);
+        await Assert.That(generated.RequestUri?.OriginalString).IsEqualTo(expected);
+        await Assert.That(reflected.RequestUri?.OriginalString).IsEqualTo(expected);
     }
 
     /// <summary>Checks explicit form names and AliasAs precedence.</summary>
@@ -68,8 +68,10 @@ public sealed class QueryAttributeNameTests
         using var reflected = await new RequestBuilderImplementation<IQueryAttributeNameApi>()
             .BuildRequestFactoryForMethod(nameof(IQueryAttributeNameApi.Form))([data]).WaitAsync(cancellationToken);
         const string expected = "custom=value&alias=second&scope.nested=3";
-        await Assert.That(await generated.Content!.ReadAsStringAsync(cancellationToken)).IsEqualTo(expected);
-        await Assert.That(await reflected.Content!.ReadAsStringAsync(cancellationToken)).IsEqualTo(expected);
+        var generatedContent = await Assert.That(generated.Content).IsNotNull();
+        var reflectedContent = await Assert.That(reflected.Content).IsNotNull();
+        await Assert.That(await generatedContent.ReadAsStringAsync(cancellationToken)).IsEqualTo(expected);
+        await Assert.That(await reflectedContent.ReadAsStringAsync(cancellationToken)).IsEqualTo(expected);
     }
 
     /// <summary>A DTO with explicit query names and competing serializer names.</summary>

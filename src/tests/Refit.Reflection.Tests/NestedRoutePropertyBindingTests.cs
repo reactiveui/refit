@@ -19,7 +19,7 @@ public sealed class NestedRoutePropertyBindingTests
 
         var output = await factory([request]);
 
-        await Assert.That(output.RequestUri!.ToString()).Contains("/items/abc");
+        await Assert.That(output.RequestUri?.ToString()).Contains("/items/abc");
     }
 
     /// <summary>Verifies the chain walk stops at a null intermediate link so a missing nested object formats the
@@ -34,6 +34,6 @@ public sealed class NestedRoutePropertyBindingTests
 
         var output = await factory([request]);
 
-        await Assert.That(output.RequestUri!.ToString()).IsEqualTo("http://api/items/");
+        await Assert.That(output.RequestUri?.ToString()).IsEqualTo("http://api/items/");
     }
 }

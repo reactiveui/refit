@@ -15,6 +15,7 @@
     <Compile Include="..\Refit.Benchmarks\User.cs" Link="Shared\User.cs" />
     <Compile Include="..\Refit.Benchmarks\PartiallyReadableModel.cs" Link="Shared\PartiallyReadableModel.cs" />
     <Compile Include="..\Refit.Benchmarks\QuerySort.cs" Link="Shared\QuerySort.cs" />
+    <Compile Include="..\Refit.Benchmarks\GlobalSetupState.cs" Link="Shared\GlobalSetupState.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />

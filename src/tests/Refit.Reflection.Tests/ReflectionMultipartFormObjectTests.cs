@@ -27,9 +27,10 @@ public sealed class ReflectionMultipartFormObjectTests
     {
         var settings = new RefitSettings();
         var builder = new RequestBuilderImplementation(typeof(IReflectionMultipartFormObjectApi), settings);
+        var methodValue = await Assert.That(typeof(IReflectionMultipartFormObjectApi).GetMethod(nameof(IReflectionMultipartFormObjectApi.Upload))).IsNotNull();
         var method = new RestMethodInfoInternal(
             typeof(IReflectionMultipartFormObjectApi),
-            typeof(IReflectionMultipartFormObjectApi).GetMethod(nameof(IReflectionMultipartFormObjectApi.Upload))!,
+            methodValue,
             settings);
 
         using var titleContent = new MultipartFormDataContent();

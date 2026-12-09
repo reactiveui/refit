@@ -21,8 +21,11 @@ public sealed class QueryAttribute : Attribute
     }
 
     /// <summary>Initializes a new instance of the <see cref="QueryAttribute"/> class.</summary>
-    /// <param name="delimiter">The delimiter.</param>
-    public QueryAttribute(string delimiter) => Delimiter = delimiter;
+    /// <param name="delimiter">
+    /// The delimiter. <see langword="null"/> joins the prefix and the child name with nothing between them,
+    /// and deeper levels use the default <c>.</c>.
+    /// </param>
+    public QueryAttribute(string? delimiter) => Delimiter = delimiter;
 
     /// <summary>Initializes a new instance of the <see cref="QueryAttribute"/> class.</summary>
     /// <param name="delimiter">The delimiter.</param>
@@ -66,7 +69,7 @@ public sealed class QueryAttribute : Attribute
 
     /// <summary>Gets the value used to customize the name of either the query parameter pair or of the form field when form encoding.</summary>
     /// <seealso cref="Prefix"/>
-    public string Delimiter { get; } = ".";
+    public string? Delimiter { get; } = ".";
 
     /// <summary>Gets the value used to customize the name of the encoded value.</summary>
     /// <remarks>

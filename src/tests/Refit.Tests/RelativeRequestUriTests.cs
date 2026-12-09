@@ -161,7 +161,7 @@ public partial class RelativeRequestUriTests
                 {
                     lock (sent)
                     {
-                        sent.Add(request.RequestUri!.AbsoluteUri);
+                        sent.Add(request.RequestUri?.AbsoluteUri ?? string.Empty);
                     }
 
                     return new(HttpStatusCode.OK) { Content = new StringContent("test"), };

@@ -26,8 +26,10 @@ public sealed class ReflectionCachedAttributeProviderTests
         var second = await new RequestBuilderImplementation<IReflectionQueryFormatApi>()
             .BuildRequestFactoryForMethod(nameof(IReflectionQueryFormatApi.FetchSomeStuffWithQueryFormat))([SampleId]);
 
-        await Assert.That(new Uri(new(BaseUrl), first.RequestUri!).PathAndQuery).IsEqualTo("/foo/bar/6.0");
-        await Assert.That(new Uri(new(BaseUrl), second.RequestUri!).PathAndQuery).IsEqualTo("/foo/bar/6.0");
+        var requestUri = await Assert.That(first.RequestUri).IsNotNull();
+        await Assert.That(new Uri(new(BaseUrl), requestUri).PathAndQuery).IsEqualTo("/foo/bar/6.0");
+        var requestUri2 = await Assert.That(second.RequestUri).IsNotNull();
+        await Assert.That(new Uri(new(BaseUrl), requestUri2).PathAndQuery).IsEqualTo("/foo/bar/6.0");
     }
 
     /// <summary>Verifies the provider materializes the inherited <see cref="QueryAttribute"/> lookup once and reuses it,
@@ -37,8 +39,9 @@ public sealed class ReflectionCachedAttributeProviderTests
     [Test]
     public async Task CachesInheritedQueryLookupAndDelegatesEverythingElse()
     {
-        var inner = typeof(FormattedModel).GetProperty(nameof(FormattedModel.Amount))!;
-        var provider = new CachedAttributeProvider(inner);
+        var inner = typeof(FormattedModel).GetProperty(nameof(FormattedModel.Amount));
+        var inner2 = await Assert.That(inner).IsNotNull();
+        var provider = new CachedAttributeProvider(inner2);
 
         // Inherited QueryAttribute read: the first materializes the cache, the second returns the same array.
         var firstQuery = provider.GetCustomAttributes(typeof(QueryAttribute), true);

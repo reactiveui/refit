@@ -44,10 +44,10 @@ public class HandWrittenClientComparisonBenchmark
     private static readonly Uri ItemUri = new($"{ItemsPath}/{ItemId}", UriKind.Relative);
 
     /// <summary>The client shared by both implementations.</summary>
-    private HttpClient _client = null!;
+    private HttpClient? _client;
 
     /// <summary>The generated Refit client.</summary>
-    private IItemsService _refit = null!;
+    private IItemsService? _refit;
 
     /// <summary>Gets the number of items in the list reply.</summary>
     public static int ItemCount => ListItemCount;
@@ -64,13 +64,13 @@ public class HandWrittenClientComparisonBenchmark
         }
 
         _client = new(new ItemsHandler(list.Append(']').ToString())) { BaseAddress = new(BaseAddress) };
-        _refit = RestService.ForGenerated<IItemsService>(_client, HandWrittenComparisonJsonContext.Default);
+        _refit = RestService.ForGenerated<IItemsService>(GlobalSetupState.Require(_client), HandWrittenComparisonJsonContext.Default);
     }
 
     /// <summary>Disposes the shared client.</summary>
     [GlobalCleanup]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Cleanup() => _client.Dispose();
+    public void Cleanup() => _client?.Dispose();
 
     /// <summary>Reads one item with the hand-written client.</summary>
     /// <returns>The item.</returns>
@@ -78,14 +78,14 @@ public class HandWrittenClientComparisonBenchmark
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("Get")]
     public Task<FastItem?> HandWrittenGetAsync() =>
-        _client.GetFromJsonAsync(ItemUri, HandWrittenComparisonJsonContext.Default.FastItem);
+        GlobalSetupState.Require(_client).GetFromJsonAsync(ItemUri, HandWrittenComparisonJsonContext.Default.FastItem);
 
     /// <summary>Reads one item with the generated Refit client.</summary>
     /// <returns>The item.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Get")]
-    public Task<FastItem> RefitGetAsync() => _refit.GetAsync(ItemId, CancellationToken.None);
+    public Task<FastItem> RefitGetAsync() => GlobalSetupState.Require(_refit).GetAsync(ItemId, CancellationToken.None);
 
     /// <summary>Reads the item list with the hand-written client.</summary>
     /// <returns>The items.</returns>
@@ -93,14 +93,14 @@ public class HandWrittenClientComparisonBenchmark
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("List")]
     public Task<List<FastItem>?> HandWrittenListAsync() =>
-        _client.GetFromJsonAsync(ItemsUri, HandWrittenComparisonJsonContext.Default.ListFastItem);
+        GlobalSetupState.Require(_client).GetFromJsonAsync(ItemsUri, HandWrittenComparisonJsonContext.Default.ListFastItem);
 
     /// <summary>Reads the item list with the generated Refit client.</summary>
     /// <returns>The items.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("List")]
-    public Task<List<FastItem>> RefitListAsync() => _refit.ListAsync(CancellationToken.None);
+    public Task<List<FastItem>> RefitListAsync() => GlobalSetupState.Require(_refit).ListAsync(CancellationToken.None);
 
     /// <summary>Creates an item with the hand-written client.</summary>
     /// <returns>The created item.</returns>
@@ -108,7 +108,7 @@ public class HandWrittenClientComparisonBenchmark
     [BenchmarkCategory("Create")]
     public async Task<FastItem?> HandWrittenCreateAsync()
     {
-        using var response = await _client
+        using var response = await GlobalSetupState.Require(_client)
             .PostAsJsonAsync(ItemsUri, NewItem, HandWrittenComparisonJsonContext.Default.FastItem)
             .ConfigureAwait(false);
         _ = response.EnsureSuccessStatusCode();
@@ -120,7 +120,7 @@ public class HandWrittenClientComparisonBenchmark
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Create")]
-    public Task<FastItem> RefitCreateAsync() => _refit.CreateAsync(NewItem, CancellationToken.None);
+    public Task<FastItem> RefitCreateAsync() => GlobalSetupState.Require(_refit).CreateAsync(NewItem, CancellationToken.None);
 
     /// <summary>Answers the item routes from memory: the list for <c>GET /items</c>, one item otherwise.</summary>
     /// <param name="list">The JSON list reply.</param>
@@ -132,7 +132,7 @@ public class HandWrittenClientComparisonBenchmark
         /// <inheritdoc/>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var body = request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath == ItemsPath ? list : Item;
+            var body = request.Method == HttpMethod.Get && request.RequestUri?.AbsolutePath == ItemsPath ? list : Item;
             var status = request.Method == HttpMethod.Post ? HttpStatusCode.Created : HttpStatusCode.OK;
             var content = new StringContent(body, Encoding.UTF8, "application/json");
             return Task.FromResult(new HttpResponseMessage(status) { RequestMessage = request, Content = content });

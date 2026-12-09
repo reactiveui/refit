@@ -52,7 +52,8 @@ public class KebabCaseUrlParameterKeyFormatterTests
 
         var output = await factory([complexQuery]);
         await Assert.That(output.RequestUri).IsNotNull();
-        var uri = new Uri(new("http://api"), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new("http://api"), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?already-camel-cased=value1&notcamel-cased=value2");
     }

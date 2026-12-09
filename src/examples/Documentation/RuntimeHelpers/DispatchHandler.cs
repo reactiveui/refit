@@ -23,7 +23,7 @@ internal sealed class DispatchHandler : HttpMessageHandler
     {
         cancellationToken.ThrowIfCancellationRequested();
         RequestCount++;
-        string payload = request.RequestUri!.AbsolutePath == "/stream" ? "[1,2]" : "12";
+        string payload = request.RequestUri?.AbsolutePath == "/stream" ? "[1,2]" : "12";
         HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new StringContent(payload, Encoding.UTF8, "application/json"), RequestMessage = request, };
         LastResponse = response;
         return Task.FromResult(response);

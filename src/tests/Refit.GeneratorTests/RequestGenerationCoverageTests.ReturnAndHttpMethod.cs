@@ -196,10 +196,12 @@ public sealed partial class RequestGenerationCoverageTests
             """;
 
         var compilation = Fixture.CreateLibrary(CSharpSyntaxTree.ParseText(Source));
-        var httpMethodBase = compilation.GetTypeByMetadataName("Refit.HttpMethodAttribute")!;
-        var api = compilation.GetTypeByMetadataName("RefitGeneratorTest.IApi")!;
-        var tagged = api.GetMembers("Tagged").OfType<IMethodSymbol>().First();
-        var bare = api.GetMembers("Bare").OfType<IMethodSymbol>().First();
+        var httpMethodBase = compilation.RequireType("Refit.HttpMethodAttribute");
+        var api = compilation.GetTypeByMetadataName("RefitGeneratorTest.IApi");
+        var api2 = await Assert.That(api).IsNotNull();
+        var tagged = api2.GetMembers("Tagged").OfType<IMethodSymbol>().First();
+        var api3 = await Assert.That(api).IsNotNull();
+        var bare = api3.GetMembers("Bare").OfType<IMethodSymbol>().First();
 
         await Assert.That(RequestParameterParsingHelpers.FindHttpMethodAttribute(tagged, httpMethodBase)).IsNull();
         await Assert.That(RequestParameterParsingHelpers.FindHttpMethodAttribute(bare, httpMethodBase)).IsNull();

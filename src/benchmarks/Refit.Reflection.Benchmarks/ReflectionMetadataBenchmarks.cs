@@ -38,14 +38,14 @@ public class ReflectionMetadataBenchmarks
     private readonly Type _filteredType = typeof(PartiallyReadableModel);
 
     /// <summary>A pre-built provider whose attributes are already flattened, used by the memoized-access benchmark.</summary>
-    private GeneratedParameterAttributeProvider _cachedProvider = null!;
+    private GeneratedParameterAttributeProvider? _cachedProvider;
 
     /// <summary>Warms the memoized provider before the benchmarks run.</summary>
     [GlobalSetup]
     public void Setup()
     {
         _cachedProvider = new(_attributes);
-        _ = _cachedProvider.GetCustomAttributes(true);
+        _ = GlobalSetupState.Require(_cachedProvider).GetCustomAttributes(true);
     }
 
     /// <summary>Enumerates the readable public properties of an all-readable type (fast path).</summary>
@@ -76,12 +76,12 @@ public class ReflectionMetadataBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("Attributes")]
-    public int GetAllAttributesCached() => _cachedProvider.GetCustomAttributes(true).Length;
+    public int GetAllAttributesCached() => GlobalSetupState.Require(_cachedProvider).GetCustomAttributes(true).Length;
 
     /// <summary>Returns the attributes of a single requested type (dictionary lookup).</summary>
     /// <returns>The matching attribute count.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Attributes")]
-    public int GetAttributesByType() => _cachedProvider.GetCustomAttributes(typeof(QueryAttribute), true).Length;
+    public int GetAttributesByType() => GlobalSetupState.Require(_cachedProvider).GetCustomAttributes(typeof(QueryAttribute), true).Length;
 }

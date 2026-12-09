@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 using System.Collections.Specialized;
 using System.Globalization;
-using System.Web;
 
 namespace Refit.Documentation.Paging;
 
@@ -24,9 +23,9 @@ internal static class GraphMock
     /// <returns>The JSON response.</returns>
     internal static HttpResponseMessage Serve(HttpRequestMessage request)
     {
-        NameValueCollection query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
-        int top = int.Parse(query["$top"]!, CultureInfo.InvariantCulture);
-        int start = string.IsNullOrEmpty(query[SkipToken]) ? 0 : int.Parse(query[SkipToken]!, CultureInfo.InvariantCulture);
+        NameValueCollection query = MockQuery.Parse(request);
+        int top = MockQuery.RequiredInt(query, "$top");
+        int start = MockQuery.Optional(query, SkipToken) is { } skip ? int.Parse(skip, CultureInfo.InvariantCulture) : 0;
         int end = Math.Min(start + top, UserCount);
 
         GraphUserPage page = new();

@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -25,40 +26,40 @@ public class RestMethodMetadataParsingBenchmarks
     private const int CredentialBytes = 5;
 
     /// <summary>The mapped parameters of the header method.</summary>
-    private ParameterInfo[] _headerParameters = null!;
+    private ParameterInfo[]? _headerParameters;
 
     /// <summary>The mapped parameters of the request-property method.</summary>
-    private ParameterInfo[] _propertyParameters = null!;
+    private ParameterInfo[]? _propertyParameters;
 
     /// <summary>The mapped parameters of the body method.</summary>
-    private ParameterInfo[] _bodyParameters = null!;
+    private ParameterInfo[]? _bodyParameters;
 
     /// <summary>The mapped parameters of the absolute-URL method.</summary>
-    private ParameterInfo[] _urlParameters = null!;
+    private ParameterInfo[]? _urlParameters;
 
     /// <summary>The raw parameters of the cancellation-token method, including the token.</summary>
-    private ParameterInfo[] _cancelableRawParameters = null!;
+    private ParameterInfo[]? _cancelableRawParameters;
 
     /// <summary>The header method's reflected information.</summary>
-    private MethodInfo _headerMethod = null!;
+    private MethodInfo? _headerMethod;
 
     /// <summary>The cancellation-token method's reflected information.</summary>
-    private MethodInfo _cancelableMethod = null!;
+    private MethodInfo? _cancelableMethod;
 
     /// <summary>The dynamic-route method's reflected information, used to classify the return type.</summary>
-    private MethodInfo _returnTypeMethod = null!;
+    private MethodInfo? _returnTypeMethod;
 
     /// <summary>A representative multi-header attribute to parse into a header map.</summary>
-    private HeadersAttribute _headersAttribute = null!;
+    private HeadersAttribute? _headersAttribute;
 
     /// <summary>The parsed body method used for the instance body-discovery benchmarks.</summary>
-    private RestMethodInfoInternal _bodyMethodInfo = null!;
+    private RestMethodInfoInternal? _bodyMethodInfo;
 
     /// <summary>The parsed scalar-query method used for the query-map benchmark.</summary>
-    private RestMethodInfoInternal _scalarQueryMethodInfo = null!;
+    private RestMethodInfoInternal? _scalarQueryMethodInfo;
 
     /// <summary>The parsed multipart method used for the attachment-name-map benchmark.</summary>
-    private RestMethodInfoInternal _multipartMethodInfo = null!;
+    private RestMethodInfoInternal? _multipartMethodInfo;
 
     /// <summary>Prepares reflected metadata and parsed methods before the benchmarks run.</summary>
     [GlobalSetup]
@@ -88,14 +89,14 @@ public class RestMethodMetadataParsingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public object BuildParameterAttributeSets() =>
-        RestMethodInfoInternal.BuildParameterAttributeSets(_headerParameters);
+        RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_headerParameters));
 
     /// <summary>Parses the static headers declared across the interface hierarchy and the method.</summary>
     /// <returns>The parsed header map.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Dictionary<string, string?> ParseHeaders() =>
-        RestMethodInfoInternal.ParseHeaders(typeof(IReflectionRequestService), _headerMethod);
+        RestMethodInfoInternal.ParseHeaders(typeof(IReflectionRequestService), GlobalSetupState.Require(_headerMethod));
 
     /// <summary>Parses a multi-entry header attribute into a header map.</summary>
     /// <returns>The accumulated header map.</returns>
@@ -103,8 +104,8 @@ public class RestMethodMetadataParsingBenchmarks
     public Dictionary<string, string?> AddHeaders()
     {
         Dictionary<string, string?>? result = null;
-        RestMethodInfoInternal.AddHeaders(_headersAttribute, ref result);
-        return result!;
+        RestMethodInfoInternal.AddHeaders(GlobalSetupState.Require(_headersAttribute), ref result);
+        return GlobalSetupState.Require(result);
     }
 
     /// <summary>Reads the attribute sets and builds the map of parameter indexes to header names, measuring the classifier's
@@ -114,7 +115,7 @@ public class RestMethodMetadataParsingBenchmarks
     [Benchmark]
     public Dictionary<int, string> BuildHeaderParameterMap() =>
         RestMethodInfoInternal.BuildHeaderParameterMap(
-            RestMethodInfoInternal.BuildParameterAttributeSets(_headerParameters));
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_headerParameters)));
 
     /// <summary>Reads the attribute sets and builds the map of parameter indexes to request property keys, measuring the
     /// classifier's true per-call cost including the single attribute pass a real parse performs first.</summary>
@@ -123,15 +124,15 @@ public class RestMethodMetadataParsingBenchmarks
     [Benchmark]
     public Dictionary<int, string> BuildRequestPropertyMap() =>
         RestMethodInfoInternal.BuildRequestPropertyMap(
-            _propertyParameters,
-            RestMethodInfoInternal.BuildParameterAttributeSets(_propertyParameters));
+            GlobalSetupState.Require(_propertyParameters),
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_propertyParameters)));
 
     /// <summary>Strips cancellation-token parameters, exercising the array-copy path.</summary>
     /// <returns>The parameters used for request mapping.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public ParameterInfo[] GetNonCancellationTokenParameters() =>
-        RestMethodInfoInternal.GetNonCancellationTokenParameters(_cancelableRawParameters);
+        RestMethodInfoInternal.GetNonCancellationTokenParameters(GlobalSetupState.Require(_cancelableRawParameters));
 
     /// <summary>Reads the attribute sets and finds the header-collection parameter index, measuring the classifier's true
     /// per-call cost including the single attribute pass a real parse performs first.</summary>
@@ -140,15 +141,15 @@ public class RestMethodMetadataParsingBenchmarks
     [Benchmark]
     public int GetHeaderCollectionParameterIndex() =>
         RestMethodInfoInternal.GetHeaderCollectionParameterIndex(
-            _headerParameters,
-            RestMethodInfoInternal.BuildParameterAttributeSets(_headerParameters));
+            GlobalSetupState.Require(_headerParameters),
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_headerParameters)));
 
     /// <summary>Classifies the method's return, result, and deserialized result types.</summary>
     /// <returns>The classified return type tuple.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public (Type ReturnType, Type ReturnResultType, Type DeserializedResultType) DetermineReturnTypeInfo() =>
-        RestMethodInfoInternal.DetermineReturnTypeInfo(_returnTypeMethod, null);
+        RestMethodInfoInternal.DetermineReturnTypeInfo(GlobalSetupState.Require(_returnTypeMethod), null);
 
     /// <summary>Reads the attribute sets and scans the body method's parameters for an explicit body attribute, measuring
     /// the classifier's true per-call cost including the single attribute pass a real parse performs first.</summary>
@@ -157,7 +158,7 @@ public class RestMethodMetadataParsingBenchmarks
     [Benchmark]
     public (BodyAttribute? Attribute, int Index, bool HasMultiple) FindBodyAttribute() =>
         RestMethodInfoInternal.FindBodyAttribute(
-            RestMethodInfoInternal.BuildParameterAttributeSets(_bodyParameters));
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_bodyParameters)));
 
     /// <summary>Reads the attribute sets and finds the body parameter for a POST method, measuring the classifier's true
     /// per-call cost including the single attribute pass a real parse performs first.</summary>
@@ -165,9 +166,9 @@ public class RestMethodMetadataParsingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Tuple<BodySerializationMethod, bool, int>? FindBodyParameter() =>
-        _bodyMethodInfo.FindBodyParameter(
-            _bodyParameters,
-            RestMethodInfoInternal.BuildParameterAttributeSets(_bodyParameters),
+        GlobalSetupState.Require(_bodyMethodInfo).FindBodyParameter(
+            GlobalSetupState.Require(_bodyParameters),
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_bodyParameters)),
             false,
             HttpMethod.Post);
 
@@ -177,9 +178,9 @@ public class RestMethodMetadataParsingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Tuple<BodySerializationMethod, bool, int>? FindImplicitBodyParameter() =>
-        _bodyMethodInfo.FindImplicitBodyParameter(
-            _bodyParameters,
-            RestMethodInfoInternal.BuildParameterAttributeSets(_bodyParameters));
+        GlobalSetupState.Require(_bodyMethodInfo).FindImplicitBodyParameter(
+            GlobalSetupState.Require(_bodyParameters),
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_bodyParameters)));
 
     /// <summary>Reads the attribute sets and finds the authorization parameter, measuring the classifier's true per-call
     /// cost including the single attribute pass a real parse performs first.</summary>
@@ -188,14 +189,14 @@ public class RestMethodMetadataParsingBenchmarks
     [Benchmark]
     public Tuple<string, int>? FindAuthorizationParameter() =>
         RestMethodInfoInternal.FindAuthorizationParameter(
-            RestMethodInfoInternal.BuildParameterAttributeSets(_headerParameters));
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_headerParameters)));
 
     /// <summary>Finds the single cancellation-token parameter.</summary>
     /// <returns>The cancellation-token parameter.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public ParameterInfo? FindCancellationTokenParameter() =>
-        RestMethodInfoInternal.FindCancellationTokenParameter(_cancelableMethod);
+        RestMethodInfoInternal.FindCancellationTokenParameter(GlobalSetupState.Require(_cancelableMethod));
 
     /// <summary>Reads the attribute sets and finds the <c>[Url]</c> parameter index, measuring the classifier's true per-call
     /// cost including the single attribute pass a real parse performs first.</summary>
@@ -204,8 +205,8 @@ public class RestMethodMetadataParsingBenchmarks
     [Benchmark]
     public int FindUrlParameter() =>
         RestMethodInfoInternal.FindUrlParameter(
-            _urlParameters,
-            RestMethodInfoInternal.BuildParameterAttributeSets(_urlParameters));
+            GlobalSetupState.Require(_urlParameters),
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_urlParameters)));
 
     /// <summary>Reads the attribute sets and resolves the <c>[Url]</c> parameter against an empty path template, measuring
     /// the classifier's true per-call cost including the single attribute pass a real parse performs first.</summary>
@@ -214,8 +215,8 @@ public class RestMethodMetadataParsingBenchmarks
     [Benchmark]
     public int ResolveUrlParameter() =>
         RestMethodInfoInternal.ResolveUrlParameter(
-            _urlParameters,
-            RestMethodInfoInternal.BuildParameterAttributeSets(_urlParameters),
+            GlobalSetupState.Require(_urlParameters),
+            RestMethodInfoInternal.BuildParameterAttributeSets(GlobalSetupState.Require(_urlParameters)),
             string.Empty);
 
     /// <summary>Builds the map of parameter indexes to query-string names.</summary>
@@ -223,12 +224,12 @@ public class RestMethodMetadataParsingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Dictionary<int, string> BuildQueryParameterMap() =>
-        _scalarQueryMethodInfo.BuildQueryParameterMap();
+        GlobalSetupState.Require(_scalarQueryMethodInfo).BuildQueryParameterMap();
 
     /// <summary>Builds the map of parameter indexes to multipart attachment names.</summary>
     /// <returns>The attachment name map.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Dictionary<int, Tuple<string, string>> BuildAttachmentNameMap() =>
-        _multipartMethodInfo.BuildAttachmentNameMap();
+        GlobalSetupState.Require(_multipartMethodInfo).BuildAttachmentNameMap();
 }

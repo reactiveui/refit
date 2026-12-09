@@ -71,10 +71,9 @@ public partial class RequestBuilderTests
         var testHttpMessageHandler = new TestHttpMessageHandler();
 
         var task =
-            (Task<ApiResponse<string>>)
-                factory(
+            ReflectionResult.As<Task<ApiResponse<string>>>(factory(
                     new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash), },
-                    [AlternateSampleId])!;
+                    [AlternateSampleId]));
         var result = await task;
 
         await Assert.That(result.Headers).IsNotNull();
@@ -96,7 +95,8 @@ public partial class RequestBuilderTests
             "FetchSomeStuffWithPropertyAndQuery");
         var output = await factory([SampleId, "value1"]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar/6?someValue=value1");
     }
 
@@ -109,7 +109,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IQueryApi.PrefixedQuery));
         var output = await factory([new PrefixedQueryObject { Password = SensitiveSampleValue, User = "bob" }]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
         await Assert.That(uri.AbsolutePath).IsEqualTo("/foo");
         await Assert.That(query[$"dontlog-{nameof(PrefixedQueryObject.Password)}"].ToString()).IsEqualTo(SensitiveSampleValue);
@@ -125,7 +126,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IQueryApi.EmptyFormatComplexQuery));
         var output = await factory([new EnumerationQueryValue("medium")]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/info?size=medium");
     }
 
@@ -235,7 +237,7 @@ public partial class RequestBuilderTests
         await Assert.That(restMethodInfoObj).IsTypeOf<RestMethodInfo>();
         var restMethodInfo = restMethodInfoObj as RestMethodInfo;
 #endif
-        await Assert.That(restMethodInfo!.Name).IsEqualTo(nameof(IContainAandB.Ping));
+        await Assert.That(restMethodInfo?.Name).IsEqualTo(nameof(IContainAandB.Ping));
     }
 
     /// <summary>The method name and the raw relative-path template appear in the reflection-built request properties,
@@ -269,7 +271,8 @@ public partial class RequestBuilderTests
         await Assert.That(relativePathTemplate).IsEqualTo("/foo/bar/{id}");
 
         // The template is the low-cardinality label; the filled request URI resolves the placeholder to the argument.
-        var uri = new Uri(new("http://api/"), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new("http://api/"), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo($"/foo/bar/{SampleId}");
     }
 
@@ -285,7 +288,8 @@ public partial class RequestBuilderTests
         var runRequest = fixture.RunRequest(nameof(IGitHubApi.GetOrgMembers), "[]");
         var handler = await runRequest([orgName, token]);
 
-        await MethodArgumentCaptureAssertions.AssertCapturedAsync(handler.RequestMessage!, orgName, token);
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        await MethodArgumentCaptureAssertions.AssertCapturedAsync(requestMessage, orgName, token);
     }
 
     /// <summary>The method-arguments option is absent when capture is left at its default (off).</summary>
@@ -298,7 +302,8 @@ public partial class RequestBuilderTests
         var runRequest = fixture.RunRequest(nameof(IGitHubApi.GetOrgMembers), "[]");
         var handler = await runRequest([orgName, CancellationToken.None]);
 
-        await MethodArgumentCaptureAssertions.AssertAbsentAsync(handler.RequestMessage!);
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        await MethodArgumentCaptureAssertions.AssertAbsentAsync(requestMessage);
     }
 
     /// <summary>Dynamic request properties with default keys appear in the request properties.</summary>
@@ -362,12 +367,12 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRestResultFuncForMethod("FetchSomeStuffWithoutFullPath");
         var testHttpMessageHandler = new TestHttpMessageHandler();
 
-        var task = (Task)factory(
+        var task = ReflectionResult.As<Task>(factory(
             new(testHttpMessageHandler) { BaseAddress = new("http://api/foo/bar"), },
-            [])!;
+            []));
         await task;
 
-        await Assert.That(testHttpMessageHandler.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/foo/bar/string");
+        await Assert.That(testHttpMessageHandler.RequestMessage?.RequestUri?.ToString()).IsEqualTo("http://api/foo/bar/string");
     }
 
     /// <summary>The HttpClient prefixes the absolute path for a void method.</summary>
@@ -379,12 +384,12 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRestResultFuncForMethod("FetchSomeStuffWithVoid");
         var testHttpMessageHandler = new TestHttpMessageHandler();
 
-        var task = (Task)factory(
+        var task = ReflectionResult.As<Task>(factory(
             new(testHttpMessageHandler) { BaseAddress = new("http://api/foo/bar"), },
-            [])!;
+            []));
         await task;
 
-        await Assert.That(testHttpMessageHandler.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/foo/bar/void");
+        await Assert.That(testHttpMessageHandler.RequestMessage?.RequestUri?.ToString()).IsEqualTo("http://api/foo/bar/void");
     }
 
     /// <summary>The HttpClient does not prefix an empty absolute path to the request URI.</summary>
@@ -396,12 +401,12 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRestResultFuncForMethod("FetchSomeStuff");
         var testHttpMessageHandler = new TestHttpMessageHandler();
 
-        var task = (Task)factory(
+        var task = ReflectionResult.As<Task>(factory(
             new(testHttpMessageHandler) { BaseAddress = new(ApiBaseUrlWithSlash) },
-            [AlternateSampleId])!;
+            [AlternateSampleId]));
         await task;
 
-        await Assert.That(testHttpMessageHandler.RequestMessage!.RequestUri!.ToString()).IsEqualTo("http://api/foo/bar/42");
+        await Assert.That(testHttpMessageHandler.RequestMessage?.RequestUri?.ToString()).IsEqualTo("http://api/foo/bar/42");
     }
 
     /// <summary>Body content gets URL encoded.</summary>
@@ -490,7 +495,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("FetchSomeStuff");
         var output = await factory([id]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar/custom-parameter");
     }
 
@@ -505,7 +511,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("QueryWithEnumerable");
         var output = await factory([_intArray123]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?numbers=1%2C2%2C3");
     }
 
@@ -520,7 +527,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("QueryWithArray");
         var output = await factory([_intArray123]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?numbers=1%2C2%2C3");
     }
 

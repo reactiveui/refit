@@ -9,12 +9,14 @@ internal static class BodyContentEmission
 {
     /// <summary>Builds request content assignment for an inline generated method.</summary>
     /// <param name="plan">The method-scope locals and pre-built request fragments.</param>
+    /// <param name="bodyParameter">The method's body parameter.</param>
     /// <param name="supportsNullable">Whether the consumer compilation supports nullable reference type syntax.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
     /// <param name="methodAdditionalIndent">The additional indentation for the method body.</param>
     /// <returns>The generated content assignment.</returns>
     internal static string BuildInlineContent(
         in InlineRequestEmission.InlineMethodPlan plan,
+        in RequestParameterModel bodyParameter,
         bool supportsNullable,
         in QueryParameterEmission.InlineValueEmission emission,
         int methodAdditionalIndent)
@@ -22,15 +24,15 @@ internal static class BodyContentEmission
         var bodyIndent = SpanBufferEmission.Indent(Emitter.MethodBodyIndentation + methodAdditionalIndent);
         var requestLocal = plan.RequestLocal;
         var settingsLocal = plan.SettingsLocal;
-        var bodyParameter = plan.BodyParameter!.Value;
         var compression = BuildContentCompression(bodyParameter, requestLocal, settingsLocal, bodyIndent);
         if (bodyParameter.Body.BodySerializationMethod == "UrlEncoded")
         {
             // A body whose whole shape the generator resolved is flattened straight-line; any other body (an object,
             // an interface, a recursive type) is flattened by the run-time form map.
-            return (FormBodyEmission.IsUnrollableFormBody(bodyParameter)
+            return (bodyParameter.Body.FormFields is { } formFields
                 ? FormBodyEmission.BuildInlineFormUnroll(
                     bodyParameter,
+                    formFields,
                     requestLocal,
                     supportsNullable,
                     emission,

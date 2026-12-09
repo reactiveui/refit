@@ -54,7 +54,7 @@ internal static class JsonLinesUploadSample
                 Route.Post("/imports/records"),
                 Reply.From(async (request, token) =>
                 {
-                    uploaded = await request.Content!.ReadAsStringAsync(token);
+                    uploaded = request.Content is { } content ? await content.ReadAsStringAsync(token) : null;
                     return new HttpResponseMessage(HttpStatusCode.Accepted);
                 })
             },
@@ -125,7 +125,7 @@ internal static class JsonLinesUploadSample
                 Route.Post("/imports/events"),
                 Reply.From(async request =>
                 {
-                    uploaded = await request.Content!.ReadAsStringAsync();
+                    uploaded = request.Content is { } content ? await content.ReadAsStringAsync() : null;
                     return new HttpResponseMessage(HttpStatusCode.Accepted);
                 })
             },
@@ -190,7 +190,7 @@ internal static class JsonLinesUploadSample
                 Route.Post("/imports/records"),
                 Reply.From(request =>
                 {
-                    sentLength = request.Content!.Headers.ContentLength;
+                    sentLength = request.Content?.Headers.ContentLength;
                     return new HttpResponseMessage(HttpStatusCode.Accepted);
                 })
             },

@@ -6,4 +6,5 @@ namespace Refit.Generator;
 /// <summary>One enum member resolved at compile time for generated value formatting.</summary>
 /// <param name="MemberName">The declared enum member name.</param>
 /// <param name="EnumMemberValue">The <c>[EnumMember(Value = ...)]</c> override honored by the default formatter, or null.</param>
-internal sealed record EnumFormatMemberModel(string MemberName, string? EnumMemberValue);
+/// <param name="ConstantLiteral">The member's constant as a C# literal when its name is not a valid C# identifier, or null.</param>
+internal sealed record EnumFormatMemberModel(string MemberName, string? EnumMemberValue, string? ConstantLiteral = null);

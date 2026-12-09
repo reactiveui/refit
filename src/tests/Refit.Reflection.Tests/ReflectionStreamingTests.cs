@@ -36,9 +36,11 @@ public sealed class ReflectionStreamingTests
         var func = builder.BuildRestResultFuncForMethod(nameof(IReflectionStreamingApi.GetArray));
 
         var ids = new List<int>();
-        await foreach (var item in (IAsyncEnumerable<ReflectionStreamItem?>)func(client, ["g"])!)
+        var value = ReflectionResult.As<IAsyncEnumerable<ReflectionStreamItem?>>(func(client, ["g"]));
+        await foreach (var item in value)
         {
-            ids.Add(item!.Id);
+            var item2 = await Assert.That(item).IsNotNull();
+            ids.Add(item2.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([ExpectedId2]);
@@ -53,9 +55,11 @@ public sealed class ReflectionStreamingTests
         var func = builder.BuildRestResultFuncForMethod(nameof(IReflectionStreamingApi.GetArrayCancellable));
 
         var ids = new List<int>();
-        await foreach (var item in (IAsyncEnumerable<ReflectionStreamItem?>)func(client, ["g", CancellationToken.None])!)
+        var value = ReflectionResult.As<IAsyncEnumerable<ReflectionStreamItem?>>(func(client, ["g", CancellationToken.None]));
+        await foreach (var item in value)
         {
-            ids.Add(item!.Id);
+            var item2 = await Assert.That(item).IsNotNull();
+            ids.Add(item2.Id);
         }
 
         await Assert.That(ids).IsEquivalentTo([ExpectedId3]);
@@ -69,13 +73,12 @@ public sealed class ReflectionStreamingTests
         var (builder, client) = CreateReflectionBuilder("[{\"id\":2},{\"id\":3}]");
         var func = builder.BuildRestResultFuncForMethod(nameof(IReflectionStreamingApi.GetArray));
 
-        var sequence = (IAsyncEnumerable<ReflectionStreamItem?>)func(client, ["g"])!;
-
+        var sequence = ReflectionResult.As<IAsyncEnumerable<ReflectionStreamItem?>>(func(client, ["g"]));
         await using var enumerator = sequence.GetAsyncEnumerator();
         var moved = await enumerator.MoveNextAsync();
 
         await Assert.That(moved).IsTrue();
-        await Assert.That(enumerator.Current!.Id).IsEqualTo(ExpectedId2);
+        await Assert.That(enumerator.Current?.Id).IsEqualTo(ExpectedId2);
     }
 
     /// <summary>Verifies the reflection request builder surfaces a missing base address when streaming.</summary>
@@ -86,7 +89,7 @@ public sealed class ReflectionStreamingTests
         var (builder, _) = CreateReflectionBuilder("[]");
         var func = builder.BuildRestResultFuncForMethod(nameof(IReflectionStreamingApi.GetArray));
 
-        await Assert.That(() => EnumerateAsync((IAsyncEnumerable<ReflectionStreamItem?>)func(_clientWithoutBaseAddress, ["g"])!))
+        await Assert.That(() => EnumerateAsync(ReflectionResult.As<IAsyncEnumerable<ReflectionStreamItem?>>(func(_clientWithoutBaseAddress, ["g"]))))
             .Throws<InvalidOperationException>();
     }
 
@@ -97,8 +100,7 @@ public sealed class ReflectionStreamingTests
     {
         var (builder, client) = CreateReflectionBuilder(SingleItemJson);
         var func = builder.BuildRestResultFuncForMethod(nameof(IReflectionStreamingApi.GetArray));
-        var sequence = (IAsyncEnumerable<ReflectionStreamItem?>)func(client, ["g"])!;
-
+        var sequence = ReflectionResult.As<IAsyncEnumerable<ReflectionStreamItem?>>(func(client, ["g"]));
         var enumerator = sequence.GetAsyncEnumerator();
         await enumerator.DisposeAsync();
 
@@ -116,7 +118,7 @@ public sealed class ReflectionStreamingTests
         await cancellationTokenSource.CancelAsync();
 
         await Assert
-            .That(() => EnumerateAsync((IAsyncEnumerable<ReflectionStreamItem?>)func(client, ["g", cancellationTokenSource.Token])!))
+            .That(() => EnumerateAsync(ReflectionResult.As<IAsyncEnumerable<ReflectionStreamItem?>>(func(client, ["g", cancellationTokenSource.Token]))))
             .Throws<OperationCanceledException>();
     }
 

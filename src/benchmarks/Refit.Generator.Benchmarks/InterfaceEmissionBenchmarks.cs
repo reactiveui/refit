@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Generator.Benchmarks;
 
@@ -16,10 +17,10 @@ namespace Refit.Generator.Benchmarks;
 public class InterfaceEmissionBenchmarks
 {
     /// <summary>The parsed generation model whose shared code is emitted.</summary>
-    private ContextGenerationModel _model = null!;
+    private ContextGenerationModel? _model;
 
     /// <summary>The parsed interface models emitted one by one.</summary>
-    private InterfaceModel[] _interfaces = null!;
+    private InterfaceModel[] _interfaces = [];
 
     /// <summary>Gets or sets the corpus size under benchmark.</summary>
     [ParamsAllValues]
@@ -31,8 +32,9 @@ public class InterfaceEmissionBenchmarks
     {
         var compilation = GeneratorHarness.BuildCompilation(GeneratorCorpus.SourceFor(Size));
         var candidates = GeneratorHarness.CollectCandidates(compilation);
-        _model = GeneratorHarness.Parse(compilation, candidates);
-        _interfaces = [.. _model.Interfaces];
+        var model = GeneratorHarness.Parse(compilation, candidates);
+        _model = model;
+        _interfaces = [.. model.Interfaces];
     }
 
     /// <summary>Emits the implementation source for every parsed interface.</summary>
@@ -55,7 +57,7 @@ public class InterfaceEmissionBenchmarks
     public int EmitSharedCode()
     {
         var total = 0;
-        Emitter.EmitSharedCode(_model, (_, text) => total += text.Length);
+        Emitter.EmitSharedCode(GlobalSetupState.Require(_model), (_, text) => total += text.Length);
         return total;
     }
 }

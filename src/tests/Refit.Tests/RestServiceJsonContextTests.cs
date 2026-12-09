@@ -62,7 +62,7 @@ public class RestServiceJsonContextTests
 
         var failure = await Assert.That(async () => _ = await api.GetNote()).Throws<Exception>();
 
-        await Assert.That(failure!.GetBaseException()).IsTypeOf<NotSupportedException>();
+        await Assert.That(failure?.GetBaseException()).IsTypeOf<NotSupportedException>();
     }
 
     /// <summary>Verifies the reflection fallback lets the call read a type the context does not describe.</summary>
@@ -92,7 +92,8 @@ public class RestServiceJsonContextTests
         var serializer = await Assert.That(settings.ContentSerializer).IsTypeOf<SystemTextJsonContentSerializer>();
         await Assert.That(handler.RequestBody).IsEqualTo(SnakeItemJson);
         await Assert.That(read).IsEqualTo(Item);
-        await Assert.That(serializer!.SerializerOptions.TypeInfoResolverChain[0]).IsSameReferenceAs(InventoryJsonContext.Default);
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain).IsNotNull();
+        await Assert.That(serializer?.SerializerOptions?.TypeInfoResolverChain?[0]).IsSameReferenceAs(InventoryJsonContext.Default);
     }
 
     /// <summary>Verifies settings passed with a context can allow the reflection fallback.</summary>
@@ -150,10 +151,10 @@ public class RestServiceJsonContextTests
         using var client = HttpClientTestFactory.Create(new JsonReplyHandler(ItemJson), new(BaseAddress));
         var context = InventoryJsonContext.Default;
 
-        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(client, (JsonSerializerContext)null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(client, context, (RefitSettings)null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(client, context, null!, true)).Throws<ArgumentNullException>();
-        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(BaseAddress, context, (RefitSettings)null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(BaseAddress, context, null!, true)).Throws<ArgumentNullException>();
+        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(client, NullArgument.Of<JsonSerializerContext>())).Throws<ArgumentNullException>();
+        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(client, context, NullArgument.Of<RefitSettings>())).Throws<ArgumentNullException>();
+        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(client, context, NullArgument.Of<RefitSettings>(), true)).Throws<ArgumentNullException>();
+        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(BaseAddress, context, NullArgument.Of<RefitSettings>())).Throws<ArgumentNullException>();
+        await Assert.That(() => RestService.ForGenerated<IInventoryApi>(BaseAddress, context, NullArgument.Of<RefitSettings>(), true)).Throws<ArgumentNullException>();
     }
 }

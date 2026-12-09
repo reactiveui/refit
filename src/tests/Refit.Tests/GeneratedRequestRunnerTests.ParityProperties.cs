@@ -15,6 +15,9 @@ public partial class GeneratedRequestRunnerTests
     /// <summary>The most elements a generated collection holds.</summary>
     private const int MaxElements = 4;
 
+    /// <summary>The message used when a call finished without the server seeing a request.</summary>
+    private const string NoObservationMessage = "The server observed no request.";
+
     /// <summary>Gets a generator of text with reserved characters, spaces, slashes and non-ASCII characters.</summary>
     private static Gen<string> TextGen { get; } =
         Gen.OneOf(Gen.Char[' ', '~'], Gen.OneOf('/', '?', '#', '&', '=', '%', '+', 'é', '日'))
@@ -71,10 +74,10 @@ public partial class GeneratedRequestRunnerTests
 
     /// <summary>Gets a generator of calls to the path methods.</summary>
     private static Gen<ParityCall> PathCallGen { get; } = Gen.OneOf(
-        ParityPathGen.Select(static id => new ParityCall(nameof(IGeneratedParityApi.ById), [id], api => api.ById(id!))),
-        Gen.Select(ParityPathGen, Gen.Int, static (id, count) => new ParityCall(nameof(IGeneratedParityApi.ByIdAndCount), [id, count], api => api.ByIdAndCount(id!, count))),
+        ParityPathGen.Select(static id => new ParityCall(nameof(IGeneratedParityApi.ById), [id], api => api.ById(id))),
+        Gen.Select(ParityPathGen, Gen.Int, static (id, count) => new ParityCall(nameof(IGeneratedParityApi.ByIdAndCount), [id, count], api => api.ByIdAndCount(id, count))),
         ParityPathGen.Select(static id => new ParityCall(nameof(IGeneratedParityApi.Optional), [id], api => api.Optional(id))),
-        ParityPathGen.Select(static path => new ParityCall(nameof(IGeneratedParityApi.CatchAll), [path], api => api.CatchAll(path!))),
+        ParityPathGen.Select(static path => new ParityCall(nameof(IGeneratedParityApi.CatchAll), [path], api => api.CatchAll(path))),
         ParityPathGen.Select(static name =>
         {
             var path = new ParityQueryObject { Name = name ?? string.Empty };
@@ -213,27 +216,29 @@ public partial class GeneratedRequestRunnerTests
     /// <param name="call">The call.</param>
     /// <param name="settings">The settings.</param>
     /// <returns>What the server observed, or the failure.</returns>
+    /// <exception cref="InvalidOperationException">The server observed no request.</exception>
     private static async Task<ObservedRequest> SendGeneratedAsync(ParityCall call, RefitSettings settings)
     {
         using ParityRequestHandler handler = new();
         using var client = HttpClientTestFactory.Create(handler, new(BaseUrl));
 
         await call.Invoke(RestService.ForGenerated<IGeneratedParityApi>(client, settings));
-        return handler.Observation!;
+        return handler.Observation ?? throw new InvalidOperationException(NoObservationMessage);
     }
 
     /// <summary>Sends a call through the reflection request builder.</summary>
     /// <param name="call">The call.</param>
     /// <param name="settings">The settings.</param>
     /// <returns>What the server observed, or the failure.</returns>
+    /// <exception cref="InvalidOperationException">The server observed no request.</exception>
     private static async Task<ObservedRequest> SendReflectedAsync(ParityCall call, RefitSettings settings)
     {
         using ParityRequestHandler handler = new();
         using var client = HttpClientTestFactory.Create(handler, new(BaseUrl));
 
         var send = RequestBuilder.ForType<IGeneratedParityApi>(settings).BuildRestResultFuncForMethod(call.Method);
-        await (Task)send(client, Array.ConvertAll(call.Arguments, static argument => argument!))!;
-        return handler.Observation!;
+        await ReflectionResult.As<Task>(send(client, NullArgument.InArray(call.Arguments)));
+        return handler.Observation ?? throw new InvalidOperationException(NoObservationMessage);
     }
 
     /// <summary>Records the request while its content is open.</summary>
@@ -252,7 +257,8 @@ public partial class GeneratedRequestRunnerTests
                 ? Convert.ToHexString(await content.ReadAsByteArrayAsync(cancellationToken))
                 : null;
 
-            Observation = new(request.Method.Method, request.RequestUri!.OriginalString, string.Join("\n", headers), body);
+            var requestUri = await Assert.That(request.RequestUri).IsNotNull();
+            Observation = new(request.Method.Method, requestUri.OriginalString, string.Join("\n", headers), body);
             return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("ok") };
         }
     }

@@ -48,7 +48,7 @@ internal static class BodyPolicies
         SampleCheck.Equal(BodySerializationMethod.Default, inherited.SerializationMethod);
         SampleCheck.Equal(RequestCompression.Default, inherited.Compression);
         SampleCheck.Equal(CompressionLevel.Optimal, inherited.CompressionLevel);
-        SampleCheck.Equal(true, buffered.Buffered!.Value);
+        SampleCheck.Equal(true, buffered.Buffered);
         SampleCheck.Equal(BodySerializationMethod.Serialized, serialized.SerializationMethod);
         SampleCheck.Equal(RequestCompression.Brotli, explicitPolicy.Compression);
         SampleCheck.Equal(CompressionLevel.Fastest, explicitPolicy.CompressionLevel);
@@ -97,7 +97,7 @@ internal static class BodyPolicies
         host.Http.Add(new() { Method = HttpMethod.Post, Template = JsonRoute, Headers = [(CodingHeader, GzipToken)], WhereAsync = CheckCompressedAsync }, Reply.Json(PersonJson));
         host.Http.Add(new() { Method = HttpMethod.Post, Template = "/body/brotli", Headers = [(CodingHeader, "br")], WhereAsync = CheckCompressedAsync }, Reply.Json(PersonJson));
         host.Http.Add(
-            new() { Method = HttpMethod.Post, Template = "/body/none", Body = PersonJson, Where = static request => request.Content!.Headers.ContentEncoding.Count == 0 },
+            new() { Method = HttpMethod.Post, Template = "/body/none", Body = PersonJson, Where = static request => request.Content?.Headers.ContentEncoding.Count == 0 },
             Reply.Json(PersonJson));
 
         RefitSettings settings = new(host.Settings.ContentSerializer)
@@ -139,8 +139,13 @@ internal static class BodyPolicies
     /// <exception cref="InvalidOperationException">The request used an unexpected content encoding.</exception>
     private static async Task<bool> CheckCompressedAsync(HttpRequestMessage request)
     {
-        await using Stream compressed = await request.Content!.ReadAsStreamAsync();
-        await using Stream decoded = request.Content.Headers.ContentEncoding switch
+        if (request.Content is not { } content)
+        {
+            return false;
+        }
+
+        await using Stream compressed = await content.ReadAsStreamAsync();
+        await using Stream decoded = content.Headers.ContentEncoding switch
         {
             var encodings when encodings.Contains(GzipToken) => new GZipStream(compressed, CompressionMode.Decompress, leaveOpen: true),
             var encodings when encodings.Contains("br") => new BrotliStream(compressed, CompressionMode.Decompress, leaveOpen: true),

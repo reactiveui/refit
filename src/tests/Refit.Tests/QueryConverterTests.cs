@@ -28,7 +28,7 @@ public class QueryConverterTests
     [Test]
     public async Task ConverterFlattensObjectValuedDictionary()
     {
-        IDictionary<string, object> filter = new Dictionary<string, object> { ["name"] = "ada", ["age"] = Age, ["skip"] = null!, };
+        IDictionary<string, object> filter = new Dictionary<string, object> { ["name"] = "ada", ["age"] = Age, ["skip"] = NullArgument.Of<object>(), };
 
         var generated = await SendAsync(api => api.Search(filter));
 
@@ -52,7 +52,7 @@ public class QueryConverterTests
     [Test]
     public async Task NullConverterArgumentEmitsNoQueryString()
     {
-        var generated = await SendAsync(static api => api.Search(null!));
+        var generated = await SendAsync(static api => api.Search(NullArgument.Of<IDictionary<string, object>>()));
 
         await Assert.That(generated).IsEqualTo("/search");
     }
@@ -98,6 +98,8 @@ public class QueryConverterTests
 
         _ = await call(api);
 
-        return handler.RequestMessage!.RequestUri!.PathAndQuery;
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        return requestUri.PathAndQuery;
     }
 }

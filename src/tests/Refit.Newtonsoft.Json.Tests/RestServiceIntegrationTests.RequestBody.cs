@@ -44,8 +44,8 @@ public partial class RestServiceIntegrationTests
             await Assert.That(exception.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
             var content = await exception.GetContentAsAsync<Dictionary<string, string>>();
 
-            await Assert.That(content![MessageToken]).IsEqualTo("Not Found");
-            await Assert.That(content["documentation_url"]).IsNotNull();
+            await Assert.That(content?[MessageToken]).IsEqualTo("Not Found");
+            await Assert.That(content?["documentation_url"]).IsNotNull();
         }
     }
 
@@ -67,13 +67,14 @@ public partial class RestServiceIntegrationTests
 
         // Implicit-body methods now construct their request inline (no generated async frame in the stack),
         // so assert the failing request's identity through the exception metadata instead.
-        await Assert.That(result!.HttpMethod).IsEqualTo(HttpMethod.Post);
-        await Assert.That(result.Uri!.AbsolutePath).IsEqualTo("/users");
+        await Assert.That(result?.HttpMethod).IsEqualTo(HttpMethod.Post);
+        await Assert.That(result?.Uri?.AbsolutePath).IsEqualTo("/users");
 
-        var errors = await result.GetContentAsAsync<ErrorResponse>();
+        var result2 = await Assert.That(result).IsNotNull();
+        var errors = await result2.GetContentAsAsync<ErrorResponse>();
 
-        await Assert.That(errors!.Errors).Contains("error1");
-        await Assert.That(errors.Errors).Contains(MessageToken);
+        await Assert.That(errors?.Errors).Contains("error1");
+        await Assert.That(errors?.Errors).Contains(MessageToken);
 
         await handler.VerifyAllCalledAsync();
     }
@@ -97,10 +98,11 @@ public partial class RestServiceIntegrationTests
 
         await Assert.That(response.HasRequestError(out _)).IsFalse();
         await Assert.That(response.HasResponseError(out var error)).IsTrue();
-        var errors = await error!.GetContentAsAsync<ErrorResponse>();
+        var error2 = await Assert.That(error).IsNotNull();
+        var errors = await error2.GetContentAsAsync<ErrorResponse>();
 
-        await Assert.That(errors!.Errors).Contains("error1");
-        await Assert.That(errors.Errors).Contains(MessageToken);
+        await Assert.That(errors?.Errors).Contains("error1");
+        await Assert.That(errors?.Errors).Contains(MessageToken);
 
         await handler.VerifyAllCalledAsync();
     }

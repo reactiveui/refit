@@ -29,4 +29,26 @@ public sealed class RestServiceGeneratedFactoryFallbackTests
 
         await Assert.That(apiWithDefaultSettings).IsSameReferenceAs(stub);
     }
+
+    /// <summary>Verifies a registered factory that returns null fails with the interface named, for both factory shapes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TypeKeyedFactoriesThatReturnNull_ThrowNamingTheInterface()
+    {
+        RestService.RegisterGeneratedSettingsFactory(static (_, _) => NullArgument.Of<INullSettingsFactoryApi>());
+        RestService.RegisterGeneratedFactory(static (_, _) => NullArgument.Of<INullRequestBuilderFactoryApi>());
+
+        // Clear the strongly typed holders so the type-keyed wrappers, which check the result, are used.
+        RestService.GeneratedSettingsFactory<INullSettingsFactoryApi>.Factory = null;
+        RestService.GeneratedFactory<INullRequestBuilderFactoryApi>.Factory = null;
+
+        using var client = HttpClientTestFactory.Create(new Uri("http://api/"));
+
+        await Assert.That(() => RestService.ForGenerated<INullSettingsFactoryApi>(client, new()))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining(nameof(INullSettingsFactoryApi));
+        await Assert.That(() => RestService.For<INullRequestBuilderFactoryApi>(client, new RefitSettings()))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining(nameof(INullRequestBuilderFactoryApi));
+    }
 }

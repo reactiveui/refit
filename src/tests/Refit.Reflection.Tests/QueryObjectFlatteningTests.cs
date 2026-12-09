@@ -109,7 +109,7 @@ public class QueryObjectFlatteningTests
         await Assert.That(generated).IsEqualTo("/declared?Value=value");
 
         // The reflection builder walks the runtime type and additionally emits the derived Name property.
-        await Assert.That(reflected.RequestUri!.PathAndQuery).IsEqualTo("/declared?Name=queryName&Value=value");
+        await Assert.That(reflected.RequestUri?.PathAndQuery).IsEqualTo("/declared?Name=queryName&Value=value");
     }
 
     /// <summary>
@@ -148,7 +148,8 @@ public class QueryObjectFlatteningTests
             .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenJsonNamed))([query]);
 
         await Assert.That(generated).IsEqualTo("/json?Named=a&alias_wins=b&Plain=c");
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Verifies collection-valued properties flatten to repeated/joined keys exactly as the reflection builder does.</summary>
@@ -182,7 +183,8 @@ public class QueryObjectFlatteningTests
         var reflected = await new RequestBuilderImplementation<IQueryObjectApi>(settings)
             .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenCollections))([query]);
 
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Verifies a nested object property flattens recursively under a dotted key, exactly as reflection does.</summary>
@@ -246,7 +248,8 @@ public class QueryObjectFlatteningTests
             .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenNested))([query]);
 
         await Assert.That(generated).IsEqualTo("/nested?name=ada&address.city=wien&address.z=1010");
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Verifies a null nested object contributes no query pairs, matching the reflection builder.</summary>
@@ -277,7 +280,8 @@ public class QueryObjectFlatteningTests
         var reflected = await new RequestBuilderImplementation<IQueryObjectApi>()
             .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenNullableNestedStruct))([query]);
 
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Verifies a null nullable nested value type contributes no query pairs, matching reflection.</summary>
@@ -291,7 +295,8 @@ public class QueryObjectFlatteningTests
         var reflected = await new RequestBuilderImplementation<IQueryObjectApi>()
             .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenNullableNestedStruct))([query]);
 
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Verifies dictionary properties inside a query object expand exactly like the reflection builder.</summary>
@@ -309,7 +314,8 @@ public class QueryObjectFlatteningTests
         var reflected = await new RequestBuilderImplementation<IQueryObjectApi>()
             .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenDictionaryProperty))([query]);
 
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Verifies a dictionary expands to one query pair per entry, exactly as the reflection builder does.</summary>
@@ -364,7 +370,7 @@ public class QueryObjectFlatteningTests
     [Test]
     public async Task DictionaryOmitsNullValuedEntries()
     {
-        IDictionary<string, string> query = new Dictionary<string, string> { ["kept"] = "yes", ["dropped"] = null!, };
+        IDictionary<string, string> query = new Dictionary<string, string> { ["kept"] = "yes", ["dropped"] = NullArgument.Of<string>(), };
 
         await AssertParityAsync(
             "/dict?kept=yes",
@@ -387,7 +393,8 @@ public class QueryObjectFlatteningTests
             .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenPrefixed))([query]);
 
         await Assert.That(generated).IsEqualTo("/prefixed?addr-zip=1010&addr-cty=Wien");
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Verifies a null query object emits no query pairs at all.</summary>
@@ -395,12 +402,13 @@ public class QueryObjectFlatteningTests
     [Test]
     public async Task NullQueryObjectEmitsNoQueryString()
     {
-        var generated = await SendGeneratedAsync(new(), static api => api.FlattenObject(null!));
+        var generated = await SendGeneratedAsync(new(), static api => api.FlattenObject(NullArgument.Of<SealedQueryObject>()));
         var reflected = await new RequestBuilderImplementation<IQueryObjectApi>()
-            .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenObject))([null!]);
+            .BuildRequestFactoryForMethod(nameof(IQueryObjectApi.FlattenObject))([NullArgument.Of<object>()]);
 
         await Assert.That(generated).IsEqualTo("/obj");
-        await Assert.That(generated).IsEqualTo(reflected.RequestUri!.PathAndQuery);
+        var requestUri = await Assert.That(reflected.RequestUri).IsNotNull();
+        await Assert.That(generated).IsEqualTo(requestUri.PathAndQuery);
     }
 
     /// <summary>Builds the canonical query object used by the flattening tests.</summary>
@@ -425,7 +433,9 @@ public class QueryObjectFlatteningTests
 
         _ = await call(api);
 
-        return handler.RequestMessage!.RequestUri!.PathAndQuery;
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        return requestUri.PathAndQuery;
     }
 
     /// <summary>Asserts the generated and reflection request builders produce the same expected relative URI.</summary>
@@ -444,6 +454,6 @@ public class QueryObjectFlatteningTests
         var reflected = await reflectionFactory([argument]);
 
         await Assert.That(generated).IsEqualTo(expectedPathAndQuery);
-        await Assert.That(reflected.RequestUri!.PathAndQuery).IsEqualTo(expectedPathAndQuery);
+        await Assert.That(reflected.RequestUri?.PathAndQuery).IsEqualTo(expectedPathAndQuery);
     }
 }

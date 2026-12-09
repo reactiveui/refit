@@ -16,16 +16,16 @@ namespace Refit.Benchmarks;
 public class SourceGeneratorProfiledAllocBenchmarks
 {
     /// <summary>The compilation used for the cold run.</summary>
-    private Compilation _coldCompilation = null!;
+    private Compilation? _coldCompilation;
 
     /// <summary>The generator driver used for the cold run.</summary>
-    private CSharpGeneratorDriver _coldDriver = null!;
+    private CSharpGeneratorDriver? _coldDriver;
 
     /// <summary>The compilation used for the cached run.</summary>
-    private Compilation _cachedCompilation = null!;
+    private Compilation? _cachedCompilation;
 
     /// <summary>The generator driver used for the cached run.</summary>
-    private CSharpGeneratorDriver _cachedDriver = null!;
+    private CSharpGeneratorDriver? _cachedDriver;
 
     /// <summary>Sets up the cold-run compilation and driver.</summary>
     [GlobalSetup(Target = nameof(CompileMany))]
@@ -38,7 +38,7 @@ public class SourceGeneratorProfiledAllocBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public GeneratorDriver CompileMany() =>
-        _coldDriver.RunGeneratorsAndUpdateCompilation(_coldCompilation, out _, out _);
+        GlobalSetupState.Require(_coldDriver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_coldCompilation), out _, out _);
 
     /// <summary>Sets up the cached-run compilation and driver.</summary>
     [GlobalSetup(Target = nameof(CachedMany))]
@@ -51,5 +51,5 @@ public class SourceGeneratorProfiledAllocBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public GeneratorDriver CachedMany() =>
-        _cachedDriver.RunGeneratorsAndUpdateCompilation(_cachedCompilation, out _, out _);
+        GlobalSetupState.Require(_cachedDriver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_cachedCompilation), out _, out _);
 }

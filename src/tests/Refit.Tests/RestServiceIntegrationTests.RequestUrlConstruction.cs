@@ -363,8 +363,8 @@ public partial class RestServiceIntegrationTests
         _ = await fixture.GetDateOnlyPath(date);
 
         var expected = ((IFormattable)date).ToString(null, System.Globalization.CultureInfo.InvariantCulture);
-        await Assert.That(captured).IsNotNull();
-        await Assert.That(Uri.UnescapeDataString(captured!.ToString()))
+        var capturedUri = await Assert.That(captured).IsNotNull();
+        await Assert.That(Uri.UnescapeDataString(capturedUri.ToString()))
             .IsEqualTo($"http://foo/events/{expected}");
     }
 

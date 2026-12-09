@@ -104,8 +104,8 @@ public class SystemTextJsonContentSerializerContextTests
     [Test]
     public async Task ForContextRejectsANullContext()
     {
-        await Assert.That(static () => SystemTextJsonContentSerializer.ForContext(null!)).Throws<ArgumentNullException>();
-        await Assert.That(static () => SystemTextJsonContentSerializer.ForContext(null!, true)).Throws<ArgumentNullException>();
+        await Assert.That(static () => SystemTextJsonContentSerializer.ForContext(NullArgument.Of<JsonSerializerContext>())).Throws<ArgumentNullException>();
+        await Assert.That(static () => SystemTextJsonContentSerializer.ForContext(NullArgument.Of<JsonSerializerContext>(), true)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies adding a context keeps the naming policy and converters of the serializer it is added to.</summary>
@@ -272,7 +272,7 @@ public class SystemTextJsonContentSerializerContextTests
     {
         var serializer = new SystemTextJsonContentSerializer();
 
-        await Assert.That(() => serializer.WithContext(null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.WithContext(null!, true)).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.WithContext(NullArgument.Of<JsonSerializerContext>())).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.WithContext(NullArgument.Of<JsonSerializerContext>(), true)).Throws<ArgumentNullException>();
     }
 }

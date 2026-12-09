@@ -69,20 +69,20 @@ internal static class ReflectionClients
 
         IRequestBuilder<IRequestLookupApi> lookup = RequestBuilder.ForType<IRequestLookupApi>(host.Settings);
         Func<HttpClient, object[], object?> invoke = lookup.BuildRestResultFuncForMethod(nameof(IRequestLookupApi.BuildAsync), [typeof(int)]);
-        using HttpRequestMessage request = await (Task<HttpRequestMessage>)invoke(host.Client, [1])!;
+        using HttpRequestMessage request = await AsRequestTask(invoke(host.Client, [1]));
         Console.WriteLine(request.RequestUri); // /lookup/1
         SampleCheck.Equal(host.Settings, lookup.Settings);
         SampleCheck.Equal("/lookup/1", request.RequestUri?.ToString());
 
         Func<HttpClient, object[], object?> generic = lookup.BuildRestResultFuncForMethod(nameof(IRequestLookupApi.GenericAsync), [typeof(int)], [typeof(int)]);
-        using HttpRequestMessage genericRequest = await (Task<HttpRequestMessage>)generic(host.Client, [1])!;
+        using HttpRequestMessage genericRequest = await AsRequestTask(generic(host.Client, [1]));
         _ = genericRequest.Options.TryGetValue(new("value"), out int value);
         SampleCheck.Equal(1, value);
         _ = RequestBuilder.ForType<IRequestLookupApi>();
         _ = RequestBuilder.ForType(LookupInterface);
         IRequestBuilder runtimeLookup = RequestBuilder.ForType(LookupInterface, host.Settings);
         Func<HttpClient, object[], object?> text = runtimeLookup.BuildRestResultFuncForMethod(nameof(IRequestLookupApi.BuildAsync), [typeof(string)]);
-        using HttpRequestMessage textRequest = await (Task<HttpRequestMessage>)text(host.Client, ["Ada"])!;
+        using HttpRequestMessage textRequest = await AsRequestTask(text(host.Client, ["Ada"]));
         SampleCheck.Equal(host.Settings, runtimeLookup.Settings);
         SampleCheck.Equal("/lookup/Ada", textRequest.RequestUri?.ToString());
         CheckAmbiguousLookup(runtimeLookup);
@@ -107,13 +107,17 @@ internal static class ReflectionClients
         ObjectToInferredTypesConverter converter = new();
         Utf8JsonReader reader = new("42"u8);
         SampleCheck.Equal(true, reader.Read());
-        object? inferred = converter.Read(ref reader, typeof(object), options);
+        if (converter.Read(ref reader, typeof(object), options) is not { } inferred)
+        {
+            throw new InvalidOperationException("The converter reads a JSON number as a value.");
+        }
+
         SampleCheck.Equal(42L, inferred);
 
         ArrayBufferWriter<byte> buffer = new();
         await using (Utf8JsonWriter writer = new(buffer))
         {
-            converter.Write(writer, inferred!, options);
+            converter.Write(writer, inferred, options);
         }
 
         SampleCheck.Equal(true, buffer.WrittenSpan.SequenceEqual("42"u8));
@@ -249,4 +253,12 @@ internal static class ReflectionClients
         _ = http.AddKeyedRefitClient(ClientInterface, ServiceKey);
         _ = http.AddKeyedRefitClient(ClientInterface, ServiceKey, static _ => null);
     }
+
+    /// <summary>Reads the result of a method that builds a request without sending it.</summary>
+    /// <param name="result">The value the reflection delegate returned.</param>
+    /// <returns>The task that produces the request.</returns>
+    /// <exception cref="InvalidOperationException">The method does not return <c>Task&lt;HttpRequestMessage&gt;</c>.</exception>
+    private static Task<HttpRequestMessage> AsRequestTask(object? result) =>
+        result as Task<HttpRequestMessage>
+        ?? throw new InvalidOperationException("The method returns Task<HttpRequestMessage>.");
 }

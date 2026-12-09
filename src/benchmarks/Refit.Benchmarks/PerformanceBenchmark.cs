@@ -22,7 +22,7 @@ public class PerformanceBenchmark
     private static readonly int[] _sampleQueries = [1, 2, 3, 4, 5, 6];
 
     /// <summary>The Refit service under test.</summary>
-    private IPerformanceService _service = null!;
+    private IPerformanceService? _service;
 
     /// <summary>Initializes the service before the benchmarks run.</summary>
     /// <returns>A task representing the asynchronous setup.</returns>
@@ -42,33 +42,33 @@ public class PerformanceBenchmark
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public Task<HttpResponseMessage> ConstantRouteAsync() => _service.ConstantRouteAsync();
+    public Task<HttpResponseMessage> ConstantRouteAsync() => GlobalSetupState.Require(_service).ConstantRouteAsync();
 
     /// <summary>Benchmarks a request to a route with a single dynamic segment.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public Task<HttpResponseMessage> DynamicRouteAsync() => _service.DynamicRouteAsync(SampleUserId);
+    public Task<HttpResponseMessage> DynamicRouteAsync() => GlobalSetupState.Require(_service).DynamicRouteAsync(SampleUserId);
 
     /// <summary>Benchmarks a request to a route with multiple dynamic segments.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpResponseMessage> ComplexDynamicRouteAsync() =>
-        _service.ComplexDynamicRouteAsync(SampleUserId, "tom", "yCxv");
+        GlobalSetupState.Require(_service).ComplexDynamicRouteAsync(SampleUserId, "tom", "yCxv");
 
     /// <summary>Benchmarks a request that sends an object as query parameters.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<HttpResponseMessage> ObjectRequestAsync() =>
-        _service.ObjectRequestAsync(new() { SomeProperty = "myProperty", SomeQuery = "myQuery" });
+        GlobalSetupState.Require(_service).ObjectRequestAsync(new() { SomeProperty = "myProperty", SomeQuery = "myQuery" });
 
     /// <summary>Benchmarks a request combining dynamic routes, objects, and collections.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public Task<HttpResponseMessage> ComplexRequestAsync() => _service.ComplexRequestAsync(
+    public Task<HttpResponseMessage> ComplexRequestAsync() => GlobalSetupState.Require(_service).ComplexRequestAsync(
         SampleUserId,
         new() { SomeProperty = "myProperty", SomeQuery = "myQuery" },
         _sampleQueries);

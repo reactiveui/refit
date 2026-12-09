@@ -25,16 +25,16 @@ public class PathHeaderRequestBuildingBenchmarks
     private const int Identifier = 42;
 
     /// <summary>The generated client.</summary>
-    private IPathHeaderRequestService _generated = null!;
+    private IPathHeaderRequestService? _generated;
 
     /// <summary>The HTTP client used by both request builders.</summary>
-    private HttpClient _client = null!;
+    private HttpClient? _client;
 
     /// <summary>The cached reflection path-only request delegate.</summary>
-    private Func<HttpClient, object[], object?> _reflectionPathOnly = null!;
+    private Func<HttpClient, object[], object?>? _reflectionPathOnly;
 
     /// <summary>The cached reflection path-and-header request delegate.</summary>
-    private Func<HttpClient, object[], object?> _reflectionPathAndHeader = null!;
+    private Func<HttpClient, object[], object?>? _reflectionPathAndHeader;
 
     /// <summary>Creates the generated client and cached reflection delegates.</summary>
     [GlobalSetup]
@@ -42,7 +42,7 @@ public class PathHeaderRequestBuildingBenchmarks
     {
         var settings = new RefitSettings();
         _client = new(new StaticValueHttpResponseHandler("Ok", HttpStatusCode.OK)) { BaseAddress = new(Host), };
-        _generated = RestService.ForGenerated<IPathHeaderRequestService>(_client, settings);
+        _generated = RestService.ForGenerated<IPathHeaderRequestService>(GlobalSetupState.Require(_client), settings);
 
         var reflectionBuilder = RequestBuilder.ForType<IPathHeaderRequestService>(settings);
         _reflectionPathOnly = reflectionBuilder.BuildRestResultFuncForMethod(
@@ -54,21 +54,22 @@ public class PathHeaderRequestBuildingBenchmarks
     /// <summary>Disposes the shared HTTP client.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [GlobalCleanup]
-    public void Cleanup() => _client.Dispose();
+    public void Cleanup() => _client?.Dispose();
 
     /// <summary>Builds and sends a generated path-only request.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("PathOnly")]
-    public Task<HttpResponseMessage> GeneratedPathOnlyAsync() => _generated.PathOnlyAsync(Identifier);
+    public Task<HttpResponseMessage> GeneratedPathOnlyAsync() => GlobalSetupState.Require(_generated).PathOnlyAsync(Identifier);
 
     /// <summary>Builds and sends a reflection path-only request.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("PathOnly")]
     public Task<HttpResponseMessage> ReflectionPathOnlyAsync() =>
-        (Task<HttpResponseMessage>)_reflectionPathOnly(_client, [Identifier])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionPathOnly)(GlobalSetupState.Require(_client), [Identifier]) as Task<HttpResponseMessage>);
 
     /// <summary>Builds and sends a generated request whose identifier also contributes a header.</summary>
     /// <returns>The HTTP response message.</returns>
@@ -76,12 +77,13 @@ public class PathHeaderRequestBuildingBenchmarks
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("PathAndHeader")]
     public Task<HttpResponseMessage> GeneratedPathAndHeaderAsync() =>
-        _generated.PathAndHeaderAsync(Identifier);
+        GlobalSetupState.Require(_generated).PathAndHeaderAsync(Identifier);
 
     /// <summary>Builds and sends a reflection request whose identifier also contributes a header.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("PathAndHeader")]
     public Task<HttpResponseMessage> ReflectionPathAndHeaderAsync() =>
-        (Task<HttpResponseMessage>)_reflectionPathAndHeader(_client, [Identifier])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionPathAndHeader)(GlobalSetupState.Require(_client), [Identifier]) as Task<HttpResponseMessage>);
 }

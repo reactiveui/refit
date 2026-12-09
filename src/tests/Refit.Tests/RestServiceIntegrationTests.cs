@@ -136,10 +136,11 @@ public partial class RestServiceIntegrationTests
         var instance = RestService.ForGenerated<IGeneratedFactoryApi>(client, settings);
         var generated = await Assert.That(instance).IsTypeOf<GeneratedFactoryApiClient>();
 
-        await Assert.That(generated!.Client).IsSameReferenceAs(client);
-        await Assert.That(generated.Builder.Settings).IsSameReferenceAs(settings);
+        await Assert.That(generated?.Client).IsSameReferenceAs(client);
+        var builder = await Assert.That(generated?.Builder).IsNotNull();
+        await Assert.That(builder.Settings).IsSameReferenceAs(settings);
         await Assert.That(
-                () => generated.Builder.BuildRestResultFuncForMethod(nameof(IGeneratedFactoryApi.Get)))
+                () => builder.BuildRestResultFuncForMethod(nameof(IGeneratedFactoryApi.Get)))
             .ThrowsExactly<NotSupportedException>();
     }
 
@@ -157,15 +158,15 @@ public partial class RestServiceIntegrationTests
         var instance = RestService.ForGenerated<IGeneratedSettingsFactoryApi>(client, settings);
         var generated = await Assert.That(instance).IsTypeOf<GeneratedSettingsFactoryApiClient>();
 
-        await Assert.That(generated!.Client).IsSameReferenceAs(client);
-        await Assert.That(generated.Settings).IsSameReferenceAs(settings);
+        await Assert.That(generated?.Client).IsSameReferenceAs(client);
+        await Assert.That(generated?.Settings).IsSameReferenceAs(settings);
         var apiType = typeof(IGeneratedSettingsFactoryApi);
         var typedInstance = RestService.ForGenerated(apiType, client, settings);
         await Assert.That(apiType.IsInstanceOfType(typedInstance)).IsTrue();
         var typedGenerated = await Assert.That(typedInstance).IsTypeOf<GeneratedSettingsFactoryApiClient>();
 
-        await Assert.That(typedGenerated!.Client).IsSameReferenceAs(client);
-        await Assert.That(typedGenerated.Settings).IsSameReferenceAs(settings);
+        await Assert.That(typedGenerated?.Client).IsSameReferenceAs(client);
+        await Assert.That(typedGenerated?.Settings).IsSameReferenceAs(settings);
     }
 
     /// <summary>Verifies generated-only overloads create clients from host URLs.</summary>
@@ -187,11 +188,11 @@ public partial class RestServiceIntegrationTests
         var explicitGenerated = await Assert.That(explicitSettingsInstance).IsTypeOf<GeneratedSettingsFactoryApiClient>();
         var typedGenerated = await Assert.That(typedInstance).IsTypeOf<GeneratedSettingsFactoryApiClient>();
 
-        await Assert.That(defaultGenerated!.Client.BaseAddress).IsEqualTo(new(BaseUrl));
-        await Assert.That(explicitGenerated!.Client.BaseAddress).IsEqualTo(new("http://bar"));
-        await Assert.That(explicitGenerated.Settings).IsSameReferenceAs(settings);
-        await Assert.That(typedGenerated!.Client.BaseAddress).IsEqualTo(new("http://baz"));
-        await Assert.That(typedGenerated.Settings).IsSameReferenceAs(settings);
+        await Assert.That(defaultGenerated?.Client?.BaseAddress).IsEqualTo(new(BaseUrl));
+        await Assert.That(explicitGenerated?.Client?.BaseAddress).IsEqualTo(new("http://bar"));
+        await Assert.That(explicitGenerated?.Settings).IsSameReferenceAs(settings);
+        await Assert.That(typedGenerated?.Client?.BaseAddress).IsEqualTo(new("http://baz"));
+        await Assert.That(typedGenerated?.Settings).IsSameReferenceAs(settings);
     }
 
     /// <summary>Verifies generated-only Type overloads use request-builder factories and fail clearly when absent.</summary>
@@ -210,17 +211,18 @@ public partial class RestServiceIntegrationTests
         var instance = RestService.ForGenerated(typeof(IGeneratedTypeFactoryApi), client, settings);
         var generated = await Assert.That(instance).IsTypeOf<GeneratedTypeFactoryApiClient>();
 
-        await Assert.That(generated!.Client).IsSameReferenceAs(client);
-        await Assert.That(generated.Builder.Settings).IsSameReferenceAs(settings);
+        await Assert.That(generated?.Client).IsSameReferenceAs(client);
+        var builder = await Assert.That(generated?.Builder).IsNotNull();
+        await Assert.That(builder.Settings).IsSameReferenceAs(settings);
         await Assert.That(
-                () => generated.Builder.BuildRestResultFuncForMethod("Get"))
+                () => builder.BuildRestResultFuncForMethod("Get"))
             .ThrowsExactly<NotSupportedException>();
 
         var exception = await Assert
             .That(() => RestService.ForGenerated(typeof(INotGeneratedApi), client, settings))
             .ThrowsExactly<InvalidOperationException>();
 
-        await Assert.That(exception!.Message).Contains("source generator is installed");
+        await Assert.That(exception?.Message).Contains("source generator is installed");
     }
 
     /// <summary>Verifies convenience overloads delegate to generated factory registrations.</summary>
@@ -243,7 +245,7 @@ public partial class RestServiceIntegrationTests
 
         var generatedOnlyClient = await Assert.That(generatedOnly).IsTypeOf<GeneratedSettingsFactoryApiClient>();
 
-        await Assert.That(generatedOnlyClient!.Client).IsSameReferenceAs(generatedClient);
+        await Assert.That(generatedOnlyClient?.Client).IsSameReferenceAs(generatedClient);
         await Assert.That(reflectionPath).IsNotTypeOf<GeneratedFactoryApiClient>();
         await Assert.That(reflectionPath).IsAssignableTo<IGeneratedFactoryApi>();
     }
@@ -265,8 +267,8 @@ public partial class RestServiceIntegrationTests
             var instance = RestService.ForGenerated<IGeneratedTypedFactoryApi>(client, settings);
             var generated = await Assert.That(instance).IsTypeOf<GeneratedTypedFactoryApiClient>();
 
-            await Assert.That(generated!.Client).IsSameReferenceAs(client);
-            await Assert.That(generated.Builder.Settings).IsSameReferenceAs(settings);
+            await Assert.That(generated?.Client).IsSameReferenceAs(client);
+            await Assert.That(generated?.Builder?.Settings).IsSameReferenceAs(settings);
         }
         finally
         {
@@ -292,8 +294,8 @@ public partial class RestServiceIntegrationTests
             var instance = RestService.ForGenerated<IGeneratedTypedSettingsFallbackApi>(client, settings);
             var generated = await Assert.That(instance).IsTypeOf<GeneratedTypedSettingsFallbackApiClient>();
 
-            await Assert.That(generated!.Client).IsSameReferenceAs(client);
-            await Assert.That(generated.Settings).IsSameReferenceAs(settings);
+            await Assert.That(generated?.Client).IsSameReferenceAs(client);
+            await Assert.That(generated?.Settings).IsSameReferenceAs(settings);
         }
         finally
         {
@@ -313,7 +315,7 @@ public partial class RestServiceIntegrationTests
             .That(() => RestService.ForGenerated<INotGeneratedApi>(client, settings))
             .ThrowsExactly<InvalidOperationException>();
 
-        await Assert.That(exception!.Message).Contains("source generator is installed");
+        await Assert.That(exception?.Message).Contains("source generator is installed");
     }
 
     /// <summary>Verifies methods returning a <see cref="ValueTask{TResult}"/> work as expected.</summary>
@@ -355,8 +357,8 @@ public partial class RestServiceIntegrationTests
         var result = await fixture.GetValue();
 
         await Assert.That(result).IsEqualTo("test");
-        await Assert.That(captured).IsNotNull();
-        await Assert.That(Uri.UnescapeDataString(captured!.ToString())).Contains("/{value}", StringComparison.Ordinal);
+        var capturedUri = await Assert.That(captured).IsNotNull();
+        await Assert.That(Uri.UnescapeDataString(capturedUri.ToString())).Contains("/{value}", StringComparison.Ordinal);
     }
 
     /// <summary>Verifies an unmatched route placeholder still throws by default.</summary>
@@ -382,7 +384,7 @@ public partial class RestServiceIntegrationTests
 
         await Assert.That(response.IsSuccessStatusCode).IsTrue();
         await Assert.That(response.Content).IsEqualTo("test");
-        await Assert.That(response.RequestMessage!.Method).IsEqualTo(HttpMethod.Get);
+        await Assert.That(response.RequestMessage.Method).IsEqualTo(HttpMethod.Get);
         await Assert.That(response.RequestMessage.RequestUri?.ToString()).IsEqualTo(FooValueUrl);
         await handler.VerifyAllCalledAsync();
     }

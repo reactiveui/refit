@@ -16,10 +16,10 @@ namespace Refit.Benchmarks;
 public class SourceGeneratorProfiledCpuBenchmarks
 {
     /// <summary>The compilation under benchmark.</summary>
-    private Compilation _compilation = null!;
+    private Compilation? _compilation;
 
     /// <summary>The generator driver under benchmark.</summary>
-    private CSharpGeneratorDriver _driver = null!;
+    private CSharpGeneratorDriver? _driver;
 
     /// <summary>Sets up the compilation and driver.</summary>
     [GlobalSetup]
@@ -32,5 +32,5 @@ public class SourceGeneratorProfiledCpuBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public GeneratorDriver CompileMany() =>
-        _driver.RunGeneratorsAndUpdateCompilation(_compilation, out _, out _);
+        GlobalSetupState.Require(_driver).RunGeneratorsAndUpdateCompilation(GlobalSetupState.Require(_compilation), out _, out _);
 }

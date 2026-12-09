@@ -34,9 +34,14 @@ internal static class MultipartParameterParsing
         IMethodSymbol methodSymbol,
         out bool isMultipart)
     {
-        var multipartAttribute = FindMultipartAttribute(methodSymbol);
-        isMultipart = multipartAttribute is not null;
-        return isMultipart ? GetMultipartBoundaryText(multipartAttribute!) : string.Empty;
+        if (FindMultipartAttribute(methodSymbol) is not { } multipartAttribute)
+        {
+            isMultipart = false;
+            return string.Empty;
+        }
+
+        isMultipart = true;
+        return GetMultipartBoundaryText(multipartAttribute);
     }
 
     /// <summary>Finds the <c>[Multipart]</c> attribute on a method, if present.</summary>
@@ -103,7 +108,7 @@ internal static class MultipartParameterParsing
                 context.Generation,
                 out var query)
                 ? new(
-                    RequestParameterParsing.QueryRequestParameter(parameter, parameterType, query!, context.Generation),
+                    RequestParameterParsing.QueryRequestParameter(parameter, parameterType, query, context.Generation),
                     true,
                     0,
                     0,

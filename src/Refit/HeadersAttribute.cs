@@ -11,7 +11,7 @@ namespace Refit;
 /// </remarks>
 [System.Diagnostics.DebuggerDisplay("{Headers}")]
 [AttributeUsage(AttributeTargets.Interface | AttributeTargets.Method)]
-public sealed class HeadersAttribute(params string[] headers) : Attribute
+public sealed class HeadersAttribute(params string[]? headers) : Attribute
 {
     /// <summary>Gets the headers.</summary>
     /// <value>

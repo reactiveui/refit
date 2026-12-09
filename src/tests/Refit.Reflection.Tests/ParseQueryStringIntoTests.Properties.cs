@@ -26,12 +26,12 @@ public sealed partial class ParseQueryStringIntoTests
                 QueryParameterEntry[] pending = [new("pending", "first"), new("pending", "second")];
                 List<QueryParameterEntry>? entries = [.. pending];
                 var parsed = HttpUtility.ParseQueryString(raw);
-                var expected = parsed.AllKeys.Where(static key => !string.IsNullOrWhiteSpace(key))
-                    .Select(key => new QueryParameterEntry(key!, parsed[key])).Concat(pending);
+                var expected = parsed.AllKeys.OfType<string>().Where(static key => !string.IsNullOrWhiteSpace(key))
+                    .Select(key => new QueryParameterEntry(key, parsed[key])).Concat(pending);
 
                 RequestBuilderImplementation.ParseQueryStringInto(raw, ref entries);
 
-                await Assert.That(entries!.SequenceEqual(expected)).IsTrue();
+                await Assert.That(entries is not null && entries.SequenceEqual(expected)).IsTrue();
             });
 
     /// <summary>Verifies that escaping preserves distinct keys and values and omits null entries.</summary>
@@ -47,8 +47,9 @@ public sealed partial class ParseQueryStringIntoTests
 
             RequestBuilderImplementation.ParseQueryStringInto(query, ref parsed);
 
-            var encoded = string.Join('&', expected.Select(static entry => $"{Uri.EscapeDataString(entry.Key)}={Uri.EscapeDataString(entry.Value!)}"));
+            // The filter above leaves only entries with a value.
+            var encoded = string.Join('&', expected.Select(static entry => $"{Uri.EscapeDataString(entry.Key)}={Uri.EscapeDataString(entry.Value ?? string.Empty)}"));
             await Assert.That(query).IsEqualTo(encoded.Length == 0 ? string.Empty : $"?{encoded}");
-            await Assert.That(parsed!.SequenceEqual(expected)).IsTrue();
+            await Assert.That(parsed is not null && parsed.SequenceEqual(expected)).IsTrue();
         });
 }

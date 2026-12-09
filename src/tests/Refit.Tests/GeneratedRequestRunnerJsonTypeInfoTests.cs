@@ -154,7 +154,7 @@ public class GeneratedRequestRunnerJsonTypeInfoTests
         var failure = await Assert.That(() => GeneratedRequestRunner.CreateBodyContent(settings, Item, ItemInfo, BodySerializationMethod.Default, false))
             .Throws<InvalidOperationException>();
 
-        await Assert.That(failure!.Message).Contains(nameof(IJsonTypeInfoContentSerializer));
+        await Assert.That(failure?.Message).Contains(nameof(IJsonTypeInfoContentSerializer));
     }
 
     /// <summary>Verifies metadata stored on a request is found by the type it describes.</summary>

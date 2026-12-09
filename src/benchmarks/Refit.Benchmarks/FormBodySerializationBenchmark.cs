@@ -24,18 +24,18 @@ public class FormBodySerializationBenchmark
     private static readonly RefitSettings _settings = new(new SystemTextJsonContentSerializer());
 
     /// <summary>The payload serialized by each benchmark.</summary>
-    private FormBenchmarkModel _body = null!;
+    private FormBenchmarkModel? _body;
 
     /// <summary>The generated field descriptors mirroring <see cref="FormBenchmarkModel"/>.</summary>
-    private FormField<FormBenchmarkModel>[] _fields = null!;
+    private FormField<FormBenchmarkModel>[]? _fields;
 
     /// <summary>Builds the payload and descriptors before the benchmarks run.</summary>
     [GlobalSetup]
     public void Setup()
     {
         _body = new FormBenchmarkModel { FirstName = "Ada", LastName = "Lovelace", Email = "ada@example.com", Age = SampleAge, Note = null, };
-        _body.Roles.Add("admin");
-        _body.Roles.Add("author");
+        GlobalSetupState.Require(_body).Roles.Add("admin");
+        GlobalSetupState.Require(_body).Roles.Add("author");
 
         _fields =
         [
@@ -55,21 +55,21 @@ public class FormBodySerializationBenchmark
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     public Task<long> ReflectionAsync() =>
-        ProduceAsync(GeneratedRequestRunner.CreateUrlEncodedBodyContent(_settings, _body));
+        ProduceAsync(GeneratedRequestRunner.CreateUrlEncodedBodyContent(_settings, GlobalSetupState.Require(_body)));
 
     /// <summary>Serializes the form body through the generated reflection-free descriptor path.</summary>
     /// <returns>The number of bytes produced.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<long> DescriptorAsync() =>
-        ProduceAsync(GeneratedRequestRunner.CreateUrlEncodedBodyContent(_settings, _body, _fields));
+        ProduceAsync(GeneratedRequestRunner.CreateUrlEncodedBodyContent(_settings, GlobalSetupState.Require(_body), GlobalSetupState.Require(_fields)));
 
     /// <summary>Serializes the form body through the straight-line unrolled path (no descriptor array, delegates, or
     /// value boxing) exactly as an unrolled source generator would emit it.</summary>
     /// <returns>The number of bytes produced.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public Task<long> UnrolledAsync() => ProduceAsync(BuildUnrolled(_body));
+    public Task<long> UnrolledAsync() => ProduceAsync(BuildUnrolled(GlobalSetupState.Require(_body)));
 
     /// <summary>Builds the URL-encoded content straight-line, as an unrolled generator would emit for the model —
     /// direct field access, <see cref="GeneratedRequestRunner.FormatInvariant{T}"/> for value types (no boxing), and
@@ -135,8 +135,8 @@ public class FormBodySerializationBenchmark
     /// <exception cref="InvalidOperationException">The unrolled path and the descriptor path serialize the payload differently.</exception>
     private void VerifyUnrolledMatchesDescriptor()
     {
-        var descriptor = ReadSynchronously(GeneratedRequestRunner.CreateUrlEncodedBodyContent(_settings, _body, _fields));
-        var unrolled = ReadSynchronously(BuildUnrolled(_body));
+        var descriptor = ReadSynchronously(GeneratedRequestRunner.CreateUrlEncodedBodyContent(_settings, GlobalSetupState.Require(_body), GlobalSetupState.Require(_fields)));
+        var unrolled = ReadSynchronously(BuildUnrolled(GlobalSetupState.Require(_body)));
         if (string.Equals(descriptor, unrolled, StringComparison.Ordinal))
         {
             return;

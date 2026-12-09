@@ -52,7 +52,8 @@ public class SnakeCaseUrlParameterKeyFormatterTests
 
         var output = await factory([complexQuery]);
         await Assert.That(output.RequestUri).IsNotNull();
-        var uri = new Uri(new("http://api"), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new("http://api"), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?already_camel_cased=value1&notcamel_cased=value2");
     }

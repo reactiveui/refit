@@ -35,7 +35,8 @@ public sealed class QueryObjectPropertyTypeClassificationTests
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IQueryObjectTypesApi.Search));
         var output = await factory([filters]);
 
-        var query = output.RequestUri!.Query;
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var query = requestUri.Query;
 
         await Assert.That(query).Contains("Text=hello");
         await Assert.That(query).Contains("Flag=True");
@@ -57,7 +58,8 @@ public sealed class QueryObjectPropertyTypeClassificationTests
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IQueryObjectTypesApi.Search));
         var output = await factory([filters]);
 
-        var query = output.RequestUri!.Query;
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var query = requestUri.Query;
 
         await Assert.That(query).Contains("Number=1");
         await Assert.That(query).DoesNotContain("OptionalNumber");

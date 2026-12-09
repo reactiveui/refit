@@ -31,7 +31,7 @@ public sealed class ParserCoverageTests
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task GenerateInterfaceStubsRejectsNullCompilation() => await Assert.That(static () =>
-            Parser.GenerateInterfaceStubs(null!, null, generatedRequestBuilding: true, emitGeneratedCodeMarkers: true, [], [], CancellationToken.None))
+            Parser.GenerateInterfaceStubs(NullArgument.Of<CSharpCompilation>(), null, generatedRequestBuilding: true, emitGeneratedCodeMarkers: true, [], [], CancellationToken.None))
         .ThrowsExactly<ArgumentNullException>();
 
     /// <summary>Verifies parser diagnostics and namespace normalization when Refit is not referenced.</summary>
@@ -81,7 +81,7 @@ public sealed class ParserCoverageTests
         await Assert.That(second).IsSameReferenceAs(first);
         await Assert.That(missingFirst).IsNull();
         await Assert.That(missingSecond).IsNull();
-        await Assert.That(() => wellKnownTypes.Get(null!)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => wellKnownTypes.Get(NullArgument.Of<Type>())).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => wellKnownTypes.Get(openGenericParameter)).ThrowsExactly<InvalidOperationException>();
 
         // A constructed generic type's FullName is not resolvable by metadata name, so Get reports the missing type.
@@ -119,10 +119,10 @@ public sealed class ParserCoverageTests
             public class Other { }
             """);
         var compilation = Fixture.CreateLibrary(syntaxTree);
-        var derived = compilation.GetTypeByMetadataName("Symbols.Derived")!;
-        var @base = compilation.GetTypeByMetadataName("Symbols.Base")!;
-        var marker = compilation.GetTypeByMetadataName("Symbols.IMarker")!;
-        var other = compilation.GetTypeByMetadataName("Symbols.Other")!;
+        var derived = compilation.RequireType("Symbols.Derived");
+        var @base = compilation.RequireType("Symbols.Base");
+        var marker = compilation.RequireType("Symbols.IMarker");
+        var other = compilation.RequireType("Symbols.Other");
         await Assert.That(derived.InheritsFromOrEquals(@base)).IsTrue();
         await Assert.That(derived.InheritsFromOrEquals(derived, includeInterfaces: true)).IsTrue();
         await Assert.That(derived.InheritsFromOrEquals(marker, includeInterfaces: true)).IsTrue();
@@ -230,9 +230,10 @@ public sealed class ParserCoverageTests
             namespace RefitGeneratorTest;
             public interface IApi { Task<string> Plain(); }
             """));
-        var httpBase = compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)!;
-        var formattable = compilation.GetTypeByMetadataName(FormattableMetadataName);
-        var method = compilation.GetTypeByMetadataName(SampleApiMetadataName)!.GetMembers("Plain").OfType<IMethodSymbol>().First();
+        var httpBase = compilation.RequireType(HttpMethodAttributeMetadataName);
+        var formattable = compilation.RequireType(FormattableMetadataName);
+        var typeByMetadataName = compilation.RequireType(SampleApiMetadataName);
+        var method = typeByMetadataName.GetMembers("Plain").OfType<IMethodSymbol>().First();
         await Assert.That(InlineRequestClassification.CanBuildRequestInline(method, httpBase, formattable)).IsFalse();
     }
 
@@ -250,11 +251,13 @@ public sealed class ParserCoverageTests
                 [Get("/b")] string StringReturn();
             }
             """));
-        var httpBase = compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)!;
-        var formattable = compilation.GetTypeByMetadataName(FormattableMetadataName);
-        var api = compilation.GetTypeByMetadataName(SampleApiMetadataName)!;
-        var arrayReturn = api.GetMembers("ArrayReturn").OfType<IMethodSymbol>().First();
-        var stringReturn = api.GetMembers("StringReturn").OfType<IMethodSymbol>().First();
+        var httpBase = compilation.RequireType(HttpMethodAttributeMetadataName);
+        var formattable = compilation.RequireType(FormattableMetadataName);
+        var api = compilation.GetTypeByMetadataName(SampleApiMetadataName);
+        var api2 = await Assert.That(api).IsNotNull();
+        var arrayReturn = api2.GetMembers("ArrayReturn").OfType<IMethodSymbol>().First();
+        var api3 = await Assert.That(api).IsNotNull();
+        var stringReturn = api3.GetMembers("StringReturn").OfType<IMethodSymbol>().First();
 
         // Neither is inline-eligible; the point is that classifying the non-named (array) and the plain named
         // (string) declared result type both run here.
@@ -285,7 +288,8 @@ public sealed class ParserCoverageTests
                 System.Threading.Tasks.Task IFoo.Bar() => System.Threading.Tasks.Task.CompletedTask;
             }
             """));
-        var explicitImplementation = compilation.GetTypeByMetadataName("Explicit.Impl")!.GetMembers().OfType<IMethodSymbol>().First(static method => method.Name.Contains('.'));
+        var typeByMetadataName = compilation.RequireType("Explicit.Impl");
+        var explicitImplementation = typeByMetadataName.GetMembers().OfType<IMethodSymbol>().First(static method => method.Name.Contains('.'));
         await Assert.That(Parser.BuildDeclaredBaseName(explicitImplementation)).IsEqualTo("Bar");
     }
 
@@ -295,7 +299,7 @@ public sealed class ParserCoverageTests
     public async Task IsRefitMethodReturnsFalseForNullMethod()
     {
         var compilation = Fixture.CreateLibrary(CSharpSyntaxTree.ParseText(UnusedInterfaceSource));
-        var httpMethodBase = compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)!;
+        var httpMethodBase = compilation.RequireType(HttpMethodAttributeMetadataName);
         await Assert.That(Parser.IsRefitMethod(null, httpMethodBase)).IsFalse();
     }
 
@@ -310,9 +314,10 @@ public sealed class ParserCoverageTests
             namespace RefitGeneratorTest;
             public interface IApi { [Get("/a")] IAsyncEnumerable<string> Enumerate(); }
             """));
-        var httpBase = compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)!;
-        var formattable = compilation.GetTypeByMetadataName(FormattableMetadataName);
-        var enumerate = compilation.GetTypeByMetadataName(SampleApiMetadataName)!.GetMembers("Enumerate").OfType<IMethodSymbol>().First();
+        var httpBase = compilation.RequireType(HttpMethodAttributeMetadataName);
+        var formattable = compilation.RequireType(FormattableMetadataName);
+        var typeByMetadataName = compilation.RequireType(SampleApiMetadataName);
+        var enumerate = typeByMetadataName.GetMembers("Enumerate").OfType<IMethodSymbol>().First();
         await Assert.That(InlineRequestClassification.CanBuildRequestInline(enumerate, httpBase, formattable)).IsTrue();
     }
 
@@ -401,17 +406,24 @@ public sealed class ParserCoverageTests
                 }
             }
             """));
-        var httpBase = compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)!;
-        var formattable = compilation.GetTypeByMetadataName(FormattableMetadataName);
-        var api = compilation.GetTypeByMetadataName(SampleApiMetadataName)!;
+        var httpBase = compilation.RequireType(HttpMethodAttributeMetadataName);
+        var formattable = compilation.RequireType(FormattableMetadataName);
+        var api = compilation.GetTypeByMetadataName(SampleApiMetadataName);
         static IMethodSymbol Method(INamedTypeSymbol type, string name) => type.GetMembers(name).OfType<IMethodSymbol>().First();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "AsyncVoid"), httpBase, formattable)).IsTrue();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "ValueResult"), httpBase, formattable)).IsTrue();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "Observe"), httpBase, formattable)).IsTrue();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "ForeignTask"), httpBase, formattable)).IsFalse();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "ForeignValueTask"), httpBase, formattable)).IsFalse();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "ForeignAsyncEnumerable"), httpBase, formattable)).IsFalse();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "ForeignObservable"), httpBase, formattable)).IsFalse();
+        var api2 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api2, "AsyncVoid"), httpBase, formattable)).IsTrue();
+        var api3 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api3, "ValueResult"), httpBase, formattable)).IsTrue();
+        var api4 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api4, "Observe"), httpBase, formattable)).IsTrue();
+        var api5 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api5, "ForeignTask"), httpBase, formattable)).IsFalse();
+        var api6 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api6, "ForeignValueTask"), httpBase, formattable)).IsFalse();
+        var api7 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api7, "ForeignAsyncEnumerable"), httpBase, formattable)).IsFalse();
+        var api8 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api8, "ForeignObservable"), httpBase, formattable)).IsFalse();
     }
 
     /// <summary>Verifies the inline return-shape classifier resolves a <c>Task&lt;HttpRequestMessage&gt;</c> method to the
@@ -433,16 +445,18 @@ public sealed class ParserCoverageTests
                 [Get("/result")] Task<string> GetResult();
             }
             """));
-        var httpBase = compilation.GetTypeByMetadataName(HttpMethodAttributeMetadataName)!;
-        var formattable = compilation.GetTypeByMetadataName(FormattableMetadataName);
-        var api = compilation.GetTypeByMetadataName(SampleApiMetadataName)!;
+        var httpBase = compilation.RequireType(HttpMethodAttributeMetadataName);
+        var formattable = compilation.RequireType(FormattableMetadataName);
+        var api = compilation.GetTypeByMetadataName(SampleApiMetadataName);
 
         static IMethodSymbol Method(INamedTypeSymbol type, string name) => type.GetMembers(name).OfType<IMethodSymbol>().First();
 
         // Both shapes are inline-eligible; the classifier arm is exercised both when the result type is
         // HttpRequestMessage (the build-and-return shape) and when it is any other type (a plain async result).
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "BuildRequest"), httpBase, formattable)).IsTrue();
-        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api, "GetResult"), httpBase, formattable)).IsTrue();
+        var api2 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api2, "BuildRequest"), httpBase, formattable)).IsTrue();
+        var api3 = await Assert.That(api).IsNotNull();
+        await Assert.That(InlineRequestClassification.CanBuildRequestInline(Method(api3, "GetResult"), httpBase, formattable)).IsTrue();
     }
 
     /// <summary>Verifies the interface nullable-context flag is set from the compilation-level nullable option even when
@@ -506,7 +520,8 @@ public sealed class ParserCoverageTests
                     [Property] string prop);
             }
             """));
-        var methodSymbol = compilation.GetTypeByMetadataName(SampleApiMetadataName)!.GetMembers("Send").OfType<IMethodSymbol>().First();
+        var typeByMetadataName = compilation.RequireType(SampleApiMetadataName);
+        var methodSymbol = typeByMetadataName.GetMembers("Send").OfType<IMethodSymbol>().First();
         var symbolParams = methodSymbol.Parameters;
         await Assert.That(RequestParameterParsing.IsRouteCandidate(symbolParams[0])).IsTrue();
         for (var i = 1; i < symbolParams.Length; i++)
@@ -520,6 +535,16 @@ public sealed class ParserCoverageTests
     private sealed class DictionaryAnalyzerConfigOptions(IReadOnlyDictionary<string, string> values) : AnalyzerConfigOptions
     {
         /// <inheritdoc/>
-        public override bool TryGetValue(string key, out string value) => values.TryGetValue(key, out value!);
+        public override bool TryGetValue(string key, out string value)
+        {
+            if (values.TryGetValue(key, out var found))
+            {
+                value = found;
+                return true;
+            }
+
+            value = string.Empty;
+            return false;
+        }
     }
 }

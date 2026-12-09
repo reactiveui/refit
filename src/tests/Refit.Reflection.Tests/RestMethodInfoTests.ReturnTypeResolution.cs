@@ -23,9 +23,9 @@ public partial class RestMethodInfoTests
         await Assert.That(fixture.ParameterMap[0].Name).IsEqualTo("id");
         await Assert.That(fixture.ParameterMap[0].Type).IsEqualTo(ParameterType.Normal);
         await Assert.That(fixture.QueryParameterMap).IsEmpty();
-        await Assert.That(fixture.BodyParameterInfo!.Item1).IsEqualTo(BodySerializationMethod.Default);
-        await Assert.That(fixture.BodyParameterInfo.Item2).IsTrue(); // buffered default
-        await Assert.That(fixture.BodyParameterInfo.Item3).IsEqualTo(1);
+        await Assert.That(fixture.BodyParameterInfo?.Item1).IsEqualTo(BodySerializationMethod.Default);
+        await Assert.That(fixture.BodyParameterInfo?.Item2).IsTrue(); // buffered default
+        await Assert.That(fixture.BodyParameterInfo?.Item3).IsEqualTo(1);
 
         await Assert.That(fixture.ReturnResultType).IsEqualTo(typeof(bool));
     }
@@ -44,9 +44,9 @@ public partial class RestMethodInfoTests
         await Assert.That(fixture.ParameterMap[0].Name).IsEqualTo("id");
         await Assert.That(fixture.ParameterMap[0].Type).IsEqualTo(ParameterType.Normal);
         await Assert.That(fixture.QueryParameterMap).IsEmpty();
-        await Assert.That(fixture.BodyParameterInfo!.Item1).IsEqualTo(BodySerializationMethod.Default);
-        await Assert.That(fixture.BodyParameterInfo.Item2).IsFalse(); // unbuffered specified
-        await Assert.That(fixture.BodyParameterInfo.Item3).IsEqualTo(1);
+        await Assert.That(fixture.BodyParameterInfo?.Item1).IsEqualTo(BodySerializationMethod.Default);
+        await Assert.That(fixture.BodyParameterInfo?.Item2).IsFalse(); // unbuffered specified
+        await Assert.That(fixture.BodyParameterInfo?.Item3).IsEqualTo(1);
 
         await Assert.That(fixture.ReturnResultType).IsEqualTo(typeof(bool));
     }
@@ -65,9 +65,9 @@ public partial class RestMethodInfoTests
         await Assert.That(fixture.ParameterMap[0].Name).IsEqualTo("id");
         await Assert.That(fixture.ParameterMap[0].Type).IsEqualTo(ParameterType.Normal);
         await Assert.That(fixture.QueryParameterMap).IsEmpty();
-        await Assert.That(fixture.BodyParameterInfo!.Item1).IsEqualTo(BodySerializationMethod.Default);
-        await Assert.That(fixture.BodyParameterInfo.Item2).IsTrue();
-        await Assert.That(fixture.BodyParameterInfo.Item3).IsEqualTo(1);
+        await Assert.That(fixture.BodyParameterInfo?.Item1).IsEqualTo(BodySerializationMethod.Default);
+        await Assert.That(fixture.BodyParameterInfo?.Item2).IsTrue();
+        await Assert.That(fixture.BodyParameterInfo?.Item3).IsEqualTo(1);
 
         await Assert.That(fixture.ReturnResultType).IsEqualTo(typeof(bool));
     }

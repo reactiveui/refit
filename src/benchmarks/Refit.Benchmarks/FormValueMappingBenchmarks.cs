@@ -39,18 +39,18 @@ public class FormValueMappingBenchmarks
     private readonly List<string> _collection = ["admin", "author", "editor", "reviewer"];
 
     /// <summary>The payload mapped by each mapping benchmark.</summary>
-    private FormBenchmarkModel _body = null!;
+    private FormBenchmarkModel? _body;
 
     /// <summary>The compile-time field descriptors mirroring <see cref="FormBenchmarkModel"/>.</summary>
-    private FormField<FormBenchmarkModel>[] _fields = null!;
+    private FormField<FormBenchmarkModel>[]? _fields;
 
     /// <summary>Builds the payload and descriptors before the benchmarks run.</summary>
     [GlobalSetup]
     public void Setup()
     {
         _body = new() { FirstName = "Ada", LastName = "Lovelace", Email = "ada@example.com", Age = SampleAge, Note = null, };
-        _body.Roles.Add("admin");
-        _body.Roles.Add("author");
+        GlobalSetupState.Require(_body).Roles.Add("admin");
+        GlobalSetupState.Require(_body).Roles.Add("author");
 
         _fields =
         [
@@ -68,14 +68,19 @@ public class FormValueMappingBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("Mapping")]
-    public int ReflectionCreate() => Count(FormValueMultimap.Create(_body, _settings));
+    public int ReflectionCreate() => Count(FormValueMultimap.Create(GlobalSetupState.Require(_body), _settings));
 
     /// <summary>Maps the payload to form entries through the source-generated descriptors.</summary>
     /// <returns>The number of mapped entries.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Mapping")]
-    public int DescriptorCreate() => Count(FormValueMultimap.CreateFromFields(_body, _fields, _settings, ContentSerializerNameStyle.SystemTextJson));
+    public int DescriptorCreate() =>
+        Count(FormValueMultimap.CreateFromFields(
+            GlobalSetupState.Require(_body),
+            GlobalSetupState.Require(_fields),
+            _settings,
+            ContentSerializerNameStyle.SystemTextJson));
 
     /// <summary>Joins a collection of values with the comma delimiter through the shared join helper.</summary>
     /// <returns>The joined value length.</returns>

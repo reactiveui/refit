@@ -26,16 +26,16 @@ public class QueryFlatteningBenchmarks
     private const int SampleId = 42;
 
     /// <summary>The Refit settings supplying the URL parameter formatter and collection format.</summary>
-    private RefitSettings _settings = null!;
+    private RefitSettings? _settings;
 
     /// <summary>The serializer options supplying the JSON type metadata walked during flattening.</summary>
-    private JsonSerializerOptions _options = null!;
+    private JsonSerializerOptions? _options;
 
     /// <summary>The public converter entry point under test.</summary>
-    private SystemTextJsonQueryConverter<QueryFlattenModel> _converter = null!;
+    private SystemTextJsonQueryConverter<QueryFlattenModel>? _converter;
 
     /// <summary>The representative object flattened by each benchmark.</summary>
-    private QueryFlattenModel _model = null!;
+    private QueryFlattenModel? _model;
 
     /// <summary>Builds the settings, options, and payload before the benchmarks run.</summary>
     [GlobalSetup]
@@ -46,9 +46,9 @@ public class QueryFlatteningBenchmarks
         _options = serializer.SerializerOptions;
         _converter = new();
         _model = new() { Id = SampleId, Name = "widgets and gadgets", Active = true, CreatedAt = new(2026, 7, 15, 12, 30, 0, TimeSpan.Zero), Address = new() { City = "Melbourne", Zip = "3000" }, };
-        _model.Tags.Add("alpha");
-        _model.Tags.Add("beta");
-        _model.Tags.Add("gamma");
+        GlobalSetupState.Require(_model).Tags.Add("alpha");
+        GlobalSetupState.Require(_model).Tags.Add("beta");
+        GlobalSetupState.Require(_model).Tags.Add("gamma");
     }
 
     /// <summary>Flattens the object graph directly through the flattening engine.</summary>
@@ -57,7 +57,7 @@ public class QueryFlatteningBenchmarks
     public int FlattenObject()
     {
         var builder = new GeneratedQueryStringBuilder(Path);
-        SystemTextJsonQueryFlattener.FlattenObject(_model, "filter.", ref builder, _settings, _options, 0);
+        SystemTextJsonQueryFlattener.FlattenObject(GlobalSetupState.Require(_model), "filter.", ref builder, GlobalSetupState.Require(_settings), GlobalSetupState.Require(_options), 0);
         return builder.Build().Length;
     }
 
@@ -67,7 +67,7 @@ public class QueryFlatteningBenchmarks
     public int ConverterFlatten()
     {
         var builder = new GeneratedQueryStringBuilder(Path);
-        _converter.Flatten(_model, "filter.", ref builder, _settings);
+        GlobalSetupState.Require(_converter).Flatten(GlobalSetupState.Require(_model), "filter.", ref builder, GlobalSetupState.Require(_settings));
         return builder.Build().Length;
     }
 }

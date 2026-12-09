@@ -38,28 +38,28 @@ public class QueryRequestBuildingBenchmark
     private static readonly DateTimeOffset _sampleTimestamp = new(2026, 7, 13, 12, 30, 0, TimeSpan.Zero);
 
     /// <summary>The generated Refit client.</summary>
-    private IQueryRequestService _generated = null!;
+    private IQueryRequestService? _generated;
 
     /// <summary>The HTTP client used by the reflection request delegates.</summary>
-    private HttpClient _client = null!;
+    private HttpClient? _client;
 
     /// <summary>The cached reflection delegate for <see cref="IQueryRequestService.SingleQueryAsync"/>.</summary>
-    private Func<HttpClient, object[], object?> _reflectionSingleQuery = null!;
+    private Func<HttpClient, object[], object?>? _reflectionSingleQuery;
 
     /// <summary>The cached reflection delegate for <see cref="IQueryRequestService.MultiParameterAsync"/>.</summary>
-    private Func<HttpClient, object[], object?> _reflectionMultiParameter = null!;
+    private Func<HttpClient, object[], object?>? _reflectionMultiParameter;
 
     /// <summary>The cached reflection delegate for <see cref="IQueryRequestService.CsvCollectionAsync"/>.</summary>
-    private Func<HttpClient, object[], object?> _reflectionCsvCollection = null!;
+    private Func<HttpClient, object[], object?>? _reflectionCsvCollection;
 
     /// <summary>The cached reflection delegate for <see cref="IQueryRequestService.MultiCollectionAsync"/>.</summary>
-    private Func<HttpClient, object[], object?> _reflectionMultiCollection = null!;
+    private Func<HttpClient, object[], object?>? _reflectionMultiCollection;
 
     /// <summary>The cached reflection delegate for <see cref="IQueryRequestService.TimestampQueryAsync"/>.</summary>
-    private Func<HttpClient, object[], object?> _reflectionTimestampQuery = null!;
+    private Func<HttpClient, object[], object?>? _reflectionTimestampQuery;
 
     /// <summary>The cached reflection delegate for <see cref="IQueryRequestService.TimestampPathAsync"/>.</summary>
-    private Func<HttpClient, object[], object?> _reflectionTimestampPath = null!;
+    private Func<HttpClient, object[], object?>? _reflectionTimestampPath;
 
     /// <summary>Initializes the clients before the benchmarks run.</summary>
     [GlobalSetup]
@@ -68,7 +68,7 @@ public class QueryRequestBuildingBenchmark
         var settings = new RefitSettings(new SystemTextJsonContentSerializer());
         _client = new(new StaticValueHttpResponseHandler("Ok", HttpStatusCode.OK)) { BaseAddress = new(Host), };
 
-        _generated = RestService.ForGenerated<IQueryRequestService>(_client, settings);
+        _generated = RestService.ForGenerated<IQueryRequestService>(GlobalSetupState.Require(_client), settings);
 
         var reflectionBuilder = RequestBuilder.ForType<IQueryRequestService>(settings);
         _reflectionSingleQuery = reflectionBuilder.BuildRestResultFuncForMethod(nameof(IQueryRequestService.SingleQueryAsync));
@@ -82,21 +82,22 @@ public class QueryRequestBuildingBenchmark
     /// <summary>Cleans up the HTTP client.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [GlobalCleanup]
-    public void Cleanup() => _client.Dispose();
+    public void Cleanup() => _client?.Dispose();
 
     /// <summary>Benchmarks one generated query parameter.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("SingleQuery")]
-    public Task<HttpResponseMessage> GeneratedSingleQueryAsync() => _generated.SingleQueryAsync("widgets and gadgets");
+    public Task<HttpResponseMessage> GeneratedSingleQueryAsync() => GlobalSetupState.Require(_generated).SingleQueryAsync("widgets and gadgets");
 
     /// <summary>Benchmarks one reflection-built query parameter.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("SingleQuery")]
     public Task<HttpResponseMessage> ReflectionSingleQueryAsync() =>
-        (Task<HttpResponseMessage>)_reflectionSingleQuery(_client, ["widgets and gadgets"])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionSingleQuery)(GlobalSetupState.Require(_client), ["widgets and gadgets"]) as Task<HttpResponseMessage>);
 
     /// <summary>Benchmarks five generated scalar query parameters including an enum.</summary>
     /// <returns>The HTTP response message.</returns>
@@ -104,91 +105,96 @@ public class QueryRequestBuildingBenchmark
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("MultiParameter")]
     public Task<HttpResponseMessage> GeneratedMultiParameterAsync() =>
-        _generated.MultiParameterAsync(QueryText, SamplePage, SamplePageSize, true, QuerySort.DateDescending);
+        GlobalSetupState.Require(_generated).MultiParameterAsync(QueryText, SamplePage, SamplePageSize, true, QuerySort.DateDescending);
 
     /// <summary>Benchmarks five reflection-built scalar query parameters including an enum.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("MultiParameter")]
     public Task<HttpResponseMessage> ReflectionMultiParameterAsync() =>
-        (Task<HttpResponseMessage>)_reflectionMultiParameter(
-            _client,
-            [QueryText, SamplePage, SamplePageSize, true, QuerySort.DateDescending])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionMultiParameter)(
+            GlobalSetupState.Require(_client),
+            [QueryText, SamplePage, SamplePageSize, true, QuerySort.DateDescending]) as Task<HttpResponseMessage>);
 
     /// <summary>Benchmarks a generated csv-joined collection.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("CsvCollection")]
-    public Task<HttpResponseMessage> GeneratedCsvCollectionAsync() => _generated.CsvCollectionAsync(_sampleIds);
+    public Task<HttpResponseMessage> GeneratedCsvCollectionAsync() => GlobalSetupState.Require(_generated).CsvCollectionAsync(_sampleIds);
 
     /// <summary>Benchmarks a reflection-built csv-joined collection.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("CsvCollection")]
     public Task<HttpResponseMessage> ReflectionCsvCollectionAsync() =>
-        (Task<HttpResponseMessage>)_reflectionCsvCollection(_client, [_sampleIds])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionCsvCollection)(GlobalSetupState.Require(_client), [_sampleIds]) as Task<HttpResponseMessage>);
 
     /// <summary>Benchmarks a generated multi-expanded collection.</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("MultiCollection")]
-    public Task<HttpResponseMessage> GeneratedMultiCollectionAsync() => _generated.MultiCollectionAsync(_sampleIds);
+    public Task<HttpResponseMessage> GeneratedMultiCollectionAsync() => GlobalSetupState.Require(_generated).MultiCollectionAsync(_sampleIds);
 
     /// <summary>Benchmarks a reflection-built multi-expanded collection.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("MultiCollection")]
     public Task<HttpResponseMessage> ReflectionMultiCollectionAsync() =>
-        (Task<HttpResponseMessage>)_reflectionMultiCollection(_client, [_sampleIds])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionMultiCollection)(GlobalSetupState.Require(_client), [_sampleIds]) as Task<HttpResponseMessage>);
 
     /// <summary>Benchmarks a generated valueless query flag (source-generation only).</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("SourceGenOnly")]
-    public Task<HttpResponseMessage> GeneratedFlagAsync() => _generated.FlagAsync("ready");
+    public Task<HttpResponseMessage> GeneratedFlagAsync() => GlobalSetupState.Require(_generated).FlagAsync("ready");
 
     /// <summary>Benchmarks a generated caller-encoded value (source-generation only).</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("SourceGenOnly")]
-    public Task<HttpResponseMessage> GeneratedEncodedAsync() => _generated.EncodedAsync("a%2Fb%2Fc");
+    public Task<HttpResponseMessage> GeneratedEncodedAsync() => GlobalSetupState.Require(_generated).EncodedAsync("a%2Fb%2Fc");
 
     /// <summary>Benchmarks a generated span-formattable query value that requires escaping (span-escape path).</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("TimestampQuery")]
-    public Task<HttpResponseMessage> GeneratedTimestampQueryAsync() => _generated.TimestampQueryAsync(_sampleTimestamp);
+    public Task<HttpResponseMessage> GeneratedTimestampQueryAsync() => GlobalSetupState.Require(_generated).TimestampQueryAsync(_sampleTimestamp);
 
     /// <summary>Benchmarks a reflection-built span-formattable query value that requires escaping.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("TimestampQuery")]
     public Task<HttpResponseMessage> ReflectionTimestampQueryAsync() =>
-        (Task<HttpResponseMessage>)_reflectionTimestampQuery(_client, [_sampleTimestamp])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionTimestampQuery)(GlobalSetupState.Require(_client), [_sampleTimestamp]) as Task<HttpResponseMessage>);
 
     /// <summary>Benchmarks a generated span-formattable path value that requires escaping (path span-escape).</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("TimestampPath")]
-    public Task<HttpResponseMessage> GeneratedTimestampPathAsync() => _generated.TimestampPathAsync(_sampleTimestamp);
+    public Task<HttpResponseMessage> GeneratedTimestampPathAsync() => GlobalSetupState.Require(_generated).TimestampPathAsync(_sampleTimestamp);
 
     /// <summary>Benchmarks a reflection-built span-formattable path value that requires escaping.</summary>
     /// <returns>The HTTP response message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("TimestampPath")]
     public Task<HttpResponseMessage> ReflectionTimestampPathAsync() =>
-        (Task<HttpResponseMessage>)_reflectionTimestampPath(_client, [_sampleTimestamp])!;
+        GlobalSetupState.Require(GlobalSetupState.Require(_reflectionTimestampPath)(GlobalSetupState.Require(_client), [_sampleTimestamp]) as Task<HttpResponseMessage>);
 
     /// <summary>Benchmarks a generated custom-verb request, exercising the cached verb instance (source-generation only).</summary>
     /// <returns>The HTTP response message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("SourceGenOnly")]
-    public Task<HttpResponseMessage> GeneratedCustomVerbAsync() => _generated.CustomVerbAsync(QueryText);
+    public Task<HttpResponseMessage> GeneratedCustomVerbAsync() => GlobalSetupState.Require(_generated).CustomVerbAsync(QueryText);
 }

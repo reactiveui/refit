@@ -373,7 +373,7 @@ public static class Fixture
     {
         var httpMethodAttribute = compilation.GetTypeByMetadataName("Refit.HttpMethodAttribute")
             ?? throw new InvalidOperationException("The test compilation does not reference Refit.HttpMethodAttribute.");
-        var formattable = compilation.GetTypeByMetadataName("System.IFormattable");
+        var formattable = compilation.RequireType("System.IFormattable");
 
         var generatorAdapterInterface = ReturnTypeAdapterParsing.ResolveReturnTypeAdapterInterface(compilation);
         var generatorAdapters = ReturnTypeAdapterParsing.DiscoverReturnTypeAdapters(

@@ -257,9 +257,9 @@ public partial class SerializedContentTests
                     .FromHttpContentAsync<User>(content)
                     .ConfigureAwait(false);
                 await Assert.That(user).IsNotSameReferenceAs(model);
-                await Assert.That(user!.Name).IsEqualTo(model.Name);
-                await Assert.That(user.CreatedAt).IsEqualTo(model.CreatedAt);
-                await Assert.That(user.Company).IsEqualTo(model.Company);
+                await Assert.That(user?.Name).IsEqualTo(model.Name);
+                await Assert.That(user?.CreatedAt).IsEqualTo(model.CreatedAt);
+                await Assert.That(user?.Company).IsEqualTo(model.Company);
 
                 // Returns some content so that the serializer does not complain.
                 return stringContent;
@@ -301,8 +301,8 @@ public partial class SerializedContentTests
         var result = await serializer.FromHttpContentAsync<TestAliasObject>(json);
 
         await Assert.That(result).IsNotNull();
-        await Assert.That(result!.ShortNameForAlias).IsEqualTo(model.ShortNameForAlias);
-        await Assert.That(result.ShortNameForJsonProperty).IsEqualTo(model.ShortNameForJsonProperty);
+        await Assert.That(result?.ShortNameForAlias).IsEqualTo(model.ShortNameForAlias);
+        await Assert.That(result?.ShortNameForJsonProperty).IsEqualTo(model.ShortNameForJsonProperty);
     }
 
     /// <summary>Verifies that the System.Text.Json content serializer sets the expected content headers.</summary>
@@ -317,8 +317,8 @@ public partial class SerializedContentTests
         var json = serializer.ToHttpContent(model);
 
         await Assert.That(json.Headers.ContentType).IsNotNull();
-        await Assert.That(json.Headers.ContentType!.CharSet).IsEqualTo("utf-8");
-        await Assert.That(json.Headers.ContentType.MediaType).IsEqualTo(JsonMediaType);
+        await Assert.That(json.Headers.ContentType?.CharSet).IsEqualTo("utf-8");
+        await Assert.That(json.Headers.ContentType?.MediaType).IsEqualTo(JsonMediaType);
     }
 
     /// <summary>Verifies that Refit resolves the JsonPropertyName for a property with the System.Text.Json serializer.</summary>
@@ -330,7 +330,8 @@ public partial class SerializedContentTests
         var property = typeof(SystemTextFieldNameModel).GetProperty(
             nameof(SystemTextFieldNameModel.Name));
 
-        var fieldName = SerializerFieldNames.Resolve(serializer, property!);
+        var propertyValue = await Assert.That(property).IsNotNull();
+        var fieldName = SerializerFieldNames.Resolve(serializer, propertyValue);
 
         await Assert.That(fieldName).IsEqualTo("json_name");
     }
@@ -344,7 +345,8 @@ public partial class SerializedContentTests
         var property = typeof(SystemTextFieldNameModel).GetProperty(
             nameof(SystemTextFieldNameModel.Unaliased));
 
-        var fieldName = SerializerFieldNames.Resolve(serializer, property!);
+        var propertyValue = await Assert.That(property).IsNotNull();
+        var fieldName = SerializerFieldNames.Resolve(serializer, propertyValue);
 
         await Assert.That(fieldName).IsNull();
     }
@@ -356,9 +358,9 @@ public partial class SerializedContentTests
     {
         var serializer = new SystemTextJsonContentSerializer();
 
-        var exception = await Assert.That(() => SerializerFieldNames.Resolve(serializer, null!)).ThrowsExactly<ArgumentNullException>();
+        var exception = await Assert.That(() => SerializerFieldNames.Resolve(serializer, NullArgument.Of<PropertyInfo>())).ThrowsExactly<ArgumentNullException>();
 
-        await Assert.That(exception!.ParamName).IsEqualTo("property");
+        await Assert.That(exception?.ParamName).IsEqualTo("property");
     }
 
     /// <summary>Verifies that a serializer with no name style and no provider contributes no name.</summary>
@@ -368,7 +370,8 @@ public partial class SerializedContentTests
     {
         var property = typeof(SystemTextFieldNameModel).GetProperty(nameof(SystemTextFieldNameModel.Name));
 
-        var fieldName = SerializerFieldNames.Resolve(new ContentOnlyTestSerializer(), property!);
+        var propertyValue = await Assert.That(property).IsNotNull();
+        var fieldName = SerializerFieldNames.Resolve(new ContentOnlyTestSerializer(), propertyValue);
 
         await Assert.That(fieldName).IsNull();
     }
@@ -415,7 +418,8 @@ public partial class SerializedContentTests
         {
             HttpMessageHandlerFactory = () => new StubHttpMessageHandler(async request =>
             {
-                serializedBody = await request.Content!.ReadAsStringAsync();
+                var content = await Assert.That(request.Content).IsNotNull();
+                serializedBody = await content.ReadAsStringAsync();
                 return new(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, JsonMediaType), };
             }),
         };
@@ -451,7 +455,8 @@ public partial class SerializedContentTests
         {
             HttpMessageHandlerFactory = () => new StubHttpMessageHandler(async request =>
             {
-                serializedBody = await request.Content!.ReadAsStringAsync();
+                var content = await Assert.That(request.Content).IsNotNull();
+                serializedBody = await content.ReadAsStringAsync();
                 return new(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, JsonMediaType), };
             }),
         };
@@ -474,7 +479,8 @@ public partial class SerializedContentTests
         {
             HttpMessageHandlerFactory = () => new StubHttpMessageHandler(async request =>
             {
-                serializedBody = await request.Content!.ReadAsStringAsync();
+                var content = await Assert.That(request.Content).IsNotNull();
+                serializedBody = await content.ReadAsStringAsync();
                 return new(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, JsonMediaType), };
             }),
         };
@@ -497,7 +503,8 @@ public partial class SerializedContentTests
         {
             HttpMessageHandlerFactory = () => new StubHttpMessageHandler(async request =>
             {
-                serializedBody = await request.Content!.ReadAsStringAsync();
+                var content = await Assert.That(request.Content).IsNotNull();
+                serializedBody = await content.ReadAsStringAsync();
                 return new(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, JsonMediaType), };
             }),
         };
@@ -519,7 +526,8 @@ public partial class SerializedContentTests
         {
             HttpMessageHandlerFactory = () => new StubHttpMessageHandler(async request =>
             {
-                serializedBody = await request.Content!.ReadAsStringAsync();
+                var content = await Assert.That(request.Content).IsNotNull();
+                serializedBody = await content.ReadAsStringAsync();
                 return new(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, JsonMediaType), };
             }),
         };
@@ -669,10 +677,11 @@ public partial class SerializedContentTests
         {
             var content = request.Content;
             await Assert.That(content).IsNotNull();
-            await Assert.That(content!.GetType().Name).IsEqualTo("PushStreamContent");
+            await Assert.That(content?.GetType().Name).IsEqualTo("PushStreamContent");
             await Assert.That(Asserts).IsNotNull();
 
-            var responseContent = await Asserts(content!).ConfigureAwait(false);
+            var content2 = await Assert.That(content).IsNotNull();
+            var responseContent = await Asserts(content2).ConfigureAwait(false);
 
             return new(HttpStatusCode.OK) { Content = responseContent };
         }

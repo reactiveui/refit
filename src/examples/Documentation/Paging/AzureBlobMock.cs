@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text;
-using System.Web;
 using System.Xml.Linq;
 
 namespace Refit.Documentation.Paging;
@@ -37,9 +36,9 @@ internal static class AzureBlobMock
     /// <returns>The XML response.</returns>
     internal static HttpResponseMessage Serve(HttpRequestMessage request)
     {
-        NameValueCollection query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
-        int maxResults = int.Parse(query["maxresults"]!, CultureInfo.InvariantCulture);
-        int start = string.IsNullOrEmpty(query[MarkerParameter]) ? 0 : Decode(query[MarkerParameter]!);
+        NameValueCollection query = MockQuery.Parse(request);
+        int maxResults = MockQuery.RequiredInt(query, "maxresults");
+        int start = MockQuery.Optional(query, MarkerParameter) is { } marker ? Decode(marker) : 0;
         int end = Math.Min(start + maxResults, BlobCount);
 
         XElement blobs = new(nameof(EnumerationResults.Blobs));
@@ -51,7 +50,7 @@ internal static class AzureBlobMock
         // The last page carries an empty NextMarker element rather than omitting it.
         XElement root = new(
             nameof(EnumerationResults),
-            new XAttribute(nameof(EnumerationResults.ContainerName), request.RequestUri.AbsolutePath.Trim('/')),
+            new XAttribute(nameof(EnumerationResults.ContainerName), MockQuery.RequestUri(request).AbsolutePath.Trim('/')),
             new XElement(nameof(EnumerationResults.Prefix), query["prefix"]),
             new XElement(nameof(EnumerationResults.Marker), query[MarkerParameter]),
             new XElement(nameof(EnumerationResults.MaxResults), maxResults),

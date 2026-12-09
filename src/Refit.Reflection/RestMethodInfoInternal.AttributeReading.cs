@@ -158,11 +158,11 @@ internal partial class RestMethodInfoInternal
                 continue;
             }
 
-            var propertyKey = !string.IsNullOrEmpty(propertyAttribute.Key)
-                ? propertyAttribute.Key
-                : parameterArray[i].Name!;
+            var propertyKey = propertyAttribute.Key is { Length: > 0 } key
+                ? key
+                : parameterArray[i].Name ?? string.Empty;
             propertyMap ??= [];
-            propertyMap[i] = propertyKey!;
+            propertyMap[i] = propertyKey;
         }
 
         return propertyMap ?? EmptyDictionary<int, string>.Get();
@@ -179,13 +179,13 @@ internal partial class RestMethodInfoInternal
         {
             var header = sets[i].Header?.Header;
 
-            if (string.IsNullOrWhiteSpace(header))
+            if (header is null || string.IsNullOrWhiteSpace(header))
             {
                 continue;
             }
 
             ret ??= [];
-            ret[i] = header!.Trim();
+            ret[i] = header.Trim();
         }
 
         return ret ?? EmptyDictionary<int, string>.Get();

@@ -24,6 +24,7 @@ internal static class FormBodyEmission
 
     /// <summary>Emits straight-line form-url-encoded body serialization for a body whose shape the generator can see.</summary>
     /// <param name="bodyParameter">The URL-encoded body parameter model.</param>
+    /// <param name="fields">The body's resolved form fields.</param>
     /// <param name="requestLocal">The generated request message local name.</param>
     /// <param name="supportsNullable">Whether the consumer compilation supports nullable reference type syntax.</param>
     /// <param name="emission">The shared emission locals and helper state.</param>
@@ -31,6 +32,7 @@ internal static class FormBodyEmission
     /// <returns>The generated content assignment.</returns>
     internal static string BuildInlineFormUnroll(
         in RequestParameterModel bodyParameter,
+        FormFieldModel[] fields,
         string requestLocal,
         bool supportsNullable,
         in QueryParameterEmission.InlineValueEmission emission,
@@ -39,7 +41,6 @@ internal static class FormBodyEmission
         var settingsLocal = emission.SettingsLocal;
         var bodyIndent = SpanBufferEmission.Indent(Emitter.MethodBodyIndentation);
         var inner = $"{bodyIndent}    ";
-        var fields = bodyParameter.Body.FormFields!;
         var bodyExpr = $"@{bodyParameter.Identity.Name}";
         var entriesLocal = locals.New("______formEntries");
 
@@ -96,7 +97,7 @@ internal static class FormBodyEmission
         var count = 0;
         foreach (var field in fields)
         {
-            count += field.Node is { Kind: FormValueKind.Object } node ? EstimateEntryCount(node.Fields!) : 1;
+            count += field.Node is { Kind: FormValueKind.Object, Fields: { } objectFields } ? EstimateEntryCount(objectFields) : 1;
             if (count >= MaxInitialEntryCapacity)
             {
                 return MaxInitialEntryCapacity;
@@ -126,10 +127,10 @@ internal static class FormBodyEmission
     /// <param name="node">The value's shape.</param>
     /// <returns><see langword="true"/> when the value or something inside it needs a run-time type check.</returns>
     internal static bool NodeHasPolymorphicObject(FormValueNode node) =>
-        node.Kind switch
+        node switch
         {
-            FormValueKind.Dictionary => NodeHasPolymorphicObject(node.ValueNode!),
-            FormValueKind.Object => node.PolymorphicTypeName is not null || FieldsHavePolymorphicObject(node.Fields!),
+            { Kind: FormValueKind.Dictionary, ValueNode: { } valueNode } => NodeHasPolymorphicObject(valueNode),
+            { Kind: FormValueKind.Object, Fields: { } objectFields } => node.PolymorphicTypeName is not null || FieldsHavePolymorphicObject(objectFields),
             _ => false
         };
 
@@ -210,9 +211,14 @@ internal static class FormBodyEmission
         in FormFieldScope scope,
         string indent)
     {
+        // The parser gives a field either a nested shape or, for a simple value, the format that renders it.
         if (field.Node is not { } node)
         {
-            AppendFormEntryAdd(sb, in context, indent, key.Expression, BuildFormValueExpression(field.ValueFormat!, valueLocal, field.Format, in context));
+            if (field.ValueFormat is { } valueFormat)
+            {
+                AppendFormEntryAdd(sb, in context, indent, key.Expression, BuildFormValueExpression(valueFormat, valueLocal, field.Format, in context));
+            }
+
             return;
         }
 
@@ -246,29 +252,29 @@ internal static class FormBodyEmission
         in FormEmissionContext context,
         string indent)
     {
-        switch (node.Kind)
+        switch (node)
         {
-            case FormValueKind.Scalar:
-                {
-                    AppendFormEntryAdd(sb, in context, indent, key.Expression, BuildFormValueExpression(node.ElementFormat!, valueExpr, rendering.Format, in context));
-                    break;
-                }
-
-            case FormValueKind.Collection:
+            case { Kind: FormValueKind.Collection }:
                 {
                     AppendFormCollection(sb, node, valueExpr, key.Expression, in rendering, in context, indent);
                     break;
                 }
 
-            case FormValueKind.Dictionary:
+            case { Kind: FormValueKind.Dictionary, ValueNode: { } entryNode }:
                 {
-                    AppendFormDictionary(sb, node, valueExpr, key.Expression, in rendering, in context, indent);
+                    AppendFormDictionary(sb, entryNode, Unwrap(node, valueExpr), key.Expression, in rendering, in context, indent);
                     break;
                 }
 
-            default:
+            case { Kind: FormValueKind.Object }:
                 {
                     AppendFormObject(sb, node, valueExpr, in key, in rendering, in context, indent);
+                    break;
+                }
+
+            case { ElementFormat: { } elementFormat }:
+                {
+                    AppendFormEntryAdd(sb, in context, indent, key.Expression, BuildFormValueExpression(elementFormat, valueExpr, rendering.Format, in context));
                     break;
                 }
         }
@@ -307,9 +313,10 @@ internal static class FormBodyEmission
             _ = sb.Append(bodyIndent).Append("var ").Append(parentKey).Append(" = ").Append(key.Expression).AppendLine(";");
         }
 
+        // An object node always carries its fields; the parser builds it from them.
         AppendFormFields(
             sb,
-            node.Fields!,
+            node.Fields ?? [],
             in context,
             new(Unwrap(node, valueExpr), parentKey, rendering.Delimiter, bodyIndent, key.Constant, key.IsLiteral));
 
@@ -375,16 +382,16 @@ internal static class FormBodyEmission
 
     /// <summary>Appends the loop adding one group of entries per dictionary entry, keyed under the dictionary's key.</summary>
     /// <param name="sb">The statement builder.</param>
-    /// <param name="node">The dictionary's shape.</param>
-    /// <param name="valueExpr">The expression of the non-null dictionary.</param>
+    /// <param name="entryNode">The shape of the dictionary's values.</param>
+    /// <param name="dictionaryExpr">The expression of the non-null dictionary, unwrapped from any nullable value.</param>
     /// <param name="keyExpr">The key the entries are composed under.</param>
     /// <param name="rendering">How the dictionary's entries compose their keys.</param>
     /// <param name="context">The shared locals, fragments and helper state of the enclosing body.</param>
     /// <param name="indent">The statement indentation.</param>
     internal static void AppendFormDictionary(
         PooledStringBuilder sb,
-        FormValueNode node,
-        string valueExpr,
+        FormValueNode entryNode,
+        string dictionaryExpr,
         string keyExpr,
         in FormValueRendering rendering,
         in FormEmissionContext context,
@@ -395,11 +402,10 @@ internal static class FormBodyEmission
         var entryLocal = locals.New("______formEntry");
         var entryValueLocal = locals.New("______formEntryValue");
         var entryKeyLocal = locals.New("______formEntryKey");
-        var entryNode = node.ValueNode!;
         var entryIndent = $"{indent}    ";
 
         _ = sb.Append(indent).Append("var ").Append(keyLocal).Append(" = ").Append(keyExpr).AppendLine(";")
-            .Append(indent).Append("foreach (var ").Append(entryLocal).Append(" in ").Append(Unwrap(node, valueExpr)).AppendLine(")")
+            .Append(indent).Append("foreach (var ").Append(entryLocal).Append(" in ").Append(dictionaryExpr).AppendLine(")")
             .Append(indent).AppendLine("{")
             .Append(entryIndent).Append("var ").Append(entryValueLocal).Append(" = ").Append(entryLocal).AppendLine(".Value;");
 
@@ -494,12 +500,11 @@ internal static class FormBodyEmission
         string? format,
         in FormEmissionContext context)
     {
-        // A form value is always a simple type, which never renders through the formatter alone, so it has a fast path.
         var emission = context.Emission;
+        var formatterExpression =
+            $"{emission.SettingsLocal}.FormUrlEncodedParameterFormatter.Format({valueLocal}, {LiteralEmissionHelpers.ToNullableCSharpStringLiteral(format)})";
         var fastExpression = QueryValueEmission.BuildInlineFormatExpression(valueLocal, valueFormat, emission);
-
-        return $"{emission.UseDefaultFormFormattingLocal} ? ({fastExpression}) : "
-               + $"{emission.SettingsLocal}.FormUrlEncodedParameterFormatter.Format({valueLocal}, {LiteralEmissionHelpers.ToNullableCSharpStringLiteral(format)})";
+        return $"{emission.UseDefaultFormFormattingLocal} ? ({fastExpression}) : {formatterExpression}";
     }
 
     /// <summary>Builds the rendering expression of one collection element, which may be <see langword="null"/>.</summary>
@@ -544,20 +549,13 @@ internal static class FormBodyEmission
         _ = sb.Append(indent).Append(context.Site.EntriesLocal).Append(".Add(").Append(context.Site.KvpNew)
             .Append('(').Append(keyExpr).Append(", ").Append(valueExpr).AppendLine("));");
 
-    /// <summary>Determines whether a URL-encoded body is serialized by the generated straight-line path.</summary>
-    /// <param name="bodyParameter">The body parameter model, or null when the method has no body.</param>
-    /// <returns><see langword="true"/> when the body's whole shape was resolved at compile time.</returns>
-    internal static bool IsUnrollableFormBody(
-        RequestParameterModel? bodyParameter) =>
-        bodyParameter is { Body.BodySerializationMethod: "UrlEncoded", Body.FormFields: not null };
-
     /// <summary>Determines whether an unrolled form body has at least one value with a reflection-free fast path.</summary>
     /// <param name="bodyParameter">The body parameter model, or null when the method has no body.</param>
     /// <returns><see langword="true"/> when a value renders through the default-form-formatting branch, so the generated
     /// method must declare that branch local.</returns>
     internal static bool FormBodyHasFastPath(
         RequestParameterModel? bodyParameter) =>
-        IsUnrollableFormBody(bodyParameter) && FieldsHaveFastPath(bodyParameter!.Value.Body.FormFields!);
+        bodyParameter is { Body: { BodySerializationMethod: "UrlEncoded", FormFields: { } fields } } && FieldsHaveFastPath(fields);
 
     /// <summary>Determines whether any field, at any depth, renders through a fast path.</summary>
     /// <param name="fields">The field descriptors.</param>
@@ -580,12 +578,12 @@ internal static class FormBodyEmission
     /// <param name="node">The value's shape.</param>
     /// <returns><see langword="true"/> when the value, an element or an entry has a fast path.</returns>
     internal static bool NodeHasFastPath(FormValueNode node) =>
-        node.Kind switch
+        node switch
         {
-            FormValueKind.Scalar => true,
-            FormValueKind.Collection => node.ElementFormat is not null,
-            FormValueKind.Dictionary => NodeHasFastPath(node.ValueNode!),
-            _ => FieldsHaveFastPath(node.Fields!)
+            { Kind: FormValueKind.Collection } => node.ElementFormat is not null,
+            { Kind: FormValueKind.Dictionary, ValueNode: { } valueNode } => NodeHasFastPath(valueNode),
+            { Kind: FormValueKind.Object, Fields: { } objectFields } => FieldsHaveFastPath(objectFields),
+            _ => true
         };
 
     /// <summary>Gets the expression of a value with a <c>Nullable&lt;T&gt;</c> unwrapped.</summary>

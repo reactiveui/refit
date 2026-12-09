@@ -14,12 +14,17 @@ internal partial class RequestBuilderImplementation
 {
     /// <summary>Sets the request content from the body parameter using the configured serialization method.</summary>
     /// <param name="restMethod">The rest method being invoked.</param>
+    /// <param name="bodyInfo">The body parameter's serialization method, buffering flag and position.</param>
     /// <param name="param">The body argument value.</param>
     /// <param name="ret">The request message to populate.</param>
     [RequiresDynamicCode("Serializing a body by runtime Type requires runtime generic method instantiation.")]
-    internal void AddBodyToRequest(RestMethodInfoInternal restMethod, object param, HttpRequestMessage ret)
+    internal void AddBodyToRequest(
+        RestMethodInfoInternal restMethod,
+        Tuple<BodySerializationMethod, bool, int> bodyInfo,
+        object? param,
+        HttpRequestMessage ret)
     {
-        SelectBodyContent(restMethod, param, ret);
+        SelectBodyContent(restMethod, bodyInfo, param, ret);
 
         if (ret.Content is null)
         {
@@ -35,10 +40,15 @@ internal partial class RequestBuilderImplementation
 
     /// <summary>Sets the request content from the body parameter, before any content coding is applied.</summary>
     /// <param name="restMethod">The rest method being invoked.</param>
+    /// <param name="bodyInfo">The body parameter's serialization method, buffering flag and position.</param>
     /// <param name="param">The body argument value.</param>
     /// <param name="ret">The request message to populate.</param>
     [RequiresDynamicCode("Serializing a body by runtime Type requires runtime generic method instantiation.")]
-    internal void SelectBodyContent(RestMethodInfoInternal restMethod, object param, HttpRequestMessage ret)
+    internal void SelectBodyContent(
+        RestMethodInfoInternal restMethod,
+        Tuple<BodySerializationMethod, bool, int> bodyInfo,
+        object? param,
+        HttpRequestMessage ret)
     {
         if (param is HttpContent httpContentParam)
         {
@@ -54,14 +64,14 @@ internal partial class RequestBuilderImplementation
         }
 
         // Default sends raw strings
-        if (restMethod.BodyParameterInfo!.Item1 == BodySerializationMethod.Default
+        if (bodyInfo.Item1 == BodySerializationMethod.Default
             && param is string stringParam)
         {
             ret.Content = new StringContent(stringParam);
             return;
         }
 
-        switch (restMethod.BodyParameterInfo.Item1)
+        switch (bodyInfo.Item1)
         {
             case BodySerializationMethod.UrlEncoded:
             {
@@ -82,7 +92,7 @@ internal partial class RequestBuilderImplementation
 
             case BodySerializationMethod.Default or BodySerializationMethod.Serialized:
             {
-                AddSerializedBodyToRequest(restMethod, param, ret);
+                AddSerializedBodyToRequest(restMethod, bodyInfo, param, ret);
                 break;
             }
 
@@ -92,9 +102,9 @@ internal partial class RequestBuilderImplementation
                 // already-compiled callers can pass it. Treating it as Default would incorrectly
                 // send string bodies as raw text. It is matched by value rather than by name so
                 // this file never references the obsolete member.
-                if (RequestSerialization.IsObsoleteJsonSerializationMethod(restMethod.BodyParameterInfo.Item1))
+                if (RequestSerialization.IsObsoleteJsonSerializationMethod(bodyInfo.Item1))
                 {
-                    AddSerializedBodyToRequest(restMethod, param, ret);
+                    AddSerializedBodyToRequest(restMethod, bodyInfo, param, ret);
                 }
 
                 break;
@@ -104,13 +114,17 @@ internal partial class RequestBuilderImplementation
 
     /// <summary>Sets the request content from a serialized body, optionally streaming it.</summary>
     /// <param name="restMethod">The rest method being invoked.</param>
+    /// <param name="bodyInfo">The body parameter's serialization method, buffering flag and position.</param>
     /// <param name="param">The body argument value.</param>
     /// <param name="ret">The request message to populate.</param>
     [RequiresDynamicCode("Serializing a body by runtime Type requires runtime generic method instantiation.")]
-    internal void AddSerializedBodyToRequest(RestMethodInfoInternal restMethod, object param, HttpRequestMessage ret)
+    internal void AddSerializedBodyToRequest(
+        RestMethodInfoInternal restMethod,
+        Tuple<BodySerializationMethod, bool, int> bodyInfo,
+        object? param,
+        HttpRequestMessage ret)
     {
-        var declaredBodyType = restMethod.ParameterInfoArray[
-            restMethod.BodyParameterInfo!.Item3].ParameterType;
+        var declaredBodyType = restMethod.ParameterInfoArray[bodyInfo.Item3].ParameterType;
 
         // Synchronous serialization lets the source-gen fast-path engage: Buffered produces a ByteArrayContent up
         // front, Streamed writes through a Utf8JsonWriter on the request stream without buffering the whole body.
@@ -125,7 +139,7 @@ internal partial class RequestBuilderImplementation
 
         var content = SerializeBody(_serializer, param, declaredBodyType);
 
-        if (restMethod.BodyParameterInfo.Item2)
+        if (bodyInfo.Item2)
         {
             ret.Content = content;
             return;
@@ -224,7 +238,7 @@ internal partial class RequestBuilderImplementation
         RestMethodInfoInternal restMethod,
         int i,
         object param,
-        MultipartFormDataContent? multiPartContent)
+        MultipartFormDataContent multiPartContent)
     {
         // we are in a multipart method, add the part to the content
         // the parameter name should be either the attachment name or the parameter name (as fallback)
@@ -235,7 +249,7 @@ internal partial class RequestBuilderImplementation
         // formatted value) so server-side form model binding sees individual fields instead of a single serialized part.
         if (restMethod.ParameterFormObjectFlags[i])
         {
-            AddFlattenedFormObject(multiPartContent!, param);
+            AddFlattenedFormObject(multiPartContent, param);
             return;
         }
 
@@ -255,12 +269,12 @@ internal partial class RequestBuilderImplementation
         {
             foreach (var item in enumerable)
             {
-                AddMultipartItem(multiPartContent!, itemName, parameterName, item);
+                AddMultipartItem(multiPartContent, itemName, parameterName, item);
             }
         }
         else
         {
-            AddMultipartItem(multiPartContent!, itemName, parameterName, param);
+            AddMultipartItem(multiPartContent, itemName, parameterName, param);
         }
     }
 
@@ -281,7 +295,7 @@ internal partial class RequestBuilderImplementation
                 continue;
             }
 
-            multiPartContent.Add(new StringContent(field.Value ?? string.Empty), field.Key!);
+            multiPartContent.Add(new StringContent(field.Value ?? string.Empty), field.Key);
         }
     }
 

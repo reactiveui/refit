@@ -60,7 +60,7 @@ public sealed class ReturnTypeAdapterResolverTests
     {
         var matched = ReturnTypeAdapterResolver.TryResolveResultType(
             typeof(AdapterShape),
-            [null!],
+            [NullArgument.Of<Type>()],
             out var resultType);
 
         await Assert.That(matched).IsFalse();

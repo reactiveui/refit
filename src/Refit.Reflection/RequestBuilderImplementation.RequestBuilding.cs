@@ -39,7 +39,8 @@ internal partial class RequestBuilderImplementation
 
     /// <summary>Cached reflection handle to the generated-code factory for asynchronous JSON Lines bodies.</summary>
     internal static readonly MethodInfo CreateAsyncJsonLinesBodyContentMethod =
-        typeof(GeneratedRequestRunner).GetMethod(nameof(GeneratedRequestRunner.CreateAsyncJsonLinesBodyContent))!;
+        typeof(GeneratedRequestRunner).GetMethod(nameof(GeneratedRequestRunner.CreateAsyncJsonLinesBodyContent))
+        ?? throw new MissingMethodException(nameof(GeneratedRequestRunner), nameof(GeneratedRequestRunner.CreateAsyncJsonLinesBodyContent));
 
     /// <summary>Maps a single header, header-collection or authorization parameter into the pending headers.</summary>
     /// <param name="restMethod">The rest method being invoked.</param>
@@ -125,7 +126,7 @@ internal partial class RequestBuilderImplementation
         Type declaredBodyType)
     {
         var serializeMethod = SerializeBodyMethod.MakeGenericMethod(declaredBodyType);
-        return (HttpContent)serializeMethod.Invoke(null, [serializer, body])!;
+        return InvokeContentFactory(serializeMethod, [serializer, body]);
     }
 
     /// <summary>Serializes a request body as the given type.</summary>
@@ -139,7 +140,7 @@ internal partial class RequestBuilderImplementation
         "SST2307:Generic method type parameters should be inferable from the parameters",
         Justification = "Type parameter intentionally specified explicitly by callers.")]
     internal static HttpContent SerializeBodyGeneric<T>(IHttpContentSerializer serializer, object? body) =>
-        serializer.ToHttpContent((T)body!);
+        serializer.ToHttpContent((T?)body);
 
     /// <summary>Serializes a request body synchronously as the given type.</summary>
     /// <param name="serializer">The synchronous content serializer to use.</param>
@@ -157,7 +158,7 @@ internal partial class RequestBuilderImplementation
         Type declaredBodyType)
     {
         var serializeMethod = SerializeBodySynchronouslyMethod.MakeGenericMethod(declaredBodyType);
-        return (HttpContent)serializeMethod.Invoke(null, [serializer, body])!;
+        return InvokeContentFactory(serializeMethod, [serializer, body]);
     }
 
     /// <summary>Serializes a request body synchronously as the given type.</summary>
@@ -171,7 +172,7 @@ internal partial class RequestBuilderImplementation
         "SST2307:Generic method type parameters should be inferable from the parameters",
         Justification = "Type parameter intentionally specified explicitly by callers.")]
     internal static HttpContent SerializeBodySynchronouslyGeneric<T>(ISynchronousContentSerializer serializer, object? body) =>
-        serializer.ToHttpContentSynchronous((T)body!);
+        serializer.ToHttpContentSynchronous((T?)body);
 
     /// <summary>Serializes a request body as a streaming content for the given type.</summary>
     /// <param name="serializer">The synchronous content serializer to use.</param>
@@ -189,7 +190,7 @@ internal partial class RequestBuilderImplementation
         Type declaredBodyType)
     {
         var serializeMethod = SerializeBodyStreamingMethod.MakeGenericMethod(declaredBodyType);
-        return (HttpContent)serializeMethod.Invoke(null, [serializer, body])!;
+        return InvokeContentFactory(serializeMethod, [serializer, body]);
     }
 
     /// <summary>Serializes a request body as a streaming content for the given type.</summary>
@@ -203,7 +204,16 @@ internal partial class RequestBuilderImplementation
         "SST2307:Generic method type parameters should be inferable from the parameters",
         Justification = "Type parameter intentionally specified explicitly by callers.")]
     internal static HttpContent SerializeBodyStreamingGeneric<T>(ISynchronousContentSerializer serializer, object? body) =>
-        serializer.ToStreamingHttpContent((T)body!);
+        serializer.ToStreamingHttpContent((T?)body);
+
+    /// <summary>Invokes a cached static helper that creates request content.</summary>
+    /// <param name="method">The closed helper method.</param>
+    /// <param name="arguments">The helper's arguments.</param>
+    /// <returns>The content the helper created.</returns>
+    /// <exception cref="InvalidOperationException">The helper returned no content.</exception>
+    internal static HttpContent InvokeContentFactory(MethodInfo method, object?[] arguments) =>
+        method.Invoke(null, arguments) as HttpContent
+        ?? throw new InvalidOperationException($"'{method.Name}' returned no request content.");
 
     /// <summary>Finds the element type of a JSON Lines body declared as an asynchronous sequence.</summary>
     /// <param name="declaredBodyType">The declared type of the body parameter.</param>
@@ -257,18 +267,19 @@ internal partial class RequestBuilderImplementation
         "IL2060:MakeGenericMethod",
         Justification = "The reflection request builder intentionally closes the JSON Lines factory over the declared element type.")]
     [RequiresDynamicCode("Serializing a body by runtime Type requires runtime generic method instantiation.")]
-    internal static HttpContent CreateJsonLinesContent(RefitSettings settings, RestMethodInfoInternal restMethod, object param)
+    internal static HttpContent CreateJsonLinesContent(RefitSettings settings, RestMethodInfoInternal restMethod, object? param)
     {
-        var declaredBodyType = restMethod.ParameterInfoArray[restMethod.BodyParameterInfo!.Item3].ParameterType;
-        return FindAsyncJsonLinesElementType(declaredBodyType) is { } elementType
-            ? (HttpContent)CreateAsyncJsonLinesBodyContentMethod.MakeGenericMethod(elementType).Invoke(null, [settings, param])!
+        // Only a method with a body parameter builds a JSON Lines body.
+        return restMethod.BodyParameterInfo is { } bodyInfo
+               && FindAsyncJsonLinesElementType(restMethod.ParameterInfoArray[bodyInfo.Item3].ParameterType) is { } elementType
+            ? InvokeContentFactory(CreateAsyncJsonLinesBodyContentMethod.MakeGenericMethod(elementType), [settings, param])
             : new JsonLinesContent(AsJsonLinesSequence(param), settings.ContentSerializer);
     }
 
     /// <summary>Coerces a JSON Lines body argument into the sequence of values to serialize line by line.</summary>
     /// <param name="param">The body argument value.</param>
     /// <returns>The sequence of values; a non-enumerable value becomes a single line.</returns>
-    internal static IEnumerable AsJsonLinesSequence(object param) =>
+    internal static IEnumerable AsJsonLinesSequence(object? param) =>
         param is IEnumerable enumerable and not string
             ? enumerable
             : new[] { param };
@@ -431,8 +442,9 @@ internal partial class RequestBuilderImplementation
                 continue;
             }
 
+            // Multipart content exists exactly when the method is multipart.
             var queryAttribute = restMethod.ParameterQueryAttributes[i];
-            if (!restMethod.IsMultipart
+            if (multiPartContent is null
                 || (restMethod.ParameterMap.TryGetValue(i, out var mapValue) && mapValue.IsObjectPropertyParameter)
                 || queryAttribute is not null)
             {
@@ -476,9 +488,9 @@ internal partial class RequestBuilderImplementation
             isMapped = true;
         }
 
-        if (restMethod.BodyParameterInfo?.Item3 == i)
+        if (restMethod.BodyParameterInfo is { } bodyInfo && bodyInfo.Item3 == i)
         {
-            AddBodyToRequest(restMethod, param!, ret);
+            AddBodyToRequest(restMethod, bodyInfo, param, ret);
             isMapped = true;
         }
 
@@ -569,10 +581,10 @@ internal partial class RequestBuilderImplementation
             return basePath;
         }
 
-        if (string.IsNullOrEmpty(basePath) && pathFragments.Count == 1)
+        // A single fragment with no base path is always a constant, so it is the whole path.
+        if (string.IsNullOrEmpty(basePath) && pathFragments.Count == 1 && pathFragments[0].Value is { } onlyFragment)
         {
-            Debug.Assert(pathFragments[0].IsConstant, "A single-fragment path with no base path must be a constant fragment.");
-            return pathFragments[0].Value!;
+            return onlyFragment;
         }
 
         // ValueStringBuilder disposes itself in ToString(), so CA2000 does not apply.
@@ -601,7 +613,7 @@ internal partial class RequestBuilderImplementation
     {
         if (fragment.IsConstant)
         {
-            vsb.Append(fragment.Value!);
+            vsb.Append(fragment.Value);
             return;
         }
 

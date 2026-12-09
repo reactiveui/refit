@@ -25,7 +25,8 @@ public partial class MultipartTests
         await using var callerStream = new MemoryStream(_ownershipStreamBytes);
 
         var handler = await UploadThroughGeneratedBuilderAsync(api => api.UploadStream(callerStream));
-        handler.RequestMessage!.Dispose();
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        requestMessage.Dispose();
 
         await Assert.That(callerStream.CanRead).IsTrue();
     }
@@ -39,7 +40,8 @@ public partial class MultipartTests
 
         var fixture = new RequestBuilderImplementation<IRunscopeApi>();
         var handler = await fixture.RunRequest(nameof(IRunscopeApi.UploadStream))([callerStream]);
-        handler.RequestMessage!.Dispose();
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        requestMessage.Dispose();
 
         await Assert.That(callerStream.CanRead).IsTrue();
     }
@@ -53,7 +55,8 @@ public partial class MultipartTests
 
         var handler = await UploadThroughGeneratedBuilderAsync(
             api => api.UploadStreamPart(new(callerStream, StreamPartFileName, PdfMediaType)));
-        handler.RequestMessage!.Dispose();
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        requestMessage.Dispose();
 
         await Assert.That(callerStream.CanRead).IsTrue();
     }

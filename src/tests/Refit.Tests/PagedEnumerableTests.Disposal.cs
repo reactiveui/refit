@@ -147,7 +147,7 @@ public partial class PagedEnumerableTests
 
         var failure = await Assert.That(async () => await CollectAsync(OffsetItems(server.CreateClient()))).Throws<ApiException>();
 
-        await Assert.That(failure!.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+        await Assert.That(failure?.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
         await Assert.That(server.Requests.Count).IsEqualTo(1);
     }
 }

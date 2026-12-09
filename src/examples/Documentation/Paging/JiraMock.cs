@@ -2,8 +2,6 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 using System.Collections.Specialized;
-using System.Globalization;
-using System.Web;
 
 namespace Refit.Documentation.Paging;
 
@@ -21,9 +19,9 @@ internal static class JiraMock
     /// <returns>The JSON response.</returns>
     internal static HttpResponseMessage Serve(HttpRequestMessage request)
     {
-        NameValueCollection query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
-        int startAt = int.Parse(query["startAt"]!, CultureInfo.InvariantCulture);
-        int maxResults = int.Parse(query["maxResults"]!, CultureInfo.InvariantCulture);
+        NameValueCollection query = MockQuery.Parse(request);
+        int startAt = MockQuery.RequiredInt(query, "startAt");
+        int maxResults = MockQuery.RequiredInt(query, "maxResults");
         int end = Math.Min(startAt + maxResults, IssueCount);
 
         JiraSearchResult result = new() { StartAt = startAt, MaxResults = maxResults, Total = IssueCount };

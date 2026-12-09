@@ -27,16 +27,16 @@ public class ParameterAttributeProviderBenchmarks
     private readonly Type _attributeType = typeof(QueryAttribute);
 
     /// <summary>The single-type provider for a parameter declaring one <c>[Query]</c> attribute.</summary>
-    private GeneratedSingleTypeParameterAttributeProvider _single = null!;
+    private GeneratedSingleTypeParameterAttributeProvider? _single;
 
     /// <summary>The dictionary-backed provider for the same parameter.</summary>
-    private GeneratedParameterAttributeProvider _many = null!;
+    private GeneratedParameterAttributeProvider? _many;
 
     /// <summary>The single-type provider for a parameter whose only attribute is not the one being looked up.</summary>
-    private GeneratedSingleTypeParameterAttributeProvider _singleMiss = null!;
+    private GeneratedSingleTypeParameterAttributeProvider? _singleMiss;
 
     /// <summary>The dictionary-backed provider for the same non-matching parameter.</summary>
-    private GeneratedParameterAttributeProvider _manyMiss = null!;
+    private GeneratedParameterAttributeProvider? _manyMiss;
 
     /// <summary>Builds the providers compared by the lookup benchmarks.</summary>
     [GlobalSetup]
@@ -70,7 +70,7 @@ public class ParameterAttributeProviderBenchmarks
     [Benchmark]
     [BenchmarkCategory("QueryAttributeHit")]
     public QueryAttribute? ResolveQueryAttributeFromSingleType() =>
-        DefaultUrlParameterFormatter.GetFirstQueryAttribute(_single);
+        DefaultUrlParameterFormatter.GetFirstQueryAttribute(GlobalSetupState.Require(_single));
 
     /// <summary>Resolves the query attribute through the dictionary-backed provider.</summary>
     /// <returns>The resolved attribute.</returns>
@@ -78,7 +78,7 @@ public class ParameterAttributeProviderBenchmarks
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("QueryAttributeHit")]
     public QueryAttribute? ResolveQueryAttributeFromManyType() =>
-        DefaultUrlParameterFormatter.GetFirstQueryAttribute(_many);
+        DefaultUrlParameterFormatter.GetFirstQueryAttribute(GlobalSetupState.Require(_many));
 
     /// <summary>Probes for an absent query attribute through the single-type provider.</summary>
     /// <returns>The resolved attribute, which is null.</returns>
@@ -86,7 +86,7 @@ public class ParameterAttributeProviderBenchmarks
     [Benchmark]
     [BenchmarkCategory("QueryAttributeMiss")]
     public QueryAttribute? ProbeMissingQueryAttributeOnSingleType() =>
-        DefaultUrlParameterFormatter.GetFirstQueryAttribute(_singleMiss);
+        DefaultUrlParameterFormatter.GetFirstQueryAttribute(GlobalSetupState.Require(_singleMiss));
 
     /// <summary>Probes for an absent query attribute through the dictionary-backed provider.</summary>
     /// <returns>The resolved attribute, which is null.</returns>
@@ -94,19 +94,19 @@ public class ParameterAttributeProviderBenchmarks
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("QueryAttributeMiss")]
     public QueryAttribute? ProbeMissingQueryAttributeOnManyType() =>
-        DefaultUrlParameterFormatter.GetFirstQueryAttribute(_manyMiss);
+        DefaultUrlParameterFormatter.GetFirstQueryAttribute(GlobalSetupState.Require(_manyMiss));
 
     /// <summary>Reads every attribute from the single-type provider.</summary>
     /// <returns>The attribute count.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("AllAttributes")]
-    public int GetAllAttributesFromSingleType() => _single.GetCustomAttributes(true).Length;
+    public int GetAllAttributesFromSingleType() => GlobalSetupState.Require(_single).GetCustomAttributes(true).Length;
 
     /// <summary>Reads every attribute from the dictionary-backed provider, which memoizes the flattened array.</summary>
     /// <returns>The attribute count.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("AllAttributes")]
-    public int GetAllAttributesFromManyType() => _many.GetCustomAttributes(true).Length;
+    public int GetAllAttributesFromManyType() => GlobalSetupState.Require(_many).GetCustomAttributes(true).Length;
 }

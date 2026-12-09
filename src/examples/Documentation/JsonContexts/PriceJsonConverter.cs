@@ -15,7 +15,7 @@ internal sealed class PriceJsonConverter : JsonConverter<decimal>
 
     /// <inheritdoc />
     public override decimal Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        decimal.Parse(reader.GetString()!, CultureInfo.InvariantCulture);
+        decimal.Parse(reader.GetString() ?? throw new JsonException("A price is written as a JSON string."), CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, decimal value, JsonSerializerOptions options) =>

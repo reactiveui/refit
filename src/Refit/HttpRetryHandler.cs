@@ -152,12 +152,12 @@ public sealed class HttpRetryHandler(HttpRetryOptions options) : DelegatingHandl
     {
         var copy = HttpRetryCompatibility.CloneRequestMetadata(request);
 
-        if (body is not null)
+        // A buffered body is produced only when the original request has content.
+        if (body is not null && request.Content is { } originalContent)
         {
             copy.Content = new ByteArrayContent(body);
 
-            // A buffered body is produced only when the original request has content.
-            foreach (var header in request.Content!.Headers)
+            foreach (var header in originalContent.Headers)
             {
                 _ = copy.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
             }

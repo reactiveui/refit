@@ -4,7 +4,6 @@
 using System.Collections.Specialized;
 using System.Globalization;
 using System.Net;
-using System.Web;
 
 namespace Refit.Documentation.Paging;
 
@@ -27,9 +26,9 @@ internal static class GitHubMock
             return new(HttpStatusCode.Forbidden);
         }
 
-        NameValueCollection query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
-        int perPage = int.Parse(query["per_page"]!, CultureInfo.InvariantCulture);
-        int page = string.IsNullOrEmpty(query["page"]) ? 1 : int.Parse(query["page"]!, CultureInfo.InvariantCulture);
+        NameValueCollection query = MockQuery.Parse(request);
+        int perPage = MockQuery.RequiredInt(query, "per_page");
+        int page = MockQuery.Optional(query, "page") is { } pageText ? int.Parse(pageText, CultureInfo.InvariantCulture) : 1;
         int lastPage = (RepositoryCount + perPage - 1) / perPage;
         int start = (page - 1) * perPage;
         int end = Math.Min(start + perPage, RepositoryCount);

@@ -16,7 +16,7 @@ namespace Refit.Benchmarks;
 public class PaginationRedirectBenchmarks
 {
     /// <summary>The HTTP client with a guard in front of a fixed response handler.</summary>
-    private HttpClient _client = null!;
+    private HttpClient? _client;
 
     /// <summary>Gets or sets whether to mark the request as restricted pagination.</summary>
     [Params(false, true)]
@@ -28,13 +28,13 @@ public class PaginationRedirectBenchmarks
     {
         var handler = new PaginationRedirectGuard { InnerHandler = new FixedResponseHandler { AllowAutoRedirect = false } };
         _client = new(handler) { BaseAddress = new("https://api.example.com") };
-        PaginationRedirectGuard.RegisterClient(_client);
+        PaginationRedirectGuard.RegisterClient(GlobalSetupState.Require(_client));
     }
 
     /// <summary>Disposes the client and its handlers.</summary>
     [GlobalCleanup]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Cleanup() => _client.Dispose();
+    public void Cleanup() => _client?.Dispose();
 
     /// <summary>Sends one request through the guard using a non-network primary handler.</summary>
     /// <returns>The status code produced by the handler.</returns>
@@ -44,10 +44,10 @@ public class PaginationRedirectBenchmarks
         using var request = new HttpRequestMessage(HttpMethod.Get, "items");
         if (Restricted)
         {
-            PaginationRedirectGuard.Require(_client, request, trustClient: true);
+            PaginationRedirectGuard.Require(GlobalSetupState.Require(_client), request, trustClient: true);
         }
 
-        using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, CancellationToken.None).ConfigureAwait(false);
+        using var response = await GlobalSetupState.Require(_client).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, CancellationToken.None).ConfigureAwait(false);
         return response.StatusCode;
     }
 

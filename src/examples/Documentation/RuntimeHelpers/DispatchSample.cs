@@ -34,7 +34,8 @@ internal static class DispatchSample
             shouldDisposeResponse: true,
             bufferBody: false,
             CancellationToken.None);
-        await CheckDisposedResponseAsync(handler.LastResponse!.Content);
+        Check.Require(handler.LastResponse is not null, "The handler saw the request.");
+        await CheckDisposedResponseAsync(handler.LastResponse.Content);
         using ApiResponse<int>? wrapped = await GeneratedRequestRunner.SendAsync<ApiResponse<int>, int>(
             client,
             new(HttpMethod.Get, itemsPath),
@@ -114,7 +115,7 @@ internal static class DispatchSample
             bufferBody: false,
             CancellationToken.None);
         Check.Require(stream is not null, "Raw stream dispatch returns the response body.");
-        using StreamReader reader = new(stream!);
+        using StreamReader reader = new(stream);
         Check.Require(await reader.ReadToEndAsync() == "12", "Raw streams retain their complete payload.");
         string? text = await GeneratedRequestRunner.SendAsync<string, string>(
             client,

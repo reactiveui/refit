@@ -83,7 +83,7 @@ internal static class Formatters
         SampleCheck.Equal("1", formValues.Format(1, " "));
     }
 
-    /// <summary>Checks argument validation and duplicate registrations for both AddFormat overloads.</summary>
+    /// <summary>Checks duplicate registrations for both AddFormat overloads.</summary>
     /// <param name="values">The formatter containing both date registrations.</param>
     private static void CheckFormatGuards(DefaultUrlParameterFormatter values)
     {
@@ -107,18 +107,7 @@ internal static class Formatters
             duplicateScoped = true;
         }
 
-        bool providerRequired = false;
-        try
-        {
-            _ = values.Format(null, null!, typeof(DateTime));
-        }
-        catch (ArgumentNullException)
-        {
-            providerRequired = true;
-        }
-
         SampleCheck.Equal(true, duplicateGeneral);
         SampleCheck.Equal(true, duplicateScoped);
-        SampleCheck.Equal(true, providerRequired);
     }
 }

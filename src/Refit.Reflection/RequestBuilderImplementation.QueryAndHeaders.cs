@@ -222,7 +222,7 @@ internal partial class RequestBuilderImplementation
         }
 
         // Assign to a non-null local; the older reference assemblies' string.IsNullOrEmpty lacks a nullable-flow annotation.
-        var query = queryString!;
+        var query = queryString;
         var position = query[0] == '?' ? 1 : 0;
         List<QueryParameterEntry>? parsed = null;
         while (position < query.Length)
@@ -520,14 +520,14 @@ internal partial class RequestBuilderImplementation
             var keyType = key.GetType();
             var formattedKey = GeneratedRequestRunner.FormatUrlParameter(_settings, key, GetCachedAttributeProvider(keyType), keyType);
 
-            if (string.IsNullOrWhiteSpace(formattedKey)) // blank keys can't be put in the query string
+            if (formattedKey is null || string.IsNullOrWhiteSpace(formattedKey)) // blank keys can't be put in the query string
             {
                 continue;
             }
 
             if (DoNotConvertToQueryMap(obj))
             {
-                kvps.Add(new(formattedKey!, obj));
+                kvps.Add(new(formattedKey, obj));
             }
             else
             {
@@ -641,8 +641,8 @@ internal partial class RequestBuilderImplementation
     {
         if (queryAttribute is not { Format: not null })
         {
-            formattedValue = value!;
-            return true;
+            formattedValue = value;
+            return formattedValue is not null;
         }
 
         var formatted = _settings.FormUrlEncodedParameterFormatter.Format(

@@ -34,9 +34,9 @@ public sealed class ReflectionParseShapeRequestTests
             .BuildRequestFactoryForMethod(nameof(IReflectionParseShapeApi.DenseAttributes))(
                 ["key123", headerCollection, "tok", "trace-1", "filtered"]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo("/dense?filter=filtered");
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo("/dense?filter=filtered");
         await Assert.That(output.Headers.GetValues("X-Api-Key")).IsCollectionEqualTo(["key123"]);
-        await Assert.That(output.Headers.Authorization!.ToString()).IsEqualTo("Bearer tok");
+        await Assert.That(output.Headers.Authorization?.ToString()).IsEqualTo("Bearer tok");
         await Assert.That(output.Headers.GetValues("X-Extra")).IsCollectionEqualTo(["extra"]);
         await Assert.That(output.Headers.GetValues("X-Interface")).IsCollectionEqualTo(["iface"]);
         await Assert.That(output.Headers.GetValues("X-Method")).IsCollectionEqualTo(["dense"]);
@@ -57,7 +57,7 @@ public sealed class ReflectionParseShapeRequestTests
         var output = await new RequestBuilderImplementation<IReflectionParseShapeApi>()
             .BuildRequestFactoryForMethod(nameof(IReflectionParseShapeApi.NestedPath))([model]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo("/orgs/abc/audit?Id=5");
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo("/orgs/abc/audit?Id=5");
     }
 
     /// <summary>An implicit body argument is serialized as the JSON request content on a POST.</summary>
@@ -68,7 +68,7 @@ public sealed class ReflectionParseShapeRequestTests
         var handler = await new RequestBuilderImplementation<IReflectionParseShapeApi>()
             .RunRequest(nameof(IReflectionParseShapeApi.SerializedBody))([new BodyPayload { Name = "x" }]);
 
-        await Assert.That(handler.RequestMessage!.Method).IsEqualTo(HttpMethod.Post);
+        await Assert.That(handler.RequestMessage?.Method).IsEqualTo(HttpMethod.Post);
         await Assert.That(handler.SendContent).IsEqualTo(SerializedBody);
     }
 
@@ -83,8 +83,8 @@ public sealed class ReflectionParseShapeRequestTests
 
         // The captured request content is disposed by the HttpClient after sending, so assert against the multipart
         // body the handler read before disposal: it carries one content-disposition part per argument.
-        await Assert.That(handler.RequestMessage!.Content).IsTypeOf<MultipartFormDataContent>();
-        var body = handler.SendContent!;
+        await Assert.That(handler.RequestMessage?.Content).IsTypeOf<MultipartFormDataContent>();
+        var body = handler.SendContent;
         await Assert.That(body).Contains("name=title");
         await Assert.That(body).Contains("name=payload");
         await Assert.That(body).Contains("name=content");
@@ -100,6 +100,6 @@ public sealed class ReflectionParseShapeRequestTests
             .BuildRequestFactoryForMethod(nameof(IReflectionParseShapeApi.AbsoluteUrl))(
                 ["https://other.test/path?x=1"]);
 
-        await Assert.That(output.RequestUri!.AbsoluteUri).IsEqualTo("https://other.test/path?x=1");
+        await Assert.That(output.RequestUri?.AbsoluteUri).IsEqualTo("https://other.test/path?x=1");
     }
 }

@@ -73,7 +73,7 @@ internal static class HeaderValidationScenarios
 
         applyHeader(request, ContentHeaderName, ContentHeaderValue, validateHeaders: true);
 
-        await Assert.That(request.Content!.Headers.ContentLanguage).IsEquivalentTo([ContentHeaderValue]);
+        await Assert.That(request.Content.Headers.ContentLanguage).IsEquivalentTo([ContentHeaderValue]);
         await Assert.That(request.Headers.Any()).IsFalse();
     }
 

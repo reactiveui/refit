@@ -134,7 +134,7 @@ public partial class RestMethodInfoTests
 
         await Assert.That(fixture.HasHeaderCollection).IsTrue();
         await Assert.That(fixture.HeaderCollectionAt(1)).IsTrue();
-        await Assert.That(fixture.BodyParameterInfo!.Item3).IsEqualTo(ParameterIndexTwo);
+        await Assert.That(fixture.BodyParameterInfo?.Item3).IsEqualTo(ParameterIndexTwo);
     }
 
     /// <summary>Verifies a dynamic header collection works alongside an authorize parameter.</summary>
@@ -431,7 +431,7 @@ public partial class RestMethodInfoTests
         await Assert.That(fixture.HasHeaderCollection).IsFalse();
 
         await Assert.That(fixture.PropertyParameterMap[1]).IsEqualTo(SomePropertyKey);
-        await Assert.That(fixture.BodyParameterInfo!.Item3).IsEqualTo(ParameterIndexTwo);
+        await Assert.That(fixture.BodyParameterInfo?.Item3).IsEqualTo(ParameterIndexTwo);
     }
 
     /// <summary>Verifies dynamic request properties without keys default the key to the parameter name.</summary>

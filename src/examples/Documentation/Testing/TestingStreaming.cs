@@ -282,7 +282,11 @@ internal static class TestingStreaming
                 Reply.From(async request =>
                 {
                     pulledBeforeReply = pulled;
-                    await request.Content!.ReadAsStringAsync(); // read the whole upload
+                    if (request.Content is { } upload)
+                    {
+                        _ = await upload.ReadAsStringAsync(); // read the whole upload
+                    }
+
                     return new HttpResponseMessage(HttpStatusCode.Accepted);
                 })
             },
@@ -329,7 +333,9 @@ internal static class TestingStreaming
                 Route.Post("/people/import-live"),
                 Reply.From(async (request, cancellationToken) =>
                 {
-                    await using Stream body = await request.Content!.ReadAsStreamAsync(cancellationToken);
+                    await using Stream body = request.Content is { } upload
+                        ? await upload.ReadAsStreamAsync(cancellationToken)
+                        : Stream.Null;
                     using StreamReader reader = new StreamReader(body);
                     string? line;
                     while ((line = await reader.ReadLineAsync(cancellationToken)) is not null)
@@ -364,7 +370,7 @@ internal static class TestingStreaming
         {
             CancellableResponderAsync = static async (request, token) =>
             {
-                string json = await request.Content!.ReadAsStringAsync(token);
+                string json = request.Content is { } body ? await body.ReadAsStringAsync(token) : string.Empty;
                 return new HttpResponseMessage(HttpStatusCode.Created) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
             },
         };

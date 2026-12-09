@@ -29,8 +29,9 @@ public sealed class ProblemDetailsErrorValueReadingTests
         using var response = CreateErrorResponse(
             "{\"title\":\"invalid\",\"errors\":{\"Payload\":[{\"nested\":\"value\"}]}}",
             ProblemJsonMediaType);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var apiException = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -38,7 +39,8 @@ public sealed class ProblemDetailsErrorValueReadingTests
         var validationException = SynchronousCompatibility.CreateValidation(apiException);
 
         await Assert.That(validationException.Content).IsNotNull();
-        await Assert.That(validationException.Content!.Errors["Payload"][0]).IsEqualTo("{\"nested\":\"value\"}");
+        await Assert.That(validationException.Content?.Errors).IsNotNull();
+        await Assert.That(validationException.Content?.Errors?["Payload"][0]).IsEqualTo("{\"nested\":\"value\"}");
     }
 
     /// <summary>Verifies a plain (non date-time) string extension member is read back as its string value.</summary>
@@ -49,8 +51,9 @@ public sealed class ProblemDetailsErrorValueReadingTests
         using var response = CreateErrorResponse(
             "{\"title\":\"invalid\",\"note\":\"plain-text\"}",
             ProblemJsonMediaType);
+        var requestMessage = await Assert.That(response.RequestMessage).IsNotNull();
         var apiException = await ApiException.Create(
-            response.RequestMessage!,
+            requestMessage,
             HttpMethod.Get,
             response,
             new());
@@ -58,7 +61,8 @@ public sealed class ProblemDetailsErrorValueReadingTests
         var validationException = SynchronousCompatibility.CreateValidation(apiException);
 
         await Assert.That(validationException.Content).IsNotNull();
-        await Assert.That(validationException.Content!.Extensions["note"]).IsEqualTo("plain-text");
+        await Assert.That(validationException.Content?.Extensions).IsNotNull();
+        await Assert.That(validationException.Content?.Extensions?["note"]).IsEqualTo("plain-text");
     }
 
     /// <summary>Creates a bad-request error response carrying the given problem-details body.</summary>

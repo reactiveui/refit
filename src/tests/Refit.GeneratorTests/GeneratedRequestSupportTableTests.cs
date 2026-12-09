@@ -187,9 +187,9 @@ public sealed partial class GeneratedRequestSupportTableTests
         var supplied = new HashSet<string>(StringComparer.Ordinal);
         foreach (var parameter in request.Bindings.Parameters)
         {
-            if (parameter.Kind == RequestParameterKind.JsonTypeInfo)
+            if (parameter is { Kind: RequestParameterKind.JsonTypeInfo, JsonTypeInfoTarget: { } target })
             {
-                _ = supplied.Add(parameter.JsonTypeInfoTarget!);
+                _ = supplied.Add(target);
             }
         }
 
@@ -220,7 +220,7 @@ public sealed partial class GeneratedRequestSupportTableTests
             : parameter.Body.BodySerializationMethod switch
             {
                 "UrlEncoded" => null,
-                "JsonLines" => $"JSON Lines {Describe(parameter.Body.JsonLinesElementType!, supplied)}",
+                "JsonLines" when parameter.Body.JsonLinesElementType is { } elementType => $"JSON Lines {Describe(elementType, supplied)}",
                 "Default" when parameter.Identity.Type == "string" => null,
                 _ when parameter.Identity.Type == "global::System.IO.Stream" => null,
                 _ => $"body {Describe(parameter.Identity.Type, supplied)}",
@@ -250,14 +250,14 @@ public sealed partial class GeneratedRequestSupportTableTests
     private static RequestModel ClassifyExample(string example)
     {
         var compilation = Fixture.CreateLibrary(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(BuildSource(example)));
-        var method = compilation.GetTypeByMetadataName("RefitGeneratorTest.IGeneratedClient")!
+        var method = compilation.RequireType("RefitGeneratorTest.IGeneratedClient")
             .GetMembers()
             .OfType<IMethodSymbol>()
             .Single();
         var adapterInterface = ReturnTypeAdapterParsing.ResolveReturnTypeAdapterInterface(compilation);
         return InlineRequestClassification.ClassifyRequest(
             method,
-            compilation.GetTypeByMetadataName("Refit.HttpMethodAttribute")!,
+            compilation.RequireType("Refit.HttpMethodAttribute"),
             compilation.GetTypeByMetadataName("System.IFormattable"),
             adapterInterface,
             ReturnTypeAdapterParsing.DiscoverReturnTypeAdapters(compilation, adapterInterface, CancellationToken.None),

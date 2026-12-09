@@ -25,10 +25,10 @@ public sealed partial class ResponseTests
 
         using var response = await fixture.GetApiResponseTestObject();
 
-        await Assert.That(response!.IsReceived).IsTrue();
-        await Assert.That(response.IsSuccessStatusCode).IsTrue();
-        await Assert.That(response.IsSuccessful).IsFalse();
-        await Assert.That(response.Error).IsNotNull();
+        await Assert.That(response?.IsReceived).IsTrue();
+        await Assert.That(response?.IsSuccessStatusCode).IsTrue();
+        await Assert.That(response?.IsSuccessful).IsFalse();
+        await Assert.That(response?.Error).IsNotNull();
     }
 
     /// <summary>Verifies that EnsureSuccessStatusCodeAsync does not throw an ApiException on a success status code when there is a deserialization error.</summary>
@@ -42,12 +42,13 @@ public sealed partial class ResponseTests
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
         using var response = await fixture.GetApiResponseTestObject();
-        await response!.EnsureSuccessStatusCodeAsync();
+        var response2 = await Assert.That(response).IsNotNull();
+        await response2.EnsureSuccessStatusCodeAsync();
 
-        await Assert.That(response.IsReceived).IsTrue();
-        await Assert.That(response.IsSuccessStatusCode).IsTrue();
-        await Assert.That(response.IsSuccessful).IsFalse();
-        await Assert.That(response.Error).IsNotNull();
+        await Assert.That(response?.IsReceived).IsTrue();
+        await Assert.That(response?.IsSuccessStatusCode).IsTrue();
+        await Assert.That(response?.IsSuccessful).IsFalse();
+        await Assert.That(response?.Error).IsNotNull();
     }
 
     /// <summary>Verifies that EnsureSuccessfulAsync throws an ApiException on a success status code when there is a deserialization error.</summary>
@@ -61,13 +62,14 @@ public sealed partial class ResponseTests
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
         using var response = await fixture.GetApiResponseTestObject();
-        var actualException = await Assert.That(async () => await response!.EnsureSuccessfulAsync()).ThrowsExactly<ApiException>();
+        var checkedResponse = await Assert.That(response).IsNotNull();
+        var actualException = await Assert.That(async () => await checkedResponse.EnsureSuccessfulAsync()).ThrowsExactly<ApiException>();
 
-        await Assert.That(response!.IsReceived).IsTrue();
-        await Assert.That(response.IsSuccessStatusCode).IsTrue();
-        await Assert.That(response.IsSuccessful).IsFalse();
+        await Assert.That(response?.IsReceived).IsTrue();
+        await Assert.That(response?.IsSuccessStatusCode).IsTrue();
+        await Assert.That(response?.IsSuccessful).IsFalse();
         await Assert.That(actualException).IsNotNull();
-        await Assert.That(actualException!.InnerException).IsTypeOf<JsonException>();
+        await Assert.That(actualException?.InnerException).IsTypeOf<JsonException>();
     }
 
     /// <summary>Verifies that a Bad Request with empty content surfaces as an ApiException.</summary>
@@ -83,8 +85,8 @@ public sealed partial class ResponseTests
 
         var actualException = await Assert.That(fixture.GetTestObject).ThrowsExactly<ApiException>();
 
-        await Assert.That(actualException!.Content).IsNotNull();
-        await Assert.That(actualException.Content).IsEqualTo(HelloWorldContent);
+        await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(actualException?.Content).IsEqualTo(HelloWorldContent);
     }
 
     /// <summary>Verifies that a Bad Request with empty content surfaces through the ApiResponse error.</summary>
@@ -98,13 +100,12 @@ public sealed partial class ResponseTests
         var handler = new StubHttp { { Route.Get($"{BaseAddress}/{nameof(IMyAliasService.GetApiResponseTestObject)}"), Reply.From(req => expectedResponse) }, };
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
-        var apiResponse = await fixture.GetApiResponseTestObject();
+        var apiResponse = await Assert.That(await fixture.GetApiResponseTestObject()).IsNotNull();
 
-        await Assert.That(apiResponse).IsNotNull();
-        await Assert.That(apiResponse!.Error).IsNotNull();
+        await Assert.That(apiResponse.Error).IsNotNull();
         await Assert.That(apiResponse.HasResponseError(out var error)).IsTrue();
-        await Assert.That(error!.Content).IsNotNull();
-        await Assert.That(error.Content).IsEqualTo(HelloWorldContent);
+        await Assert.That(error?.Content).IsNotNull();
+        await Assert.That(error?.Content).IsEqualTo(HelloWorldContent);
     }
 
     /// <summary>Verifies that a Bad Request with string content surfaces through the IApiResponse error.</summary>
@@ -123,8 +124,8 @@ public sealed partial class ResponseTests
         await Assert.That(apiResponse).IsNotNull();
         await Assert.That(apiResponse.Error).IsNotNull();
         await Assert.That(apiResponse.HasResponseError(out var error)).IsTrue();
-        await Assert.That(error!.Content).IsNotNull();
-        await Assert.That(error.Content).IsEqualTo(HelloWorldContent);
+        await Assert.That(error?.Content).IsNotNull();
+        await Assert.That(error?.Content).IsEqualTo(HelloWorldContent);
     }
 
     /// <summary>Verifies that a Bad Request with string content surfaces through the ValueTask IApiResponse error.</summary>
@@ -143,8 +144,8 @@ public sealed partial class ResponseTests
         await Assert.That(apiResponse).IsNotNull();
         await Assert.That(apiResponse.Error).IsNotNull();
         await Assert.That(apiResponse.HasResponseError(out var error)).IsTrue();
-        await Assert.That(error!.Content).IsNotNull();
-        await Assert.That(error.Content).IsEqualTo(HelloWorldContent);
+        await Assert.That(error?.Content).IsNotNull();
+        await Assert.That(error?.Content).IsEqualTo(HelloWorldContent);
     }
 
     /// <summary>Verifies that an HTML response on a JSON endpoint surfaces as an ApiException.</summary>
@@ -161,9 +162,9 @@ public sealed partial class ResponseTests
 
         var actualException = await Assert.That(fixture.GetTestObject).ThrowsExactly<ApiException>();
 
-        await Assert.That(actualException!.InnerException).IsTypeOf<JsonException>();
-        await Assert.That(actualException.Content).IsNotNull();
-        await Assert.That(actualException.Content).IsEqualTo(htmlResponse);
+        await Assert.That(actualException?.InnerException).IsTypeOf<JsonException>();
+        await Assert.That(actualException?.Content).IsNotNull();
+        await Assert.That(actualException?.Content).IsEqualTo(htmlResponse);
     }
 
     /// <summary>Verifies that an HTML response on a JSON endpoint surfaces through the ApiResponse error.</summary>
@@ -178,13 +179,13 @@ public sealed partial class ResponseTests
         var handler = new StubHttp { { Route.Get($"{BaseAddress}/{nameof(IMyAliasService.GetApiResponseTestObject)}"), Reply.From(req => expectedResponse) }, };
         var fixture = RestService.For<IMyAliasService>(BaseAddress, handler.ToSettings());
 
-        var apiResponse = await fixture.GetApiResponseTestObject();
+        var apiResponse = await Assert.That(await fixture.GetApiResponseTestObject()).IsNotNull();
 
-        await Assert.That(apiResponse!.Error).IsNotNull();
-        await Assert.That(apiResponse.Error!.InnerException).IsTypeOf<JsonException>();
+        await Assert.That(apiResponse.Error).IsNotNull();
+        await Assert.That(apiResponse.Error?.InnerException).IsTypeOf<JsonException>();
         await Assert.That(apiResponse.HasResponseError(out var error)).IsTrue();
-        await Assert.That(error!.Content).IsNotNull();
-        await Assert.That(error.Content).IsEqualTo(htmlResponse);
+        await Assert.That(error?.Content).IsNotNull();
+        await Assert.That(error?.Content).IsEqualTo(htmlResponse);
     }
 
     /// <summary>Verifies that the exception factory throws a clear exception when the request message is missing.</summary>
@@ -199,7 +200,7 @@ public sealed partial class ResponseTests
         // RequestMessage is left null, as a hand-rolled test HttpMessageHandler often does.
         var ex = await Assert.That(async () => await settings.ExceptionFactory(response)).ThrowsExactly<InvalidOperationException>();
 
-        await Assert.That(ex!.Message).Contains("RequestMessage", StringComparison.Ordinal);
+        await Assert.That(ex?.Message).Contains("RequestMessage", StringComparison.Ordinal);
     }
 
     /// <summary>Verifies that accessing <c>IApiResponse.ContentHeaders.ContentLength</c> after Refit disposes
@@ -225,8 +226,8 @@ public sealed partial class ResponseTests
         using var response = await fixture.GetApiResponseTestObject();
 
         await Assert.That(response).IsNotNull();
-        await Assert.That(response!.IsSuccessful).IsTrue();
-        await Assert.That(response.ContentHeaders).IsNotNull();
-        await Assert.That(response.ContentHeaders!.ContentLength).IsNull();
+        await Assert.That(response?.IsSuccessful).IsTrue();
+        await Assert.That(response?.ContentHeaders).IsNotNull();
+        await Assert.That(response?.ContentHeaders?.ContentLength).IsNull();
     }
 }

@@ -35,7 +35,7 @@ public sealed partial class ObjectToInferredTypesConverterTests
         var value = Read(json);
 
         await Assert.That(value).IsEqualTo(expected);
-        await Assert.That(value!.GetType()).IsEqualTo(expected.GetType());
+        await Assert.That(value?.GetType()).IsEqualTo(expected.GetType());
     }
 
     /// <summary>Verifies a date string infers <see cref="DateTime"/>.</summary>
@@ -60,8 +60,8 @@ public sealed partial class ObjectToInferredTypesConverterTests
     {
         var value = Read(json);
 
-        await Assert.That(await Assert.That(value).IsTypeOf<JsonElement>()).IsNotDefault();
-        await Assert.That(((JsonElement)value!).ValueKind).IsEqualTo(kind);
+        await Assert.That(value).IsTypeOf<JsonElement>();
+        await Assert.That(value is JsonElement element ? element.ValueKind : JsonValueKind.Undefined).IsEqualTo(kind);
     }
 
     /// <summary>Verifies a bare object writes as an empty JSON object instead of recursing.</summary>

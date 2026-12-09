@@ -37,7 +37,7 @@ public partial class RestMethodInfoTests
 
         await Assert.That(fixture.QueryParameterMap).HasSingleItem();
         await Assert.That(fixture.BodyParameterInfo).IsNotNull();
-        await Assert.That(fixture.BodyParameterInfo!.Item3).IsEqualTo(1);
+        await Assert.That(fixture.BodyParameterInfo?.Item3).IsEqualTo(1);
     }
 
     /// <summary>Verifies the body parameter is detected by default for put, post and patch.</summary>
@@ -119,7 +119,8 @@ public partial class RestMethodInfoTests
 
         var output = await factory([new System.Globalization.CultureInfo("en-US")]);
 
-        var uri = new Uri(new(BaseAddressUri), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseAddressUri), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?culture=en-US");
     }
@@ -138,7 +139,8 @@ public partial class RestMethodInfoTests
         const int stuffId = 42;
         var output = await factory([stuffId]);
 
-        var uri = new Uri(new(BaseAddressUri), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseAddressUri), requestUri);
 
         await Assert.That(uri.AbsolutePath).IsEqualTo("/v1/foo/bar/42");
     }
@@ -158,11 +160,12 @@ public partial class RestMethodInfoTests
         [
             new DerivedPathBoundObject { SomeProperty = pathBoundId, SomeProperty2 = "test" },
             "title",
-            null!,
+            NullArgument.Of<object>(),
             _filterValues
         ]);
 
-        var uri = new Uri(new(BaseAddressUri), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseAddressUri), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -180,7 +183,8 @@ public partial class RestMethodInfoTests
 
         var output = await factory([param]);
 
-        var uri = new Uri(new(BaseAddressUri), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseAddressUri), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?test-query-alias=one&TestAlias2=two");
     }
@@ -199,7 +203,7 @@ public partial class RestMethodInfoTests
 
         var output = await factory([param]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo("/foo?test-query-alias=one");
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo("/foo?test-query-alias=one");
     }
 
     /// <summary>Verifies an enum list query parameter uses the multi collection format.</summary>
@@ -216,7 +220,7 @@ public partial class RestMethodInfoTests
 
         var output = await factory([param]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo(
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo(
             "/foo?listOfEnumMulti=A&listOfEnumMulti=B");
     }
 
@@ -234,7 +238,7 @@ public partial class RestMethodInfoTests
 
         var output = await factory([param]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo(
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo(
             "/foo?ObjectCollectionMulti=A&ObjectCollectionMulti=B");
     }
 
@@ -252,7 +256,7 @@ public partial class RestMethodInfoTests
 
         var output = await factory([param]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo("/foo?EnumCollectionCsv=A%2CB");
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo("/foo?EnumCollectionCsv=A%2CB");
     }
 
     /// <summary>Verifies an object list with provided enum values uses the CSV collection format.</summary>
@@ -269,7 +273,7 @@ public partial class RestMethodInfoTests
 
         var output = await factory([param]);
 
-        await Assert.That(output.RequestUri!.PathAndQuery).IsEqualTo("/foo?listOfObjectsCsv=A%2CB");
+        await Assert.That(output.RequestUri?.PathAndQuery).IsEqualTo("/foo?listOfObjectsCsv=A%2CB");
     }
 
     /// <summary>Verifies an object query parameter with an inner collection produces the correct query string.</summary>
@@ -283,7 +287,8 @@ public partial class RestMethodInfoTests
 
         var param = new ComplexQueryObject { TestCollection = _testCollectionValues };
         var output = await factory([param]);
-        var uri = new Uri(new(BaseAddressUri), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseAddressUri), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?TestCollection=1%2C2%2C3");
     }
@@ -299,7 +304,8 @@ public partial class RestMethodInfoTests
 
         var param = new ComplexQueryObject { EnumCollectionMulti = [TestEnum.A, TestEnum.B], };
         var output = await factory([param]);
-        var uri = new Uri(new(BaseAddressUri), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseAddressUri), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?listOfEnumMulti=A&listOfEnumMulti=B");
     }
@@ -315,7 +321,8 @@ public partial class RestMethodInfoTests
 
         var param = new ComplexQueryObject { TestCollection = _testCollectionValues };
         var output = await factory([param]);
-        var uri = new Uri(new(BaseAddressUri), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseAddressUri), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?TestCollection=1&TestCollection=2&TestCollection=3");
     }

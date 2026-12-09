@@ -72,12 +72,12 @@ internal sealed class PooledStringBuilder
     /// <returns>This builder, for chaining.</returns>
     internal PooledStringBuilder Append(string? value)
     {
-        if (string.IsNullOrEmpty(value))
+        if (value is not { Length: > 0 })
         {
             return this;
         }
 
-        EnsureCapacity(_pos + value!.Length);
+        EnsureCapacity(_pos + value.Length);
         value.CopyTo(0, _buffer, _pos, value.Length);
         _pos += value.Length;
         return this;
@@ -165,7 +165,9 @@ internal sealed class PooledStringBuilder
                 }
 
                 pool[i] = pool[_pooledCount - 1];
-                pool[_pooledCount - 1] = null!;
+
+                // The vacated slot drops its reference so the pool does not keep the rented buffer alive twice.
+                pool[_pooledCount - 1] = [];
                 _pooledCount--;
                 return candidate;
             }

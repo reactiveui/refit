@@ -74,7 +74,7 @@ public sealed class RetryAndTimeoutTests
 
         var error = await Assert.That(async () => _ = await api.GetUser(SampleUserId)).ThrowsExactly<ApiException>();
 
-        await Assert.That(error!.StatusCode).IsEqualTo(HttpStatusCode.ServiceUnavailable);
+        await Assert.That(error?.StatusCode).IsEqualTo(HttpStatusCode.ServiceUnavailable);
         await Assert.That(handler.Requests.Count).IsEqualTo(MaxAttempts);
     }
 
@@ -96,7 +96,7 @@ public sealed class RetryAndTimeoutTests
 
         var error = await Assert.That(async () => _ = await api.GetUser(SampleUserId)).ThrowsExactly<ApiRequestException>();
 
-        await Assert.That(error!.InnerException).IsTypeOf<TaskCanceledException>();
+        await Assert.That(error?.InnerException).IsTypeOf<TaskCanceledException>();
     }
 
     /// <summary>Verifies a delay inside the client timeout still yields the stubbed response.</summary>

@@ -26,7 +26,7 @@ public sealed class ReflectionRequestBuildingTests
 
         var output = await factory(["abc"]);
 
-        await Assert.That(output.Headers.Authorization!.ToString()).IsEqualTo("Bearer abc");
+        await Assert.That(output.Headers.Authorization?.ToString()).IsEqualTo("Bearer abc");
     }
 
     /// <summary>Verifies a buffered body-serialization mode serializes the body synchronously.</summary>
@@ -75,9 +75,10 @@ public sealed class ReflectionRequestBuildingTests
         var fixture = new RequestBuilderImplementation<IRoundTrippingNullString>();
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IRoundTrippingNullString.GetValue));
 
-        var output = await factory([null!]);
+        var output = await factory([NullArgument.Of<object>()]);
 
-        var uri = new Uri(new(BaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(BaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/");
     }
 
@@ -109,6 +110,6 @@ public sealed class ReflectionRequestBuildingTests
 
         // The reflection builder assigns a relative URI ("values?active=true&page=3") that the HttpClient resolves
         // against the base address once the request is sent, so the captured request carries the merged absolute URI.
-        await Assert.That(output.RequestUri!.AbsoluteUri).IsEqualTo("http://api/values?active=true&page=3");
+        await Assert.That(output.RequestUri?.AbsoluteUri).IsEqualTo("http://api/values?active=true&page=3");
     }
 }

@@ -326,7 +326,7 @@ public sealed partial class QueryRequestBuildingLiveTests
         _ = await harness.AssertParityAsync("Create", [payload, "new"], "/base/create?tag=new");
 
         await Assert.That(harness.LastCapturedContent).IsNotNull();
-        await Assert.That(harness.LastCapturedContent!).Contains("Widget");
+        await Assert.That(harness.LastCapturedContent).Contains("Widget");
     }
 
     /// <summary>Verifies source-generation-only query flags render as valueless segments.</summary>

@@ -52,7 +52,7 @@ public sealed class DemoBackendHandler : HttpMessageHandler
     /// <returns>The large payload response.</returns>
     private static HttpResponseMessage LargePayload(HttpRequestMessage request)
     {
-        var query = request.RequestUri!.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
+        var query = (request.RequestUri?.Query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
         var size = 100;
         foreach (var part in query)
         {

@@ -20,10 +20,10 @@ public class FastPathSerializationBenchmark
     private const int LargeItemCount = 1000;
 
     /// <summary>The payload serialized by each benchmark.</summary>
-    private List<FastItem> _items = null!;
+    private List<FastItem>? _items;
 
     /// <summary>Refit's default (not fast-path eligible) options.</summary>
-    private JsonSerializerOptions _defaultOptions = null!;
+    private JsonSerializerOptions? _defaultOptions;
 
     /// <summary>Gets or sets the number of items in the payload.</summary>
     [Params(SmallItemCount, LargeItemCount)]
@@ -36,7 +36,7 @@ public class FastPathSerializationBenchmark
         _items = new(capacity: Count);
         for (var i = 0; i < Count; i++)
         {
-            _items.Add(new() { Id = i, Name = "name" });
+            GlobalSetupState.Require(_items).Add(new() { Id = i, Name = "name" });
         }
 
         _defaultOptions = SystemTextJsonContentSerializer.GetDefaultJsonSerializerOptions();
@@ -46,17 +46,17 @@ public class FastPathSerializationBenchmark
     /// <returns>The serialized length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark(Baseline = true)]
-    public int FastPath() => JsonSerializer.Serialize(_items, FastPathSerializationContext.Default.ListFastItem).Length;
+    public int FastPath() => JsonSerializer.Serialize(GlobalSetupState.Require(_items), FastPathSerializationContext.Default.ListFastItem).Length;
 
     /// <summary>Serializes using the source-generated metadata walker.</summary>
     /// <returns>The serialized length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public int Metadata() => JsonSerializer.Serialize(_items, MetadataSerializationContext.Default.ListFastItem).Length;
+    public int Metadata() => JsonSerializer.Serialize(GlobalSetupState.Require(_items), MetadataSerializationContext.Default.ListFastItem).Length;
 
     /// <summary>Serializes using Refit's default reflection-based options (converters + NumberHandling, no fast-path).</summary>
     /// <returns>The serialized length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
-    public int RefitDefault() => JsonSerializer.Serialize(_items, _defaultOptions).Length;
+    public int RefitDefault() => JsonSerializer.Serialize(GlobalSetupState.Require(_items), GlobalSetupState.Require(_defaultOptions)).Length;
 }

@@ -8,17 +8,17 @@ namespace Refit.Tests;
 public interface IGeneratedParityApi
 {
     /// <summary>Sends a request with one path placeholder.</summary>
-    /// <param name="id">The path value.</param>
+    /// <param name="id">The path value; the parity tests also send <see langword="null"/>.</param>
     /// <returns>The response text.</returns>
     [Get("/items/{id}")]
-    Task<string> ById(string id);
+    Task<string> ById(string? id);
 
     /// <summary>Sends a request with two path placeholders.</summary>
-    /// <param name="id">The first path value.</param>
+    /// <param name="id">The first path value; the parity tests also send <see langword="null"/>.</param>
     /// <param name="count">The second path value.</param>
     /// <returns>The response text.</returns>
     [Get("/items/{id}/{count}")]
-    Task<string> ByIdAndCount(string id, int count);
+    Task<string> ByIdAndCount(string? id, int count);
 
     /// <summary>Sends a request with an optional path placeholder.</summary>
     /// <param name="id">The path value, or <see langword="null"/>.</param>
@@ -27,10 +27,10 @@ public interface IGeneratedParityApi
     Task<string> Optional(string? id);
 
     /// <summary>Sends a request with a catch-all path placeholder.</summary>
-    /// <param name="path">The path value.</param>
+    /// <param name="path">The path value; the parity tests also send <see langword="null"/>.</param>
     /// <returns>The response text.</returns>
     [Get("/files/{**path}")]
-    Task<string> CatchAll(string path);
+    Task<string> CatchAll(string? path);
 
     /// <summary>Sends a request with a path value taken from an object property.</summary>
     /// <param name="path">The object containing the path value.</param>

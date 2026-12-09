@@ -35,7 +35,7 @@ public partial class GeneratedRequestRunnerTests
             if (wrap)
             {
                 using var result = await GeneratedRequestRunner.SendAsync<ApiResponse<string>, string>(client, request, settings, true, false, false, cancellationToken);
-                error = await Assert.That(result!.Error).IsTypeOf<ApiRequestException>();
+                error = await Assert.That(result?.Error).IsTypeOf<ApiRequestException>();
             }
             else
             {
@@ -43,7 +43,7 @@ public partial class GeneratedRequestRunnerTests
                     .ThrowsExactly<ApiRequestException>();
             }
 
-            await Assert.That(error!.RequestMessage.Headers.Authorization?.Parameter).IsEqualTo(redact ? null : value);
+            await Assert.That(error?.RequestMessage?.Headers?.Authorization?.Parameter).IsEqualTo(redact ? null : value);
             await Assert.That(redactions).IsEqualTo(redact ? 1 : 0);
         });
 
@@ -69,7 +69,7 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<ApiRequestException>();
 
-        await Assert.That(thrown!.InnerException is OperationCanceledException).IsTrue();
+        await Assert.That(thrown?.InnerException is OperationCanceledException).IsTrue();
     }
 
     /// <summary>Verifies a custom <see cref="RefitSettings.TransportExceptionFactory"/> controls the exception surfaced from the send path.</summary>
@@ -96,6 +96,6 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<InvalidOperationException>();
 
-        await Assert.That(thrown!.Message).IsEqualTo("mapped by factory");
+        await Assert.That(thrown?.Message).IsEqualTo("mapped by factory");
     }
 }

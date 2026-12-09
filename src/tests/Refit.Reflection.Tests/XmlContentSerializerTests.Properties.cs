@@ -25,7 +25,7 @@ public partial class XmlContentSerializerTests
 
                 var restored = await serializer.FromHttpContentAsync<Dto>(content, cancellationToken);
 
-                await Assert.That((restored!.Name, restored.Identifier, restored.CreatedOn)).IsEqualTo((source.Name, source.Identifier, source.CreatedOn));
+                await Assert.That((restored?.Name, restored?.Identifier, restored?.CreatedOn)).IsEqualTo((source.Name, source.Identifier, source.CreatedOn));
             });
 
     /// <summary>Verifies control characters and unmatched surrogates are rejected rather than replaced.</summary>

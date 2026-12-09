@@ -73,7 +73,15 @@ public class ValidationApiException : ApiException
         ContentHeaders = apiException.ContentHeaders;
 
     /// <summary>Gets the problem details of the RFC 7807 validation exception.</summary>
-    public new ProblemDetails? Content { get; private set; }
+    /// <remarks>
+    /// The details are parsed from the raw body in <see cref="ApiException.Content"/>. A redactor that clears or replaces
+    /// that body through an <see cref="ApiException"/> reference clears these details too.
+    /// </remarks>
+    public new ProblemDetails? Content
+    {
+        get => ParsedProblemDetails;
+        private set => ParsedProblemDetails = value;
+    }
 
     /// <summary>Creates a new instance of a ValidationException from an existing ApiException.</summary>
     /// <param name="exception">An instance of an ApiException to use to build a ValidationException.</param>
@@ -81,7 +89,13 @@ public class ValidationApiException : ApiException
     public static ValidationApiException Create(ApiException exception)
     {
         var ex = CreateCore(exception);
-        ex.Content = DeserializeProblemDetails(exception.Content!);
+
+        // CreateCore rejects a blank body, so the raw content is present here.
+        if (exception.HasContent)
+        {
+            ex.Content = DeserializeProblemDetails(exception.Content);
+        }
+
         return ex;
     }
 
@@ -238,7 +252,7 @@ public class ValidationApiException : ApiException
     /// <returns>The error message.</returns>
     internal static string ReadErrorMessage(JsonElement element) =>
         element.ValueKind == JsonValueKind.String
-            ? element.GetString()! // A String-kind element always yields a non-null string.
+            ? element.GetString() ?? string.Empty // A String-kind element always yields a non-null string.
             : element.GetRawText();
 
     /// <summary>Reads extension data as inferred primitives, falling back to a cloned <see cref="JsonElement"/>.</summary>
@@ -252,7 +266,7 @@ public class ValidationApiException : ApiException
             JsonValueKind.Number when element.TryGetInt64(out var integer) => integer,
             JsonValueKind.Number => element.GetDouble(),
             JsonValueKind.String when element.TryGetDateTime(out var dateTime) => dateTime,
-            JsonValueKind.String => element.GetString()!, // A String-kind element always yields a non-null string.
+            JsonValueKind.String => element.GetString() ?? string.Empty, // A String-kind element always yields a non-null string.
             _ => element.Clone()
         };
 }

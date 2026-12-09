@@ -8,9 +8,9 @@ namespace Refit.Benchmarks;
 public class PathBoundObject
 {
     /// <summary>Gets or sets the value bound to a route segment.</summary>
-    public string SomeProperty { get; set; } = null!;
+    public string SomeProperty { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the value bound to a query parameter.</summary>
     [Query]
-    public string SomeQuery { get; set; } = null!;
+    public string SomeQuery { get; set; } = string.Empty;
 }

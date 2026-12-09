@@ -97,7 +97,7 @@ public sealed class StubHttpCoverageTests
         _ = await api.CreateUser(new("bob"));
 
         var sent = await handler.RequestBodyAsync<NewUser>(0);
-        await Assert.That(sent!.Login).IsEqualTo("bob");
+        await Assert.That(sent?.Login).IsEqualTo("bob");
         await Assert.That(() => handler.RequestBodyAsync<NewUser>(OutOfRangeIndex)).ThrowsExactly<ArgumentOutOfRangeException>();
     }
 
@@ -290,7 +290,7 @@ public sealed class StubHttpCoverageTests
         _ = await SendAsync(handler, HttpMethod.Post, $"{BaseUrl}/raw", new ByteArrayContent("{\"Login\":\"z\"}"u8.ToArray()));
 
         var sent = await handler.RequestBodyAsync<NewUser>(0);
-        await Assert.That(sent!.Login).IsEqualTo("z");
+        await Assert.That(sent?.Login).IsEqualTo("z");
     }
 
     /// <summary>Verifies a request with no URI matches no route (exercised via <see cref="HttpMessageInvoker"/>, which allows it).</summary>

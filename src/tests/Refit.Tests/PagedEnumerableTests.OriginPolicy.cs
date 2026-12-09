@@ -25,8 +25,8 @@ public partial class PagedEnumerableTests
         var (seen, failure) = await CollectUntilFailureAsync(LinkItems(server.CreateClient(ClientMarker), SameOrigin));
 
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
-        await Assert.That(failure!.Message.Contains("evil.example.net", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(failure.Message.Contains("page=1", StringComparison.Ordinal)).IsFalse();
+        await Assert.That(failure?.Message?.Contains("evil.example.net", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(failure?.Message?.Contains("page=1", StringComparison.Ordinal)).IsFalse();
         await Assert.That(Ids(seen)).IsEqualTo("1,2,3");
         await Assert.That(server.Requests.Count).IsEqualTo(1);
         await Assert.That(server.Requests.All(static request => request.Uri.Host == "api.example.com")).IsTrue();
@@ -107,7 +107,9 @@ public partial class PagedEnumerableTests
         var api = server.CreateClient();
         var items = PagedEnumerable.FromLinks(
             SameOrigin,
-            async (url, cancellationToken) => (url is null ? await api.GetFirstLinkPageAsync(cancellationToken) : await api.GetLinkPageAsync(url, cancellationToken)).Content!,
+            async (url, cancellationToken) =>
+                (url is null ? await api.GetFirstLinkPageAsync(cancellationToken) : await api.GetLinkPageAsync(url, cancellationToken)).Content
+                ?? throw new InvalidOperationException("The page response had no body."),
             static page => page.Items,
             static page => page.Next);
 
@@ -138,7 +140,7 @@ public partial class PagedEnumerableTests
 
         await CollectAsync(items);
 
-        await Assert.That(requested[1]!.AbsoluteUri).IsEqualTo($"{PagedApiHandler.Origin}/link/items?page=1");
+        await Assert.That(requested[1]?.AbsoluteUri).IsEqualTo($"{PagedApiHandler.Origin}/link/items?page=1");
     }
 
     /// <summary>Verifies a response reporting no request message resolves a relative link against the first allowed origin.</summary>
@@ -159,7 +161,7 @@ public partial class PagedEnumerableTests
 
         await CollectAsync(items);
 
-        await Assert.That(requested[1]!.AbsoluteUri).IsEqualTo($"{PagedApiHandler.Origin}/link/items?page=1");
+        await Assert.That(requested[1]?.AbsoluteUri).IsEqualTo($"{PagedApiHandler.Origin}/link/items?page=1");
     }
 
     /// <summary>Collects items until the sequence throws.</summary>

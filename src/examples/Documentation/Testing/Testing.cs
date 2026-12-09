@@ -90,9 +90,9 @@ internal static class Testing
         ITestingApi api = http.CreateGeneratedClient<ITestingApi>("https://api.example.com");
 
         // Checks for this sample (not part of the documentation excerpt):
-        SampleCheck.Equal(http, fresh.HttpMessageHandlerFactory!());
+        SampleCheck.Equal(http, fresh.HttpMessageHandlerFactory?.Invoke());
         SampleCheck.Equal(supplied, wired);
-        SampleCheck.Equal(http, supplied.HttpMessageHandlerFactory!());
+        SampleCheck.Equal(http, supplied.HttpMessageHandlerFactory?.Invoke());
         SampleCheck.Equal(true, api is not null);
         return Task.CompletedTask;
     }
@@ -229,7 +229,7 @@ internal static class Testing
             Template = "/people/{id}",
             Headers = [("X-Test", "yes")],
             FormData = [("name", "Ada Lovelace")],
-            Where = static request => request.RequestUri!.Host == "api.example.com",
+            Where = static request => request.RequestUri?.Host == "api.example.com",
         };
         using StubHttp http = new StubHttp { { route, Reply.Text("matched") } };
         using HttpClient httpClient = new HttpClient(http, disposeHandler: false);
@@ -315,11 +315,14 @@ internal static class Testing
             },
             {
                 Route.Get("/sync"),
-                Reply.From(static request => new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent(request.RequestUri!.AbsolutePath) })
+                Reply.From(static request => new HttpResponseMessage(HttpStatusCode.Accepted) { Content = new StringContent(request.RequestUri?.AbsolutePath ?? string.Empty) })
             },
             {
                 Route.Post("/async"),
-                Reply.From(static async request => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(await request.Content!.ReadAsStringAsync()) })
+                Reply.From(static async request => new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(request.Content is { } body ? await body.ReadAsStringAsync() : string.Empty),
+                })
             },
         };
         using HttpClient httpClient = new HttpClient(http, disposeHandler: false);

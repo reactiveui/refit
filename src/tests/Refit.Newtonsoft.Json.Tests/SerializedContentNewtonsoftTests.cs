@@ -74,9 +74,9 @@ public class SerializedContentNewtonsoftTests
                     .FromHttpContentAsync<User>(content)
                     .ConfigureAwait(false);
                 await Assert.That(user).IsNotSameReferenceAs(model);
-                await Assert.That(user!.Name).IsEqualTo(model.Name);
-                await Assert.That(user.CreatedAt).IsEqualTo(model.CreatedAt);
-                await Assert.That(user.Company).IsEqualTo(model.Company);
+                await Assert.That(user?.Name).IsEqualTo(model.Name);
+                await Assert.That(user?.CreatedAt).IsEqualTo(model.CreatedAt);
+                await Assert.That(user?.Company).IsEqualTo(model.Company);
 
                 // Returns some content so that the serializer does not complain.
                 return stringContent;
@@ -115,7 +115,7 @@ public class SerializedContentNewtonsoftTests
         var result = await serializer.FromHttpContentAsync<User>(content);
 
         await Assert.That(result).IsNotNull();
-        await Assert.That(result!.Name).IsEqualTo("Road Runner");
+        await Assert.That(result?.Name).IsEqualTo("Road Runner");
     }
 
     /// <summary>Verifies the synchronous DeserializeFromString reads a value from a buffered string.</summary>
@@ -128,7 +128,7 @@ public class SerializedContentNewtonsoftTests
         var result = serializer.DeserializeFromString<User>("{\"name\":\"Road Runner\"}");
 
         await Assert.That(result).IsNotNull();
-        await Assert.That(result!.Name).IsEqualTo("Road Runner");
+        await Assert.That(result?.Name).IsEqualTo("Road Runner");
     }
 
     /// <summary>Verifies that the Newtonsoft content serializer returns the default value for null content.</summary>
@@ -138,7 +138,7 @@ public class SerializedContentNewtonsoftTests
     {
         var serializer = new NewtonsoftJsonContentSerializer();
 
-        var result = await serializer.FromHttpContentAsync<User>(null!);
+        var result = await serializer.FromHttpContentAsync<User>(NullArgument.Of<HttpContent>());
 
         await Assert.That(result).IsNull();
     }
@@ -153,12 +153,13 @@ public class SerializedContentNewtonsoftTests
             """{"Name":"Utf16 User"}""",
             Encoding.Unicode,
             "application/json");
-        content.Headers.ContentType!.CharSet = "\"utf-16\"";
+        var contentType = await Assert.That(content.Headers.ContentType).IsNotNull();
+        contentType.CharSet = "\"utf-16\"";
 
         var result = await serializer.FromHttpContentAsync<User>(content);
 
         await Assert.That(result).IsNotNull();
-        await Assert.That(result!.Name).IsEqualTo("Utf16 User");
+        await Assert.That(result?.Name).IsEqualTo("Utf16 User");
     }
 
     /// <summary>Verifies invalid Newtonsoft response charsets fail with a clear operation exception.</summary>
@@ -168,7 +169,8 @@ public class SerializedContentNewtonsoftTests
     {
         var serializer = new NewtonsoftJsonContentSerializer();
         var content = new StringContent("""{"Name":"Invalid"}""", Encoding.UTF8, "application/json");
-        content.Headers.ContentType!.CharSet = "not-a-real-charset";
+        var contentType = await Assert.That(content.Headers.ContentType).IsNotNull();
+        contentType.CharSet = "not-a-real-charset";
 
         await Assert.That(() => serializer.FromHttpContentAsync<User>(content))
             .ThrowsExactly<InvalidOperationException>();
@@ -199,7 +201,8 @@ public class SerializedContentNewtonsoftTests
             await Assert.That(content).IsNotNull();
             await Assert.That(Asserts).IsNotNull();
 
-            var responseContent = await Asserts(content!).ConfigureAwait(false);
+            var content2 = await Assert.That(content).IsNotNull();
+            var responseContent = await Asserts(content2).ConfigureAwait(false);
 
             return new(HttpStatusCode.OK) { Content = responseContent };
         }

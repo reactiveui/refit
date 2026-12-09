@@ -28,10 +28,10 @@ public class ClientCreationBenchmarks
     private readonly Type _builderInterfaceType = typeof(IQueryRequestService);
 
     /// <summary>The HTTP client shared by every created client.</summary>
-    private HttpClient _client = null!;
+    private HttpClient? _client;
 
     /// <summary>The request builder passed to the builder entry point.</summary>
-    private IRequestBuilder _builder = null!;
+    private IRequestBuilder? _builder;
 
     /// <summary>Creates the shared HTTP client and request builder.</summary>
     [GlobalSetup]
@@ -44,33 +44,33 @@ public class ClientCreationBenchmarks
     /// <summary>Disposes the shared HTTP client.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [GlobalCleanup]
-    public void Cleanup() => _client.Dispose();
+    public void Cleanup() => _client?.Dispose();
 
     /// <summary>Creates an inline client through the generic settings entry point.</summary>
     /// <returns>The created client.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("ForGeneric")]
-    public IPathHeaderRequestService ForGenericSettings() => RestService.For<IPathHeaderRequestService>(_client, _settings);
+    public IPathHeaderRequestService ForGenericSettings() => RestService.For<IPathHeaderRequestService>(GlobalSetupState.Require(_client), _settings);
 
     /// <summary>Creates an inline client through the non-generic settings entry point.</summary>
     /// <returns>The created client.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("ForType")]
-    public object ForTypeSettings() => RestService.For(_inlineInterfaceType, _client, _settings);
+    public object ForTypeSettings() => RestService.For(_inlineInterfaceType, GlobalSetupState.Require(_client), _settings);
 
     /// <summary>Creates a client through the non-generic request builder entry point.</summary>
     /// <returns>The created client.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("ForBuilder")]
-    public object ForTypeBuilder() => RestService.For(_builderInterfaceType, _client, _builder);
+    public object ForTypeBuilder() => RestService.For(_builderInterfaceType, GlobalSetupState.Require(_client), GlobalSetupState.Require(_builder));
 
     /// <summary>Creates an inline client through the generated-only entry point, which never uses reflection.</summary>
     /// <returns>The created client.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("ForGenerated")]
-    public IPathHeaderRequestService ForGenerated() => RestService.ForGenerated<IPathHeaderRequestService>(_client, _settings);
+    public IPathHeaderRequestService ForGenerated() => RestService.ForGenerated<IPathHeaderRequestService>(GlobalSetupState.Require(_client), _settings);
 }

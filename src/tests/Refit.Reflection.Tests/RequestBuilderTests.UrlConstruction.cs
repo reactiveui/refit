@@ -19,7 +19,8 @@ public partial class RequestBuilderTests
             "FetchSomeStuffWithHardcodedQueryParameter");
         var output = await factory([SampleId]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar/6?baz=bamf");
     }
 
@@ -33,7 +34,8 @@ public partial class RequestBuilderTests
             "FetchSomeStuffWithHardcodedAndOtherQueryParameters");
         var output = await factory([SampleId, "foo"]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar/6?baz=bamf&search_for=foo");
     }
 
@@ -47,7 +49,8 @@ public partial class RequestBuilderTests
             nameof(IDummyHttpApi.SomeApiThatUsesParameterMoreThanOnceInTheUrl));
         var output = await factory([SampleId]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/api/foo/6/file_6?query=6");
     }
 
@@ -70,7 +73,8 @@ public partial class RequestBuilderTests
             "FetchSomeStuffWithRoundTrippingParam");
         var output = await factory([path, 1]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo(expectedQuery);
     }
 
@@ -86,9 +90,10 @@ public partial class RequestBuilderTests
         var fixture = new RequestBuilderImplementation<IDummyHttpApi>();
         var factory = fixture.BuildRequestFactoryForMethod("PostWithQueryStringParameters");
         var output = await factory(
-            [new FileInfo(typeof(RequestBuilderTests).Assembly.Location), null!]);
+            [new FileInfo(typeof(RequestBuilderTests).Assembly.Location), NullArgument.Of<object>()]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?name=");
     }
 
@@ -102,7 +107,8 @@ public partial class RequestBuilderTests
             nameof(IDummyHttpApi.QueryWithExplicitParameters));
         var output = await factory(["value1", "value2"]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/query?q1=value1&q2=value2");
     }
@@ -116,7 +122,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod("FetchSomeStuffWithQueryFormat");
         var output = await factory([SampleId]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar/6.0");
     }
 
@@ -130,7 +137,8 @@ public partial class RequestBuilderTests
             "FetchSomeStuffWithHardcodedAndOtherQueryParameters");
         var output = await factory([SampleId, "push!=pull&push"]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo/bar/6?baz=bamf&search_for=push%21%3Dpull%26push");
     }
@@ -145,7 +153,8 @@ public partial class RequestBuilderTests
             FetchVoidQueryAliasMethodName);
         var output = await factory(["6 & 7/8", ExampleEmailValue, PushNotPullValue]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/void/6%20%26%207%2F8/path?a=test%40example.com&b=push%21%3Dpull");
     }
@@ -160,7 +169,8 @@ public partial class RequestBuilderTests
             FetchVoidQueryAliasMethodName);
         var output = await factory(["6/6", ExampleEmailValue, PushNotPullValue]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/void/6%2F6/path?a=test%40example.com&b=push%21%3Dpull");
     }
@@ -175,7 +185,8 @@ public partial class RequestBuilderTests
             "FetchSomeStuffWithDoubleQuotesInUrl");
         var output = await factory([AlternateSampleId]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?q=app_metadata.id%3A%2242%22");
     }
@@ -195,7 +206,8 @@ public partial class RequestBuilderTests
             methodToTest);
         var output = await factory(["1"]);
 
-        var uri = new Uri(new(ApiBaseUrlWithSlash), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrlWithSlash), requestUri);
 
         await Assert.That(uri.PathAndQuery).EndsWith(constantChar);
         await Assert.That(uri.PathAndQuery).Contains(contains);
@@ -211,7 +223,8 @@ public partial class RequestBuilderTests
             FetchVoidQueryAliasMethodName);
         var output = await factory(["6", ExampleEmailValue, PushNotPullValue]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/void/6/path?a=test%40example.com&b=push%21%3Dpull");
     }
@@ -226,7 +239,8 @@ public partial class RequestBuilderTests
             "FetchSomeStuffWithNonFormattableQueryParams");
         var output = await factory([true, 'x']);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
 
         await Assert.That(uri.PathAndQuery).IsEqualTo("/foo?b=True&c=x");
     }
@@ -243,7 +257,8 @@ public partial class RequestBuilderTests
             "FetchSomethingWithMultipleParametersPerSegment");
         var output = await factory([SampleId, segmentWidth, segmentHeight]);
 
-        var uri = new Uri(new(ApiBaseUrl), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new(ApiBaseUrl), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo("/6/1024x768/foo");
     }
 
@@ -256,7 +271,8 @@ public partial class RequestBuilderTests
         var factory = fixture.BuildRequestFactoryForMethod(nameof(IBasicApi.GetParam));
         var output = await factory([nameof(IBasicApi.GetParam)]);
 
-        var uri = new Uri(new("http://api"), output.RequestUri!);
+        var requestUri = await Assert.That(output.RequestUri).IsNotNull();
+        var uri = new Uri(new("http://api"), requestUri);
         await Assert.That(uri.PathAndQuery).IsEqualTo($"/{nameof(IBasicApi.GetParam)}");
     }
 }

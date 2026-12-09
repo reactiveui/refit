@@ -77,9 +77,9 @@ public sealed class RelativePathResolutionLiveTests
 
         // The relative path resolved against the base sub-path; the rooted path replaced it.
         var relative = await InvokeGeneratedAsync(interfaceType, generatedApi, handler, RelativeMethod, SampleId);
-        await Assert.That(relative.RequestUri!.AbsoluteUri).IsEqualTo("https://example.test/api/v1/relative/42");
+        await Assert.That(relative.RequestUri?.AbsoluteUri).IsEqualTo("https://example.test/api/v1/relative/42");
         var rooted = await InvokeGeneratedAsync(interfaceType, generatedApi, handler, RootedMethod, SampleId);
-        await Assert.That(rooted.RequestUri!.AbsoluteUri).IsEqualTo("https://example.test/rooted/42");
+        await Assert.That(rooted.RequestUri?.AbsoluteUri).IsEqualTo("https://example.test/rooted/42");
     }
 
     /// <summary>Verifies the generated no-leading-slash path throws under legacy resolution, exactly as the reflection
@@ -130,7 +130,9 @@ public sealed class RelativePathResolutionLiveTests
     {
         try
         {
-            await ((Task)interfaceType.GetMethod(methodName)!.Invoke(generatedApi, [id])!).ConfigureAwait(false);
+            var methodValue = await Assert.That(interfaceType.GetMethod(methodName)).IsNotNull();
+            var value = ReflectionResult.As<Task>(methodValue.Invoke(generatedApi, [id]));
+            await value.ConfigureAwait(false);
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
@@ -163,10 +165,12 @@ public sealed class RelativePathResolutionLiveTests
         var generatedRequest = await InvokeGeneratedAsync(interfaceType, generatedApi, handler, methodName, id).ConfigureAwait(false);
 
         var reflectionFunc = requestBuilder.BuildRestResultFuncForMethod(methodName);
-        await ((Task)reflectionFunc(client, [id])!).ConfigureAwait(false);
+        var value = ReflectionResult.As<Task>(reflectionFunc(client, [id]));
+        await value.ConfigureAwait(false);
         var reflectionRequest = handler.TakeLastRequest();
 
-        await Assert.That(generatedRequest.RequestUri!.AbsoluteUri).IsEqualTo(reflectionRequest.RequestUri!.AbsoluteUri);
+        var requestUri = await Assert.That(reflectionRequest.RequestUri).IsNotNull();
+        await Assert.That(generatedRequest.RequestUri?.AbsoluteUri).IsEqualTo(requestUri.AbsoluteUri);
     }
 
     /// <summary>Captures every outgoing request and returns a fixed JSON string response.</summary>

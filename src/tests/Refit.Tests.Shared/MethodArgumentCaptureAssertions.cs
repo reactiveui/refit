@@ -18,7 +18,7 @@ internal static class MethodArgumentCaptureAssertions
     {
         var captured = GetCapturedArguments(request);
         await Assert.That(captured).IsNotNull();
-        await Assert.That(captured!).IsCollectionEqualTo(expectedArguments);
+        await Assert.That(captured).IsCollectionEqualTo(expectedArguments);
     }
 
     /// <summary>Asserts the request did not capture the method-arguments option.</summary>

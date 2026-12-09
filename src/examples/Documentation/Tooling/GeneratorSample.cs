@@ -41,7 +41,7 @@ internal static class GeneratorSample
         INamedTypeSymbol? implementation = generated.GetTypeByMetadataName("Refit.Implementation.GeneratedToolingDemonstration+IPeople");
         Check.Require(contract is not null && implementation is not null, "Generation emits the expected interface implementation identity.");
         bool implementsContract = false;
-        foreach (INamedTypeSymbol implemented in implementation!.AllInterfaces)
+        foreach (INamedTypeSymbol implemented in implementation.AllInterfaces)
         {
             if (!SymbolEqualityComparer.Default.Equals(implemented, contract))
             {

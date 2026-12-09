@@ -49,7 +49,8 @@ public sealed class JsonLinesUploadAcceptanceTests
             Route.Post(UploadPath),
             Reply.From(async (request, cancellationToken) =>
             {
-                await request.Content!.CopyToAsync(observer, cancellationToken);
+                var content = await Assert.That(request.Content).IsNotNull();
+                await content.CopyToAsync(observer, cancellationToken);
                 return new HttpResponseMessage(HttpStatusCode.OK);
             }));
         using var client = HttpClientTestFactory.Create(handler, new(BaseAddress));
@@ -81,7 +82,8 @@ public sealed class JsonLinesUploadAcceptanceTests
             Route.Post(UploadPath),
             Reply.From(async (request, cancellationToken) =>
             {
-                await request.Content!.CopyToAsync(observer, cancellationToken);
+                var content = await Assert.That(request.Content).IsNotNull();
+                await content.CopyToAsync(observer, cancellationToken);
                 return new HttpResponseMessage(HttpStatusCode.OK);
             }));
         using var client = HttpClientTestFactory.Create(handler, new(BaseAddress));

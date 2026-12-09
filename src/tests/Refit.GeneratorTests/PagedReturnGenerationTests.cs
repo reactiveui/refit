@@ -161,6 +161,7 @@ public class PagedReturnGenerationTests
         ("""[Get("/a")] [Paged(Next = "Next")] PagedEnumerable<Page, Item> A<T>([PageToken] string? token);""", "cannot be generic"),
         ("""[Get("/a")] [Paged(Next = "Next")] PagedEnumerable<Page, Item> A([PageToken] string? token, CancellationToken cancellationToken);""", "cannot declare a CancellationToken"),
         ("""[Get("/a")] [Paged(Next = "Next")] PagedEnumerable<Page, Item> A([PageToken] string? first, [PageToken] string? second);""", "only one parameter can be marked [PageToken]"),
+        ("""[Get("/a")] [Paged(Next = "Next")] PagedEnumerable<Page, Item> A([PageToken, Url] string? token);""", "cannot also be marked [Url]"),
         ("""[Get("/a")] [Paged(Next = "Next")] PagedEnumerable<NoLists, Item> A([PageToken] string? token);""", "has no member that is a sequence"),
         ("""[Get("/a")] [Paged(Next = "Next")] PagedEnumerable<TwoLists, Item> A([PageToken] string? token);""", "more than one member"),
         ("""[Get("/a")] [Paged(Next = "Next")] PagedEnumerable<Page, string> A([PageToken] string? token);""", "has no member that is a sequence of 'string'"),

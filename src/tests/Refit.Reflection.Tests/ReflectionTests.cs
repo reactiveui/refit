@@ -8,6 +8,9 @@ namespace Refit.Tests;
 /// <summary>Tests that the reflection-based Refit implementation passes the expected attribute providers and types to the URL parameter formatter.</summary>
 public sealed class ReflectionTests
 {
+    /// <summary>The message used when a test interface lacks the method a test looks up.</summary>
+    private const string MissingMethodMessage = "The test interface does not declare the method.";
+
     /// <summary>The base address supplied to the reflection-based Refit service.</summary>
     private const string BaseUrl = "https://foo";
 
@@ -91,7 +94,7 @@ public sealed class ReflectionTests
     {
         var handler = new StubHttp { { Route.Get("https://foo/bar"), Reply.Json(nameof(IBasicApi.GetParam)) }, };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetParam))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetParam))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
 
         var formatter = new TestUrlFormatter(parameterInfo, typeof(string));
@@ -108,7 +111,7 @@ public sealed class ReflectionTests
     {
         var handler = new StubHttp { { Route.Get("https://foo/DerivedRecord%20%7B%20Value%20%3D%20Derived%20%7D"), Reply.Json(nameof(IBasicApi.GetDerivedParam)) }, };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetDerivedParam))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetDerivedParam))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
 
         var formatter = new TestUrlFormatter(parameterInfo, typeof(BaseRecord));
@@ -136,12 +139,14 @@ public sealed class ReflectionTests
 
     /// <summary>Verifies a generic path parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task GenericParameterShouldBeExpectedReflection()
     {
         var handler = new StubHttp { { Route.Get("https://foo/genericVal"), Reply.Json(nameof(IBasicApi.GetGenericParam)) }, };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetGenericParam))!;
+        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetGenericParam))
+            ?? throw new InvalidOperationException(MissingMethodMessage);
         var stringMethod = methodInfo.MakeGenericMethod(typeof(string));
         var parameterInfo = stringMethod.GetParameters()[0];
 
@@ -165,7 +170,7 @@ public sealed class ReflectionTests
             },
         };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetQuery))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetQuery))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
 
         var formatter = new TestUrlFormatter(parameterInfo, typeof(string));
@@ -188,7 +193,7 @@ public sealed class ReflectionTests
             },
         };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetPropertyQuery))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetPropertyQuery))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
 
         var formatter = new TestUrlFormatter(parameterInfo, typeof(BaseRecord));
@@ -210,7 +215,7 @@ public sealed class ReflectionTests
     [Test]
     public async Task DerivedQueryPropertyParameterShouldBeExpectedReflection()
     {
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetPropertyQuery))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetPropertyQuery))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
 
         var formatter = new TestUrlFormatter(
@@ -221,12 +226,13 @@ public sealed class ReflectionTests
         var request = await new RequestBuilderImplementation<IBasicApi>(settings)
             .BuildRequestFactoryForMethod(nameof(IBasicApi.GetPropertyQuery))([new DerivedRecordWithProperty("queryName")]);
 
-        await Assert.That(request.RequestUri!.PathAndQuery).IsEqualTo("/?Name=queryName&Value=value");
+        await Assert.That(request.RequestUri?.PathAndQuery).IsEqualTo("/?Name=queryName&Value=value");
         await formatter.AssertNoOutstandingAssertions();
     }
 
     /// <summary>Verifies a generic query parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task GenericQueryParameterShouldBeExpectedReflection()
     {
@@ -238,7 +244,8 @@ public sealed class ReflectionTests
             },
         };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetGenericQuery))!;
+        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetGenericQuery))
+            ?? throw new InvalidOperationException(MissingMethodMessage);
         var stringMethod = methodInfo.MakeGenericMethod(typeof(string));
         var parameterInfo = stringMethod.GetParameters()[0];
 
@@ -262,7 +269,7 @@ public sealed class ReflectionTests
             },
         };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetEnumerableQuery))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetEnumerableQuery))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
 
         var formatter = new TestUrlFormatter(
@@ -285,7 +292,7 @@ public sealed class ReflectionTests
     [Test]
     public async Task EnumerablePropertyQueryParameterShouldBeExpectedReflection()
     {
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetEnumerablePropertyQuery))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetEnumerablePropertyQuery))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
         var propertyInfo = typeof(MyEnumerableParams).GetProperties()[0];
 
@@ -313,7 +320,7 @@ public sealed class ReflectionTests
             },
         };
 
-        var methodInfo = typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetDictionaryQuery))!;
+        var methodInfo = await Assert.That(typeof(IBasicApi).GetMethod(nameof(IBasicApi.GetDictionaryQuery))).IsNotNull();
         var parameterInfo = methodInfo.GetParameters()[0];
 
         var formatter = new TestUrlFormatter(
@@ -334,12 +341,14 @@ public sealed class ReflectionTests
 
     /// <summary>Verifies an overloaded generic path parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task OverloadedGenericParameterShouldBeExpectedReflection()
     {
         var handler = new StubHttp { { Route.Get("https://foo/Empty"), Reply.Json(nameof(IGenericMethod.GetGenericParameter)) }, };
 
-        var methodInfo = typeof(IGenericMethod).GetMethod(nameof(IGenericMethod.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0)])!;
+        var methodInfo = typeof(IGenericMethod).GetMethod(nameof(IGenericMethod.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0)])
+            ?? throw new InvalidOperationException(MissingMethodMessage);
         var parameterInfo = methodInfo.MakeGenericMethod(typeof(string)).GetParameters()[0];
 
         var formatter = new TestUrlFormatter(
@@ -354,12 +363,15 @@ public sealed class ReflectionTests
 
     /// <summary>Verifies an overloaded generic path parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task OverloadedGenericParameterWithNonGenericShouldBeExpectedReflection()
     {
         var handler = new StubHttp { { Route.Get("https://foo/Empty/10"), Reply.Json(nameof(IGenericMethod.GetGenericParameter)) }, };
 
-        var methodInfo = typeof(IGenericMethod).GetMethod(nameof(IGenericMethod.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0), typeof(int)])!.MakeGenericMethod(typeof(string));
+        var methodValue = typeof(IGenericMethod).GetMethod(nameof(IGenericMethod.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0), typeof(int)])
+            ?? throw new InvalidOperationException(MissingMethodMessage);
+        var methodInfo = methodValue.MakeGenericMethod(typeof(string));
         var parameterInfo1 = methodInfo.GetParameters()[0];
         var parameterInfo2 = methodInfo.GetParameters()[1];
 
@@ -375,13 +387,15 @@ public sealed class ReflectionTests
 
     /// <summary>Verifies an overloaded generic path parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task OverloadedWithTwoGenericParameterShouldBeExpectedReflection()
     {
         var handler = new StubHttp { { Route.Get("https://foo/Empty/10"), Reply.Json(nameof(IGenericMethod.GetGenericParameter)) }, };
 
         const int genericParameterCount = 2;
-        var methodInfo = typeof(IGenericMethod).GetMethod(nameof(IGenericMethod.GetGenericParameter), genericParameterCount, [Type.MakeGenericMethodParameter(0), Type.MakeGenericMethodParameter(1)])!;
+        var methodInfo = typeof(IGenericMethod).GetMethod(nameof(IGenericMethod.GetGenericParameter), genericParameterCount, [Type.MakeGenericMethodParameter(0), Type.MakeGenericMethodParameter(1)])
+            ?? throw new InvalidOperationException(MissingMethodMessage);
         methodInfo = methodInfo.MakeGenericMethod(typeof(string), typeof(long));
         var parameterInfo1 = methodInfo.GetParameters()[0];
         var parameterInfo2 = methodInfo.GetParameters()[1];
@@ -398,12 +412,14 @@ public sealed class ReflectionTests
 
     /// <summary>Verifies an overloaded generic path parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task GenericOverloadedInterfaceWithGenericParameterShouldBeExpectedReflection()
     {
         var handler = new StubHttp { { Route.Get("https://foo/10"), Reply.Json(nameof(IGenericMethodAndInterface<>.GetGenericParameter)) }, };
 
-        var methodInfo = typeof(IGenericMethodAndInterface<string>).GetMethod(nameof(IGenericMethodAndInterface<>.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0)])!;
+        var methodInfo = typeof(IGenericMethodAndInterface<string>).GetMethod(nameof(IGenericMethodAndInterface<>.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0)])
+            ?? throw new InvalidOperationException(MissingMethodMessage);
         methodInfo = methodInfo.MakeGenericMethod(typeof(int));
         var parameterInfo1 = methodInfo.GetParameters()[0];
 
@@ -419,12 +435,14 @@ public sealed class ReflectionTests
 
     /// <summary>Verifies an overloaded generic path parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task GenericOverloadedInterfaceWithNonGenericShouldBeExpectedReflection()
     {
         var handler = new StubHttp { { Route.Get("https://foo/10/10"), Reply.Json(nameof(IGenericMethodAndInterface<>.GetGenericParameter)) }, };
 
-        var methodInfo = typeof(IGenericMethodAndInterface<string>).GetMethod(nameof(IGenericMethodAndInterface<>.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0), typeof(int)])!;
+        var methodInfo = typeof(IGenericMethodAndInterface<string>).GetMethod(nameof(IGenericMethodAndInterface<>.GetGenericParameter), 1, [Type.MakeGenericMethodParameter(0), typeof(int)])
+            ?? throw new InvalidOperationException(MissingMethodMessage);
         methodInfo = methodInfo.MakeGenericMethod(typeof(long));
         var parameterInfo1 = methodInfo.GetParameters()[0];
         var parameterInfo2 = methodInfo.GetParameters()[1];
@@ -441,6 +459,7 @@ public sealed class ReflectionTests
 
     /// <summary>Verifies an overloaded generic path parameter is formatted with the expected metadata.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The test interface does not declare the method.</exception>
     [Test]
     public async Task GenericOverloadedInterfaceWithTwoGenericParameterShouldBeExpectedReflection()
     {
@@ -449,7 +468,8 @@ public sealed class ReflectionTests
         var methodInfo = typeof(IGenericMethodAndInterface<string>).GetMethod(
             nameof(IGenericMethodAndInterface<>.GetGenericParameter),
             1,
-            [Type.MakeGenericMethodParameter(0), typeof(string)])!;
+            [Type.MakeGenericMethodParameter(0), typeof(string)])
+            ?? throw new InvalidOperationException(MissingMethodMessage);
         methodInfo = methodInfo.MakeGenericMethod(typeof(string));
         var parameterInfo1 = methodInfo.GetParameters()[0];
         var parameterInfo2 = methodInfo.GetParameters()[1];

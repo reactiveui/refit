@@ -34,8 +34,8 @@ public sealed partial class ParseQueryStringIntoTests
 
         RequestBuilderImplementation.ParseQueryStringInto(queryString, ref entries);
 
-        await Assert.That(entries!.Count).IsEqualTo(1);
-        await Assert.That(entries[0].Key).IsEqualTo("a");
-        await Assert.That(entries[0].Value).IsEqualTo("1");
+        await Assert.That(entries?.Count).IsEqualTo(1);
+        await Assert.That(entries?[0].Key).IsEqualTo("a");
+        await Assert.That(entries?[0].Value).IsEqualTo("1");
     }
 }

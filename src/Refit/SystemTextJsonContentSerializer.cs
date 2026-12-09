@@ -117,12 +117,10 @@ public sealed class SystemTextJsonContentSerializer(JsonSerializerOptions jsonSe
     public HttpContent ToHttpContent<T>(T item)
     {
         var options = ReadyOptions;
-        var serializeByRuntimeType = item is not null
-            && (typeof(T).IsInterface || typeof(T).IsAbstract)
-            && !DeclaredTypeIsPolymorphic(typeof(T), options);
-
-        return serializeByRuntimeType
-            ? ToHttpContentRuntimeTyped(item!, item!.GetType())
+        return item is not null
+               && (typeof(T).IsInterface || typeof(T).IsAbstract)
+               && !DeclaredTypeIsPolymorphic(typeof(T), options)
+            ? ToHttpContentRuntimeTyped(item, item.GetType())
             : JsonContent.Create(item, GetJsonTypeInfo<T>(options));
     }
 

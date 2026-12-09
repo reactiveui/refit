@@ -77,8 +77,8 @@ public partial class SerializedContentTests
             """{"id":123,"amount":9.99}""",
             SystemTextJsonContentSerializer.GetDefaultJsonSerializerOptions());
 
-        await Assert.That(result!.Id).IsEqualTo(ExpectedId);
-        await Assert.That(result.Amount).IsEqualTo(ExpectedAmount);
+        await Assert.That(result?.Id).IsEqualTo(ExpectedId);
+        await Assert.That(result?.Amount).IsEqualTo(ExpectedAmount);
     }
 
     /// <summary>Verifies the default options write numbers as JSON numbers, not strings.</summary>
@@ -103,7 +103,7 @@ public partial class SerializedContentTests
             """{"value":{"company":"ACME"}}""",
             SystemTextJsonContentSerializer.GetDefaultJsonSerializerOptions());
 
-        await Assert.That((await Assert.That(result!.Value).IsTypeOf<JsonElement>()).ValueKind)
+        await Assert.That((await Assert.That(result?.Value).IsTypeOf<JsonElement>()).ValueKind)
             .IsEqualTo(JsonValueKind.Object);
     }
 
@@ -118,9 +118,9 @@ public partial class SerializedContentTests
         var number = SystemTextJsonSerializer.Deserialize<ObjectValueContainer>("""{"value":42}""", options);
         var flag = SystemTextJsonSerializer.Deserialize<ObjectValueContainer>("""{"value":true}""", options);
 
-        await Assert.That((await Assert.That(text!.Value).IsTypeOf<JsonElement>()).GetString()).IsEqualTo(RoadRunnerName);
-        await Assert.That((await Assert.That(number!.Value).IsTypeOf<JsonElement>()).GetInt64()).IsEqualTo(ExpectedIntegralValue);
-        await Assert.That((await Assert.That(flag!.Value).IsTypeOf<JsonElement>()).GetBoolean()).IsTrue();
+        await Assert.That((await Assert.That(text?.Value).IsTypeOf<JsonElement>()).GetString()).IsEqualTo(RoadRunnerName);
+        await Assert.That((await Assert.That(number?.Value).IsTypeOf<JsonElement>()).GetInt64()).IsEqualTo(ExpectedIntegralValue);
+        await Assert.That((await Assert.That(flag?.Value).IsTypeOf<JsonElement>()).GetBoolean()).IsTrue();
     }
 
     /// <summary>Verifies that null object values are serialized as JSON null.</summary>
@@ -297,7 +297,7 @@ public partial class SerializedContentTests
             new StringContent(serialized, Encoding.UTF8, JsonMediaType));
 
         await Assert.That(serialized).Contains("\"ValueOne\"");
-        await Assert.That(roundTrip!.Value).IsEqualTo(CamelCaseEnum.ValueOne);
+        await Assert.That(roundTrip?.Value).IsEqualTo(CamelCaseEnum.ValueOne);
     }
 
     /// <summary>Verifies the opt-in reflection converters restore camelCase enum names.</summary>
@@ -323,7 +323,7 @@ public partial class SerializedContentTests
 
         var result = SystemTextJsonSerializer.Deserialize<ObjectValueContainer>("""{"value":42}""", options);
 
-        await Assert.That(await Assert.That(result!.Value).IsTypeOf<long>()).IsEqualTo(ExpectedIntegralValue);
+        await Assert.That(await Assert.That(result?.Value).IsTypeOf<long>()).IsEqualTo(ExpectedIntegralValue);
     }
 
     /// <summary>Verifies that source-generated metadata is used when provided to the serializer.</summary>
@@ -340,9 +340,9 @@ public partial class SerializedContentTests
         var roundTrip = await serializer.FromHttpContentAsync<User>(content);
 
         await Assert.That(roundTrip).IsNotNull();
-        await Assert.That(roundTrip!.Name).IsEqualTo(model.Name);
-        await Assert.That(roundTrip.Company).IsEqualTo(model.Company);
-        await Assert.That(roundTrip.CreatedAt).IsEqualTo(model.CreatedAt);
+        await Assert.That(roundTrip?.Name).IsEqualTo(model.Name);
+        await Assert.That(roundTrip?.Company).IsEqualTo(model.Company);
+        await Assert.That(roundTrip?.CreatedAt).IsEqualTo(model.CreatedAt);
         await Assert.That(resolver.RequestedTypes).Contains(typeof(User));
     }
 
@@ -358,7 +358,7 @@ public partial class SerializedContentTests
         var roundTrip = serializer.DeserializeFromString<User>("{\"name\":\"Road Runner\"}");
 
         await Assert.That(roundTrip).IsNotNull();
-        await Assert.That(roundTrip!.Name).IsEqualTo(RoadRunnerName);
+        await Assert.That(roundTrip?.Name).IsEqualTo(RoadRunnerName);
         await Assert.That(resolver.RequestedTypes).Contains(typeof(User));
     }
 
@@ -372,7 +372,7 @@ public partial class SerializedContentTests
         var roundTrip = serializer.DeserializeFromString<User>("{\"name\":\"Road Runner\"}");
 
         await Assert.That(roundTrip).IsNotNull();
-        await Assert.That(roundTrip!.Name).IsEqualTo(RoadRunnerName);
+        await Assert.That(roundTrip?.Name).IsEqualTo(RoadRunnerName);
     }
 
     /// <summary>Verifies that enum dictionary keys round-trip through the serializer.</summary>
@@ -391,8 +391,8 @@ public partial class SerializedContentTests
             new StringContent(serialized, Encoding.UTF8, JsonMediaType));
 
         await Assert.That(roundTrip).IsNotNull();
-        await Assert.That(roundTrip![CamelCaseEnum.ValueOne]).IsEqualTo(FirstEnumValue);
-        await Assert.That(roundTrip[CamelCaseEnum.AlreadyLowercase]).IsEqualTo("second");
+        await Assert.That(roundTrip?[CamelCaseEnum.ValueOne]).IsEqualTo(FirstEnumValue);
+        await Assert.That(roundTrip?[CamelCaseEnum.AlreadyLowercase]).IsEqualTo("second");
     }
 
 #if NET9_0_OR_GREATER
@@ -411,7 +411,7 @@ public partial class SerializedContentTests
 
         await Assert.That(serialized).Contains("totally-ready");
         await Assert.That(roundTrip).IsNotNull();
-        await Assert.That(roundTrip!.Status).IsEqualTo(EnumMemberNameStatus.TotallyReady);
+        await Assert.That(roundTrip?.Status).IsEqualTo(EnumMemberNameStatus.TotallyReady);
     }
 
     /// <summary>Verifies that RestService honors JsonStringEnumMemberName when a string-enum context is supplied.</summary>
@@ -442,7 +442,7 @@ public partial class SerializedContentTests
         {
             HttpMessageHandlerFactory = () => new StubHttpMessageHandler(async request =>
             {
-                serializedBody = await request.Content!.ReadAsStringAsync();
+                serializedBody = await (await Assert.That(request.Content).IsNotNull()).ReadAsStringAsync();
                 return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, JsonMediaType), };
             }),
         };
@@ -461,7 +461,8 @@ public partial class SerializedContentTests
     {
         var property = typeof(SystemTextFieldNameModel).GetProperty(nameof(SystemTextFieldNameModel.Name));
 
-        var fieldName = SerializerFieldNames.Resolve(new ProviderTestSerializer(), property!);
+        var propertyValue = await Assert.That(property).IsNotNull();
+        var fieldName = SerializerFieldNames.Resolve(new ProviderTestSerializer(), propertyValue);
 
         await Assert.That(fieldName).IsEqualTo("from-provider");
     }
@@ -474,11 +475,14 @@ public partial class SerializedContentTests
         var named = typeof(NewtonsoftNamedModel).GetProperty(nameof(NewtonsoftNamedModel.Named));
         var plain = typeof(NewtonsoftNamedModel).GetProperty(nameof(NewtonsoftNamedModel.Plain));
 
-        await Assert.That(SerializerFieldNames.ResolveForStyle(ContentSerializerNameStyle.Newtonsoft, named!)).IsEqualTo("newtonsoft_name");
-        await Assert.That(SerializerFieldNames.ResolveForStyle(ContentSerializerNameStyle.Newtonsoft, plain!)).IsNull();
+        var named2 = await Assert.That(named).IsNotNull();
+        await Assert.That(SerializerFieldNames.ResolveForStyle(ContentSerializerNameStyle.Newtonsoft, named2)).IsEqualTo("newtonsoft_name");
+        var plain2 = await Assert.That(plain).IsNotNull();
+        await Assert.That(SerializerFieldNames.ResolveForStyle(ContentSerializerNameStyle.Newtonsoft, plain2)).IsNull();
+        var propertyValue = await Assert.That(typeof(NewtonsoftNamedModel).GetProperty(nameof(NewtonsoftNamedModel.Other))).IsNotNull();
         await Assert.That(SerializerFieldNames.ResolveForStyle(
             ContentSerializerNameStyle.Newtonsoft,
-            typeof(NewtonsoftNamedModel).GetProperty(nameof(NewtonsoftNamedModel.Other))!)).IsNull();
+            propertyValue)).IsNull();
     }
 
     /// <summary>Model whose property carries the stand-in Newtonsoft attribute.</summary>

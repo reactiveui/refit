@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.CodeAnalysis;
@@ -226,7 +227,7 @@ internal static class Parser
                 continue;
             }
 
-            var containingType = methodSymbol!.ContainingType;
+            var containingType = methodSymbol.ContainingType;
             interfaceToNullableEnabledMap[containingType] =
                 compilationNullableEnabled
                 || model.GetNullableContext(method.SpanStart) == NullableContext.Enabled;
@@ -244,10 +245,10 @@ internal static class Parser
         foreach (var iface in candidateInterfaces)
         {
             var model = GetCachedSemanticModel(compilation, semanticModelsByTree, iface.SyntaxTree);
-            var ifaceSymbol = model.GetDeclaredSymbol(iface, cancellationToken)!;
+            var ifaceSymbol = model.GetDeclaredSymbol(iface, cancellationToken);
 
             // Skip duplicates already captured from candidate methods.
-            if (interfaces.ContainsKey(ifaceSymbol))
+            if (ifaceSymbol is null || interfaces.ContainsKey(ifaceSymbol))
             {
                 continue;
             }
@@ -281,8 +282,7 @@ internal static class Parser
         CancellationToken cancellationToken)
     {
         Dictionary<string, int> keyCount = [with(StringComparer.OrdinalIgnoreCase)];
-        var interfaceModels = new InterfaceModel[interfaces.Count];
-        var index = 0;
+        List<InterfaceModel> interfaceModels = [with(interfaces.Count)];
 
         // One extern-alias collector reused across interfaces: each generated file declares only the extern aliases its
         // own types use. ProcessInterface clears it at the start of each interface and reads it into that interface's
@@ -294,6 +294,18 @@ internal static class Parser
         foreach (var group in interfaces)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            // A name from referenced metadata that is not a C# identifier would be written into the client as code.
+            if (MetadataIdentifierValidation.FindInvalidIdentifier(group.Key) is { } invalidName)
+            {
+                var locations = group.Key.Locations;
+                context.Diagnostics.Add(Diagnostic.Create(
+                    DiagnosticDescriptors.InvalidMetadataIdentifier,
+                    locations.IsEmpty ? null : locations[0],
+                    group.Key.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
+                    invalidName));
+                continue;
+            }
 
             // Each entry is keyed by the interface symbol and contains the methods already known
             // to be Refit methods. Remaining members still need RF001 validation.
@@ -308,16 +320,15 @@ internal static class Parser
             keyCount[keyName] = 0;
             var fileName = $"{keyName}.g.cs";
 
-            interfaceModels[index] = ProcessInterface(
+            interfaceModels.Add(ProcessInterface(
                 fileName,
                 group.Key,
                 group.Value,
                 interfaceToNullableEnabledMap[group.Key],
-                interfaceContext);
-            index++;
+                interfaceContext));
         }
 
-        return interfaceModels;
+        return [.. interfaceModels];
     }
 
     /// <summary>Builds the model for a single interface from its Refit and non-Refit members.</summary>
@@ -740,7 +751,7 @@ internal static class Parser
     /// <param name="methodSymbol">The method symbol to inspect.</param>
     /// <param name="httpMethodAttribute">The Refit HTTP method attribute symbol.</param>
     /// <returns><see langword="true"/> if the method is a Refit method; otherwise, <see langword="false"/>.</returns>
-    internal static bool IsRefitMethod(IMethodSymbol? methodSymbol, INamedTypeSymbol httpMethodAttribute)
+    internal static bool IsRefitMethod([NotNullWhen(true)] IMethodSymbol? methodSymbol, INamedTypeSymbol httpMethodAttribute)
     {
         if (methodSymbol is null)
         {
@@ -750,7 +761,7 @@ internal static class Parser
         // Avoid LINQ here: this is called for every candidate method and every inherited member.
         foreach (var attributeData in methodSymbol.GetAttributes())
         {
-            if (attributeData.AttributeClass!.InheritsFromOrEquals(httpMethodAttribute))
+            if (attributeData.AttributeClass is { } attributeClass && attributeClass.InheritsFromOrEquals(httpMethodAttribute))
             {
                 return true;
             }

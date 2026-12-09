@@ -101,12 +101,12 @@ public partial class LinkHeaderParserTests
     public async Task GetLink_NullArguments_Throw()
     {
         using var response = CreateResponse("Link", "<https://a.example/x>; rel=next");
-        IApiResponse noResponse = null!;
+        var noResponse = NullArgument.Of<IApiResponse>();
 
         using (Assert.Multiple())
         {
             await Assert.That(() => noResponse.GetLink(Next)).Throws<ArgumentNullException>();
-            await Assert.That(() => ((IApiResponse)response).GetLink(null!)).Throws<ArgumentNullException>();
+            await Assert.That(() => ((IApiResponse)response).GetLink(NullArgument.Of<string>())).Throws<ArgumentNullException>();
         }
     }
 

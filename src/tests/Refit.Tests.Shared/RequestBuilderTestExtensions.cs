@@ -23,16 +23,17 @@ internal static class RequestBuilderTestExtensions
 
             return async paramList =>
             {
-                var task = (Task)factory(
+                var task = ReflectionResult.As<Task>(factory(
                     new(testHttpMessageHandler) { BaseAddress = new(baseAddress) },
-                    paramList)!;
+                    paramList));
                 if (task is Task<HttpRequestMessage> requestTask)
                 {
                     return await requestTask;
                 }
 
                 await task;
-                return testHttpMessageHandler.RequestMessage!;
+                return testHttpMessageHandler.RequestMessage
+                       ?? throw new InvalidOperationException("The handler did not receive a request.");
             };
         }
 
@@ -55,9 +56,9 @@ internal static class RequestBuilderTestExtensions
 
             return async paramList =>
             {
-                var task = (Task)factory(
+                var task = ReflectionResult.As<Task>(factory(
                     new(testHttpMessageHandler) { BaseAddress = new(baseAddress) },
-                    paramList)!;
+                    paramList));
                 try
                 {
                     await task;

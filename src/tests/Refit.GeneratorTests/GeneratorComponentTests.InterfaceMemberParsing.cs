@@ -197,7 +197,7 @@ public static partial class GeneratorComponentTests
                     }
                 }
                 """));
-            var shapes = compilation.GetTypeByMetadataName("ReturnShapes.IShapes`1")!;
+            var shapes = compilation.RequireType("ReturnShapes.IShapes`1");
             IMethodSymbol Method(string name) => shapes.GetMembers(name).OfType<IMethodSymbol>().First();
             await Assert.That(InterfaceMemberParsing.GetReturnTypeInfo(Method("SyncVoid"))).IsEqualTo(ReturnTypeInfo.SyncVoid);
 
@@ -242,8 +242,9 @@ public static partial class GeneratorComponentTests
                     Task Other();
                 }
                 """));
-            var overloads = compilation.GetTypeByMetadataName("Members.IOverloads")!;
-            var names = InterfaceMemberParsing.CollectMemberNames(overloads.GetMembers());
+            var overloads = compilation.GetTypeByMetadataName("Members.IOverloads");
+            var overloads2 = await Assert.That(overloads).IsNotNull();
+            var names = InterfaceMemberParsing.CollectMemberNames(overloads2.GetMembers());
 
             // The two "Do" overloads collapse to a single distinct name alongside "Other", in first-seen order.
             await Assert.That(names.Count).IsEqualTo(DistinctNameCount);

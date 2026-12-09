@@ -180,9 +180,9 @@ public static partial class GeneratorComponentTests
                 namespace Tasks { public sealed class ShallowMarker { } }
                 public sealed class RootMarker { }
                 """));
-            var deep = compilation.GetTypeByMetadataName("System.Threading.Tasks.DeepMarker")!;
-            var shallow = compilation.GetTypeByMetadataName("Tasks.ShallowMarker")!;
-            var root = compilation.GetTypeByMetadataName("RootMarker")!;
+            var deep = compilation.RequireType("System.Threading.Tasks.DeepMarker");
+            var shallow = compilation.RequireType("Tasks.ShallowMarker");
+            var root = compilation.RequireType("RootMarker");
 
             // An exact segment-for-segment match that consumes the whole dotted name and ends at the global namespace.
             await Assert.That(RequestParameterParsingHelpers.IsInNamespace(deep, "System.Threading.Tasks")).IsTrue();
@@ -197,13 +197,33 @@ public static partial class GeneratorComponentTests
             await Assert.That(RequestParameterParsingHelpers.IsInNamespace(root, "System")).IsFalse();
         }
 
+        /// <summary>Verifies resolving the request target of a method with no HTTP method attribute fails with the method named.</summary>
+        /// <returns>A task representing the asynchronous test.</returns>
+        [Test]
+        public async Task ResolveRequestTarget_MethodWithoutHttpAttribute_Throws()
+        {
+            var compilation = Fixture.CreateLibrary(CSharpSyntaxTree.ParseText("public interface IPlain { void Plain(); }"));
+            var httpMethodAttribute = compilation.RequireType("Refit.HttpMethodAttribute");
+            var context = new InterfaceGenerationContext(
+                [],
+                new GenerationOptionsModel(string.Empty, true, false),
+                new GenerationSymbolsModel(null, httpMethodAttribute, null, null, compilation, null, [], null),
+                new GenerationCapabilitiesModel(true, true, true, true),
+                new GenerationCachesModel([], [with(comparer: SymbolEqualityComparer.Default)], [with(comparer: SymbolEqualityComparer.Default)], [with(comparer: SymbolEqualityComparer.Default)]));
+            var method = compilation.RequireType("IPlain").GetMembers("Plain").OfType<IMethodSymbol>().Single();
+
+            await Assert.That(() => RequestParsing.ResolveRequestTarget(method, context))
+                .Throws<InvalidOperationException>()
+                .WithMessageContaining("'Plain' has no HTTP method attribute");
+        }
+
         /// <summary>Verifies URL-safe span formatting checks symbol availability, format strings, and special-type bounds.</summary>
         /// <returns>A task representing the asynchronous test.</returns>
         [Test]
         public async Task ComputeSpanFormattableTiers_ClassifiesSupportedTypesAndFormats()
         {
             var compilation = Fixture.CreateLibrary(CSharpSyntaxTree.ParseText(string.Empty));
-            var httpMethodAttribute = compilation.GetTypeByMetadataName("Refit.HttpMethodAttribute")!;
+            var httpMethodAttribute = compilation.RequireType("Refit.HttpMethodAttribute");
             var context = new InterfaceGenerationContext(
                 [],
                 new GenerationOptionsModel(string.Empty, true, false),
@@ -324,13 +344,13 @@ public static partial class GeneratorComponentTests
                 compilation.GetSpecialType(SpecialType.System_String),
                 compilation.GetSpecialType(SpecialType.System_Object),
                 compilation.GetSpecialType(SpecialType.System_Nullable_T),
-                compilation.GetTypeByMetadataName("SealedRec")!,
-                compilation.GetTypeByMetadataName("NonSealedRec")!,
-                compilation.GetTypeByMetadataName("BothInterfaces")!,
-                compilation.GetTypeByMetadataName("System.Collections.Generic.IEnumerable`1")!,
-                compilation.GetTypeByMetadataName("System.Collections.Generic.IAsyncEnumerable`1")!,
-                compilation.GetTypeByMetadataName("System.Collections.Generic.List`1")!,
-                compilation.GetTypeByMetadataName("IGen")!.GetMembers("M")
+                compilation.RequireType("SealedRec"),
+                compilation.RequireType("NonSealedRec"),
+                compilation.RequireType("BothInterfaces"),
+                compilation.RequireType("System.Collections.Generic.IEnumerable`1"),
+                compilation.RequireType("System.Collections.Generic.IAsyncEnumerable`1"),
+                compilation.RequireType("System.Collections.Generic.List`1"),
+                compilation.RequireType("IGen").GetMembers("M")
                     .OfType<IMethodSymbol>()
                     .Single()
                     .TypeParameters[0]);

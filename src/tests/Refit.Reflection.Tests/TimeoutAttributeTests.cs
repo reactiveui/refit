@@ -90,7 +90,7 @@ public sealed class TimeoutAttributeTests
         using var handler = new DelayingHttpMessageHandler(Timeout.InfiniteTimeSpan);
         using var client = HttpClientTestFactory.Create(handler, new(BaseAddress));
 
-        await Assert.That(() => (Task)factory(client, [])!).Throws<OperationCanceledException>();
+        await Assert.That(() => ReflectionResult.As<Task>(factory(client, []))).Throws<OperationCanceledException>();
     }
 
     /// <summary>Reflection: a value-returning method whose response outlasts its short timeout is canceled.</summary>
@@ -103,7 +103,7 @@ public sealed class TimeoutAttributeTests
         using var handler = new DelayingHttpMessageHandler(Timeout.InfiniteTimeSpan);
         using var client = HttpClientTestFactory.Create(handler, new(BaseAddress));
 
-        await Assert.That(() => (Task)factory(client, [])!).Throws<OperationCanceledException>();
+        await Assert.That(() => ReflectionResult.As<Task>(factory(client, []))).Throws<OperationCanceledException>();
     }
 
     /// <summary>Reflection: a value-returning method that responds under its timeout returns its content.</summary>
@@ -116,7 +116,7 @@ public sealed class TimeoutAttributeTests
         using var handler = new DelayingHttpMessageHandler(TimeSpan.Zero);
         using var client = HttpClientTestFactory.Create(handler, new(BaseAddress));
 
-        var result = await (Task<string?>)factory(client, [])!;
+        var result = await ReflectionResult.As<Task<string?>>(factory(client, []));
 
         await Assert.That(result).IsEqualTo("ok");
     }
@@ -133,6 +133,6 @@ public sealed class TimeoutAttributeTests
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
-        await Assert.That(() => (Task)factory(client, [cts.Token])!).Throws<OperationCanceledException>();
+        await Assert.That(() => ReflectionResult.As<Task>(factory(client, [cts.Token]))).Throws<OperationCanceledException>();
     }
 }

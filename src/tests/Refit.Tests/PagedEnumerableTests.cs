@@ -101,10 +101,11 @@ public partial class PagedEnumerableTests
             using (Assert.Multiple())
             {
                 await Assert.That(page.IsSuccessful).IsTrue();
-                await Assert.That(page.RequestMessage.RequestUri!.AbsolutePath).IsEqualTo("/offset/items");
+                await Assert.That(page.RequestMessage.RequestUri?.AbsolutePath).IsEqualTo("/offset/items");
             }
 
-            totals.Add(page.Content!.Total);
+            var content = await Assert.That(page.Content).IsNotNull();
+            totals.Add(content.Total);
         }
 
         await Assert.That(string.Join(",", totals)).IsEqualTo("7,7,7");
@@ -214,7 +215,7 @@ public partial class PagedEnumerableTests
                 calls++;
                 return Task.FromResult(token == 0 ? new CursorPage { Items = [new() { Id = 1 }] } : null);
             },
-            static page => page!.Items,
+            static page => page?.Items,
             static (_, token) => PageContinuation.To(token + 1));
 
         var collected = await CollectAsync(items);
@@ -243,7 +244,7 @@ public partial class PagedEnumerableTests
             }
         }).Throws<InvalidOperationException>();
 
-        await Assert.That(failure!.Message).IsEqualTo("bad continuation");
+        await Assert.That(failure?.Message).IsEqualTo("bad continuation");
         await Assert.That(Ids(collected)).IsEqualTo("1,2,3,4,5,6");
         await Assert.That(server.Requests.Count).IsEqualTo(RequestsThroughSecondPage);
     }
@@ -258,24 +259,24 @@ public partial class PagedEnumerableTests
         Func<CursorPage, string?, PageContinuation<string?>> next = static (page, _) => PageContinuation.To(page.NextCursor);
         Func<Uri?, CancellationToken, Task<CursorPage>> fetchLink = static (_, _) => Task.FromResult(new CursorPage());
         Func<CursorPage, Uri?> nextLink = static _ => null;
-        Func<string?, CancellationToken, Task<CursorPage>>? noFetch = null;
-        Func<CursorPage, IEnumerable<PagedItem>?>? noSelect = null;
-        Func<CursorPage, string?, PageContinuation<string?>>? noNext = null;
-        Func<CursorPage, Uri?>? noNextLink = null;
-        Func<CursorPage, string?>? noNextCursor = null;
-        Func<CursorPage, int, int?>? noNextOffset = null;
-        NextLinkOriginPolicy? noPolicy = null;
+        var noFetch = NullArgument.Of<Func<string?, CancellationToken, Task<CursorPage>>>();
+        var noSelect = NullArgument.Of<Func<CursorPage, IEnumerable<PagedItem>?>>();
+        var noNext = NullArgument.Of<Func<CursorPage, string?, PageContinuation<string?>>>();
+        var noNextLink = NullArgument.Of<Func<CursorPage, Uri?>>();
+        var noNextCursor = NullArgument.Of<Func<CursorPage, string?>>();
+        var noNextOffset = NullArgument.Of<Func<CursorPage, int, int?>>();
+        var noPolicy = NullArgument.Of<NextLinkOriginPolicy>();
         Func<int, CancellationToken, Task<CursorPage>> fetchOffset = static (_, _) => Task.FromResult(new CursorPage());
 
         using (Assert.Multiple())
         {
-            await Assert.That(() => PagedEnumerable.Create(noFetch!, select, next)).Throws<ArgumentNullException>();
-            await Assert.That(() => PagedEnumerable.Create(fetch, noSelect!, next)).Throws<ArgumentNullException>();
-            await Assert.That(() => PagedEnumerable.Create(fetch, select, noNext!)).Throws<ArgumentNullException>();
-            await Assert.That(() => PagedEnumerable.FromCursor(fetch, select, noNextCursor!)).Throws<ArgumentNullException>();
-            await Assert.That(() => PagedEnumerable.FromOffset(fetchOffset, select, noNextOffset!)).Throws<ArgumentNullException>();
-            await Assert.That(() => PagedEnumerable.FromLinks(noPolicy!, fetchLink, select, nextLink)).Throws<ArgumentNullException>();
-            await Assert.That(() => PagedEnumerable.FromLinks(SameOrigin, fetchLink, select, noNextLink!)).Throws<ArgumentNullException>();
+            await Assert.That(() => PagedEnumerable.Create(noFetch, select, next)).Throws<ArgumentNullException>();
+            await Assert.That(() => PagedEnumerable.Create(fetch, noSelect, next)).Throws<ArgumentNullException>();
+            await Assert.That(() => PagedEnumerable.Create(fetch, select, noNext)).Throws<ArgumentNullException>();
+            await Assert.That(() => PagedEnumerable.FromCursor(fetch, select, noNextCursor)).Throws<ArgumentNullException>();
+            await Assert.That(() => PagedEnumerable.FromOffset(fetchOffset, select, noNextOffset)).Throws<ArgumentNullException>();
+            await Assert.That(() => PagedEnumerable.FromLinks(noPolicy, fetchLink, select, nextLink)).Throws<ArgumentNullException>();
+            await Assert.That(() => PagedEnumerable.FromLinks(SameOrigin, fetchLink, select, noNextLink)).Throws<ArgumentNullException>();
         }
     }
 
@@ -331,8 +332,13 @@ public partial class PagedEnumerableTests
     /// <returns>The next offset, or <see langword="null"/> when the page was the last.</returns>
     private static int? NextOffset(ApiResponse<OffsetPage> response, int offset)
     {
-        var next = offset + response.Content!.Items.Count;
-        return next < response.Content.Total ? next : null;
+        if (response.Content is not { } page)
+        {
+            return null;
+        }
+
+        var next = offset + page.Items.Count;
+        return next < page.Total ? next : null;
     }
 
     /// <summary>Builds a cursor-paged sequence over the fixture client.</summary>

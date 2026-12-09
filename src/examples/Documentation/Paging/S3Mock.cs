@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text;
-using System.Web;
 using System.Xml.Linq;
 
 namespace Refit.Documentation.Paging;
@@ -34,15 +33,15 @@ internal static class S3Mock
     /// <returns>The XML response.</returns>
     internal static HttpResponseMessage Serve(HttpRequestMessage request)
     {
-        NameValueCollection query = HttpUtility.ParseQueryString(request.RequestUri!.Query);
-        int maxKeys = int.Parse(query["max-keys"]!, CultureInfo.InvariantCulture);
-        int start = string.IsNullOrEmpty(query["continuation-token"]) ? 0 : Decode(query["continuation-token"]!);
+        NameValueCollection query = MockQuery.Parse(request);
+        int maxKeys = MockQuery.RequiredInt(query, "max-keys");
+        int start = MockQuery.Optional(query, "continuation-token") is { } token ? Decode(token) : 0;
         int end = Math.Min(start + maxKeys, KeyCount);
         XNamespace ns = ListBucketResult.XmlNamespace;
 
         XElement root = new(
             ns + nameof(ListBucketResult),
-            new XElement(ns + nameof(ListBucketResult.Name), request.RequestUri.AbsolutePath.Trim('/')),
+            new XElement(ns + nameof(ListBucketResult.Name), MockQuery.RequestUri(request).AbsolutePath.Trim('/')),
             new XElement(ns + nameof(ListBucketResult.Prefix), query["prefix"]),
             new XElement(ns + nameof(ListBucketResult.KeyCount), end - start),
             new XElement(ns + nameof(ListBucketResult.MaxKeys), maxKeys),

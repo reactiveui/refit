@@ -37,7 +37,9 @@ public sealed class ReflectionQueryMapCachingTests
         using var client = HttpClientTestFactory.Create(handler, new(BaseAddress));
         var generated = RestService.ForGenerated<IReflectionCachingQueryApi>(client, new());
         _ = await generated.Flatten(query);
-        var generatedUri = handler.RequestMessage!.RequestUri!.PathAndQuery;
+        var requestMessage = await Assert.That(handler.RequestMessage).IsNotNull();
+        var requestUri = await Assert.That(requestMessage.RequestUri).IsNotNull();
+        var generatedUri = requestUri.PathAndQuery;
 
         var first = await new RequestBuilderImplementation<IReflectionCachingQueryApi>()
             .BuildRequestFactoryForMethod(nameof(IReflectionCachingQueryApi.Flatten))([query]);
@@ -45,8 +47,8 @@ public sealed class ReflectionQueryMapCachingTests
             .BuildRequestFactoryForMethod(nameof(IReflectionCachingQueryApi.Flatten))([query]);
 
         await Assert.That(generatedUri).IsEqualTo(ExpectedPathAndQuery);
-        await Assert.That(first.RequestUri!.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
-        await Assert.That(second.RequestUri!.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
+        await Assert.That(first.RequestUri?.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
+        await Assert.That(second.RequestUri?.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
     }
 
     /// <summary>Builds the canonical combined query model shared by the flattening assertions.</summary>

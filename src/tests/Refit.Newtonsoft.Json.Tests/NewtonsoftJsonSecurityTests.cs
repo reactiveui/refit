@@ -71,7 +71,7 @@ public sealed class NewtonsoftJsonSecurityTests
     public async Task GlobalSettingsFactoryReturningNullFallsBackToNewSettings()
     {
         var previous = JsonConvert.DefaultSettings;
-        JsonConvert.DefaultSettings = static () => null!;
+        JsonConvert.DefaultSettings = static () => NullArgument.Of<JsonSerializerSettings>();
 
         try
         {

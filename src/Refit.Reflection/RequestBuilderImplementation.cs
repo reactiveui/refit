@@ -202,26 +202,16 @@ internal partial class RequestBuilderImplementation : IRequestBuilder
         Type[] parameterTypes,
         Type[]? genericArgumentTypes)
     {
-        var isGeneric = genericArgumentTypes?.Length > 0;
+        var genericArity = genericArgumentTypes?.Length ?? 0;
         List<RestMethodInfoInternal>? possibleMethods = null;
 
         for (var i = 0; i < httpMethods.Count; i++)
         {
             var method = httpMethods[i];
-            if (method.MethodInfo.GetParameters().Length != parameterTypes.Length)
-            {
-                continue;
-            }
 
-            if (isGeneric)
-            {
-                if (!method.MethodInfo.IsGenericMethod
-                    || method.MethodInfo.GetGenericArguments().Length != genericArgumentTypes!.Length)
-                {
-                    continue;
-                }
-            }
-            else if (method.MethodInfo.IsGenericMethod)
+            // A non-generic method reports no generic arguments, so one arity check covers both shapes.
+            if (method.MethodInfo.GetParameters().Length != parameterTypes.Length
+                || method.MethodInfo.GetGenericArguments().Length != genericArity)
             {
                 continue;
             }
@@ -432,15 +422,15 @@ internal partial class RequestBuilderImplementation : IRequestBuilder
         string builderMethodName)
     {
         var builderMethodInfo = FindDeclaredMethod(builderMethodName);
-        var resultFunc = (MulticastDelegate?)
-            builderMethodInfo!.MakeGenericMethod(
-                    restMethod.ReturnResultType,
-                    restMethod.DeserializedResultType)
-                .Invoke(this, [restMethod]);
+        var resultFunc = InvokeDelegateBuilder<MulticastDelegate>(
+            builderMethodInfo.MakeGenericMethod(
+                restMethod.ReturnResultType,
+                restMethod.DeserializedResultType),
+            restMethod);
 
         // The array is explicit: DynamicInvoke takes 'params object?[]?', and its expanded form
         // packs (client, args) into a single argument array rather than forwarding them one-to-one.
-        return (client, args) => resultFunc!.DynamicInvoke([client, args]);
+        return (client, args) => resultFunc.DynamicInvoke([client, args]);
     }
 
     /// <summary>Builds a delegate for a method whose return type a registered <see cref="IReturnTypeAdapter{TReturn, TResult}"/> surfaces.</summary>
@@ -451,18 +441,31 @@ internal partial class RequestBuilderImplementation : IRequestBuilder
     internal Func<HttpClient, object[], object?> BuildAdapterFuncForMethod(RestMethodInfoInternal restMethod)
     {
         var builderMethodInfo = FindDeclaredMethod(nameof(BuildAdapterFuncForMethodGeneric));
-        return (Func<HttpClient, object[], object?>)
-            builderMethodInfo!.MakeGenericMethod(
-                    restMethod.ReturnResultType,
-                    restMethod.DeserializedResultType)
-                .Invoke(this, [restMethod])!;
+        return InvokeDelegateBuilder<Func<HttpClient, object[], object?>>(
+            builderMethodInfo.MakeGenericMethod(
+                restMethod.ReturnResultType,
+                restMethod.DeserializedResultType),
+            restMethod);
     }
+
+    /// <summary>Invokes a closed generic delegate builder on this instance.</summary>
+    /// <typeparam name="TDelegate">The delegate type the builder returns.</typeparam>
+    /// <param name="builder">The closed builder method.</param>
+    /// <param name="restMethod">The rest method to build a delegate for.</param>
+    /// <returns>The built delegate.</returns>
+    /// <exception cref="InvalidOperationException">The builder returned no delegate of the expected type.</exception>
+    internal TDelegate InvokeDelegateBuilder<TDelegate>(MethodInfo builder, RestMethodInfoInternal restMethod)
+        where TDelegate : Delegate =>
+        builder.Invoke(this, [restMethod]) as TDelegate
+        ?? throw new InvalidOperationException($"'{builder.Name}' returned no {typeof(TDelegate).Name}.");
 
     /// <summary>Builds an adapter invocation delegate for a method with known result and body types.</summary>
     /// <typeparam name="T">The result type the HTTP call materializes (the adapter's <c>TResult</c>).</typeparam>
     /// <typeparam name="TBody">The body type used for API responses.</typeparam>
     /// <param name="restMethod">The rest method to build a delegate for.</param>
     /// <returns>A delegate that returns the adapter's surfaced value.</returns>
+    /// <exception cref="InvalidOperationException">No registered adapter surfaces the method's return type.</exception>
+    /// <exception cref="MissingMethodException">The adapter interface has no <c>Adapt</c> method.</exception>
     [SuppressMessage(
         "Design",
         "SST2307:Generic method type parameters should be inferable from the parameters",
@@ -475,16 +478,18 @@ internal partial class RequestBuilderImplementation : IRequestBuilder
         var taskFunc = BuildCancellableTaskFuncForMethod<T, TBody>(restMethod);
 
         // This runs only when HasReturnTypeAdapter already matched an adapter for this exact return type and adapter
-        // set, so ResolveClosedAdapterType resolves the same match and never returns null here.
+        // set, so ResolveClosedAdapterType resolves the same match here.
         var adapterType = ReturnTypeAdapterResolver.ResolveClosedAdapterType(
-            restMethod.ReturnType,
-            restMethod.RefitSettings.ReturnTypeAdapters)!;
-        var adapter = Activator.CreateInstance(adapterType)!;
+                restMethod.ReturnType,
+                restMethod.RefitSettings.ReturnTypeAdapters)
+            ?? throw new InvalidOperationException($"No return-type adapter surfaces '{restMethod.ReturnType}'.");
+        var adapter = Activator.CreateInstance(adapterType);
 
         // The adapter implements IReturnTypeAdapter<ReturnType, T>; T is the inner result classified for it, so the
         // closed interface method matches the strongly typed invoke delegate built below.
         var adapterInterface = typeof(IReturnTypeAdapter<,>).MakeGenericType(restMethod.ReturnType, typeof(T));
-        var adaptMethod = adapterInterface.GetMethod(AdaptMethodName)!;
+        var adaptMethod = adapterInterface.GetMethod(AdaptMethodName)
+            ?? throw new MissingMethodException(adapterInterface.Name, AdaptMethodName);
 
         return (client, paramList) =>
         {
@@ -530,13 +535,11 @@ internal partial class RequestBuilderImplementation : IRequestBuilder
         }
 
         var syncFuncMi = FindDeclaredMethod(nameof(BuildGeneratedSyncFuncForMethodGeneric));
-        var func =
-            syncFuncMi!
-                .MakeGenericMethod(
-                    restMethod.ReturnResultType,
-                    restMethod.DeserializedResultType)
-                .Invoke(this, [restMethod]);
-        return (Func<HttpClient, object[], object?>)func!;
+        return InvokeDelegateBuilder<Func<HttpClient, object[], object?>>(
+            syncFuncMi.MakeGenericMethod(
+                restMethod.ReturnResultType,
+                restMethod.DeserializedResultType),
+            restMethod);
     }
 
     /// <summary>Builds a synchronous invocation delegate for a generated method with known result and body types.</summary>

@@ -65,7 +65,11 @@ internal static class AnalyzerSample
             compilation.Options.SpecificDiagnosticOptions.SetItem(queryDelimiter, ReportDiagnostic.Warn)));
 
         RefitInterfaceAnalyzer analyzer = new();
-        ImmutableArray<Diagnostic> diagnostics = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync();
+        ImmutableArray<Diagnostic> diagnostics =
+        [
+            .. await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(),
+            .. await DiagnoseAsync(CreateCraftedMetadataConsumer()),
+        ];
         foreach (DiagnosticDescriptor descriptor in analyzer.SupportedDiagnostics)
         {
             Check.Require(Contains(diagnostics, descriptor.Id), $"The sample must trigger {descriptor.Id}.");
@@ -95,5 +99,48 @@ internal static class AnalyzerSample
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Builds a client interface that inherits from a contract assembly whose metadata names a parameter with text that
+    /// is not a C# identifier. Source code cannot declare such a name, so RF017 only fires for a crafted reference.
+    /// </summary>
+    /// <returns>The consumer compilation.</returns>
+    private static CSharpCompilation CreateCraftedMetadataConsumer()
+    {
+        const string contractSource = """
+            namespace Contracts
+            {
+                public interface IContract
+                {
+                    [Refit.Get("/items")]
+                    System.Threading.Tasks.Task<string> GetAsync([Refit.Query] string Zq9Marker);
+                }
+            }
+            """;
+        const string consumerSource = """
+            internal interface IClient : Contracts.IContract
+            {
+                [Refit.Get("/own")]
+                System.Threading.Tasks.Task<string> OwnAsync();
+            }
+            """;
+
+        CSharpCompilation contract = CSharpCompilation.Create(
+            "CraftedContract",
+            [CSharpSyntaxTree.ParseText(contractSource, ToolingCompilation.ParseOptions)],
+            ToolingCompilation.References,
+            new(OutputKind.DynamicallyLinkedLibrary));
+        using MemoryStream image = new();
+        Check.Require(contract.Emit(image).Success, "The contract assembly compiles.");
+
+        // Metadata can hold any string. Rewrite the parameter name, at the same length, into text that would end the
+        // generated signature and start a new statement if it were written out.
+        byte[] bytes = image.ToArray();
+        int index = bytes.AsSpan().IndexOf("Zq9Marker"u8);
+        Check.Require(index >= 0, "The contract assembly holds the parameter name.");
+        "Zq9)Mark;"u8.CopyTo(bytes.AsSpan(index));
+
+        return ToolingCompilation.Create(consumerSource).AddReferences(MetadataReference.CreateFromImage(bytes));
     }
 }

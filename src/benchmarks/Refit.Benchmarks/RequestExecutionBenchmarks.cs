@@ -29,19 +29,19 @@ public class RequestExecutionBenchmarks
     private readonly int _timeoutMilliseconds = TimeoutMilliseconds;
 
     /// <summary>A cancellable source whose token seeds the linking benchmarks.</summary>
-    private CancellationTokenSource _sourceA = null!;
+    private CancellationTokenSource? _sourceA;
 
     /// <summary>A second cancellable source whose token seeds the both-cancellable linking benchmark.</summary>
-    private CancellationTokenSource _sourceB = null!;
+    private CancellationTokenSource? _sourceB;
 
     /// <summary>Response content advertising a server-sent-events media type.</summary>
-    private HttpContent _sseContent = null!;
+    private HttpContent? _sseContent;
 
     /// <summary>Response content advertising a JSON Lines media type.</summary>
-    private HttpContent _jsonLinesContent = null!;
+    private HttpContent? _jsonLinesContent;
 
     /// <summary>Response content advertising a plain JSON media type.</summary>
-    private HttpContent _jsonContent = null!;
+    private HttpContent? _jsonContent;
 
     /// <summary>Builds the cancellation sources and typed response content before the benchmarks run.</summary>
     [GlobalSetup]
@@ -58,11 +58,11 @@ public class RequestExecutionBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
-        _sourceA.Dispose();
-        _sourceB.Dispose();
-        _sseContent.Dispose();
-        _jsonLinesContent.Dispose();
-        _jsonContent.Dispose();
+        _sourceA?.Dispose();
+        _sourceB?.Dispose();
+        _sseContent?.Dispose();
+        _jsonLinesContent?.Dispose();
+        _jsonContent?.Dispose();
     }
 
     /// <summary>Resolves the effective token when both inputs can cancel (allocates and disposes a linked source).</summary>
@@ -71,7 +71,7 @@ public class RequestExecutionBenchmarks
     [BenchmarkCategory("Cancellation")]
     public int ResolveTokenBoth()
     {
-        var (token, linked) = GeneratedRequestRunner.ResolveRequestCancellationToken(_sourceA.Token, _sourceB.Token);
+        var (token, linked) = GeneratedRequestRunner.ResolveRequestCancellationToken(GlobalSetupState.Require(_sourceA).Token, GlobalSetupState.Require(_sourceB).Token);
         linked?.Dispose();
         return token.CanBeCanceled ? 1 : 0;
     }
@@ -82,7 +82,7 @@ public class RequestExecutionBenchmarks
     [BenchmarkCategory("Cancellation")]
     public int ResolveTokenSingle()
     {
-        var (token, linked) = GeneratedRequestRunner.ResolveRequestCancellationToken(_sourceA.Token, default);
+        var (token, linked) = GeneratedRequestRunner.ResolveRequestCancellationToken(GlobalSetupState.Require(_sourceA).Token, default);
         linked?.Dispose();
         return token.CanBeCanceled ? 1 : 0;
     }
@@ -93,7 +93,7 @@ public class RequestExecutionBenchmarks
     [BenchmarkCategory("Timeout")]
     public int CreateTimeoutTokenWith()
     {
-        var (token, timeoutSource) = RequestExecutionHelpers.CreateTimeoutToken(TimeoutMilliseconds, _sourceA.Token);
+        var (token, timeoutSource) = RequestExecutionHelpers.CreateTimeoutToken(TimeoutMilliseconds, GlobalSetupState.Require(_sourceA).Token);
         timeoutSource?.Dispose();
         return token.CanBeCanceled ? 1 : 0;
     }
@@ -104,7 +104,7 @@ public class RequestExecutionBenchmarks
     [BenchmarkCategory("Timeout")]
     public int CreateTimeoutTokenNone()
     {
-        var (token, timeoutSource) = RequestExecutionHelpers.CreateTimeoutToken(0, _sourceA.Token);
+        var (token, timeoutSource) = RequestExecutionHelpers.CreateTimeoutToken(0, GlobalSetupState.Require(_sourceA).Token);
         timeoutSource?.Dispose();
         return token.CanBeCanceled ? 1 : 0;
     }
@@ -124,19 +124,19 @@ public class RequestExecutionBenchmarks
     /// <returns>The detected format as an integer.</returns>
     [Benchmark]
     [BenchmarkCategory("StreamingFormat")]
-    public int DetectServerSentEvents() => (int)RequestExecutionHelpers.DetectStreamingFormat(_sseContent);
+    public int DetectServerSentEvents() => (int)RequestExecutionHelpers.DetectStreamingFormat(GlobalSetupState.Require(_sseContent));
 
     /// <summary>Detects the streaming frame format of a JSON Lines response.</summary>
     /// <returns>The detected format as an integer.</returns>
     [Benchmark]
     [BenchmarkCategory("StreamingFormat")]
-    public int DetectJsonLines() => (int)RequestExecutionHelpers.DetectStreamingFormat(_jsonLinesContent);
+    public int DetectJsonLines() => (int)RequestExecutionHelpers.DetectStreamingFormat(GlobalSetupState.Require(_jsonLinesContent));
 
     /// <summary>Detects the streaming frame format of a plain JSON response (the array default).</summary>
     /// <returns>The detected format as an integer.</returns>
     [Benchmark]
     [BenchmarkCategory("StreamingFormat")]
-    public int DetectJsonArray() => (int)RequestExecutionHelpers.DetectStreamingFormat(_jsonContent);
+    public int DetectJsonArray() => (int)RequestExecutionHelpers.DetectStreamingFormat(GlobalSetupState.Require(_jsonContent));
 
     /// <summary>Creates empty content advertising the given media type.</summary>
     /// <param name="mediaType">The media type to advertise.</param>

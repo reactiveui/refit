@@ -31,10 +31,10 @@ public class RequestBodyContentBenchmarks
     private readonly string _stringBody = "a raw request body payload";
 
     /// <summary>A JSON object body.</summary>
-    private User _user = null!;
+    private User? _user;
 
     /// <summary>A JSON Lines payload.</summary>
-    private List<FastItem> _items = null!;
+    private List<FastItem>? _items;
 
     /// <summary>Builds the payloads before the benchmarks run.</summary>
     [GlobalSetup]
@@ -44,7 +44,7 @@ public class RequestBodyContentBenchmarks
         _items = new(capacity: ItemCount);
         for (var i = 0; i < ItemCount; i++)
         {
-            _items.Add(new() { Id = i, Name = "name" });
+            GlobalSetupState.Require(_items).Add(new() { Id = i, Name = "name" });
         }
     }
 
@@ -55,7 +55,7 @@ public class RequestBodyContentBenchmarks
     [BenchmarkCategory("Json")]
     public int CreateJsonBodyDirect()
     {
-        using var content = _settings.ContentSerializer.ToHttpContent(_user);
+        using var content = _settings.ContentSerializer.ToHttpContent(GlobalSetupState.Require(_user));
         return MediaTypeLength(content);
     }
 
@@ -65,7 +65,7 @@ public class RequestBodyContentBenchmarks
     [BenchmarkCategory("Json")]
     public int CreateJsonBody()
     {
-        using var content = GeneratedRequestRunner.CreateBodyContent(_settings, _user, BodySerializationMethod.Default, false);
+        using var content = GeneratedRequestRunner.CreateBodyContent(_settings, GlobalSetupState.Require(_user), BodySerializationMethod.Default, false);
         return MediaTypeLength(content);
     }
 
@@ -85,7 +85,7 @@ public class RequestBodyContentBenchmarks
     [BenchmarkCategory("JsonLines")]
     public int CreateJsonLinesBody()
     {
-        using var content = GeneratedRequestRunner.CreateJsonLinesBodyContent(_settings, _items);
+        using var content = GeneratedRequestRunner.CreateJsonLinesBodyContent(_settings, GlobalSetupState.Require(_items));
         return MediaTypeLength(content);
     }
 

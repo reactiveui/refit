@@ -30,7 +30,8 @@ public sealed class SystemTextJsonContentSerializerTests
             List<(string? Id, string? Name)> actual = [];
             await foreach (var item in serializer.DeserializeStreamAsync<JsonLineRecord>(stream, format, cancellationToken))
             {
-                actual.Add((item!.Id, item.Name));
+                var item2 = await Assert.That(item).IsNotNull();
+                actual.Add((item2.Id, item2.Name));
             }
 
             await Assert.That(actual.SequenceEqual(values.Select(static value => (value.Id, value.Name)))).IsTrue();
@@ -49,7 +50,7 @@ public sealed class SystemTextJsonContentSerializerTests
                 using var content = serializer.ToHttpContent(source);
                 var restored = await serializer.FromHttpContentAsync<JsonLineRecord>(content, cancellationToken);
 
-                await Assert.That((restored!.Id, restored.Name)).IsEqualTo((id, name));
+                await Assert.That((restored?.Id, restored?.Name)).IsEqualTo((id, name));
             });
 
     /// <summary>Writes the independent framing used by each format.</summary>

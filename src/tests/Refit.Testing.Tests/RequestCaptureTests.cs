@@ -130,7 +130,7 @@ public sealed class RequestCaptureTests
         _ = await api.CreateUserResponse(new("carol"));
 
         var body = await handler.LastRequestBodyAsync<NewUser>();
-        await Assert.That(body!.Login).IsEqualTo("carol");
+        await Assert.That(body?.Login).IsEqualTo("carol");
     }
 
     /// <summary>Verifies a bounded capture exceeding the limit is reported as truncated when read.</summary>
@@ -176,7 +176,7 @@ public sealed class RequestCaptureTests
         _ = await client.SendAsync(request);
 
         var body = await handler.LastRequestBodyAsync<NewUser>();
-        await Assert.That(body!.Login).IsEqualTo("z");
+        await Assert.That(body?.Login).IsEqualTo("z");
     }
 
     /// <summary>Verifies a route that matches on the request body throws when the capture policy leaves the body unread.</summary>
@@ -365,7 +365,8 @@ public sealed class RequestCaptureTests
     private static async Task<HttpResponseMessage> ReadAndRecordAsync(HttpRequestMessage request, List<int> pulled, int[] pulledBeforeResponder)
     {
         pulledBeforeResponder[0] = pulled.Count;
-        _ = await request.Content!.ReadAsStringAsync();
+        var content = await Assert.That(request.Content).IsNotNull();
+        _ = await content.ReadAsStringAsync();
         return new(HttpStatusCode.OK);
     }
 
@@ -374,7 +375,8 @@ public sealed class RequestCaptureTests
     /// <returns>A status-200 response.</returns>
     private static async Task<HttpResponseMessage> DrainAsync(HttpRequestMessage request)
     {
-        _ = await request.Content!.ReadAsStringAsync();
+        var content = await Assert.That(request.Content).IsNotNull();
+        _ = await content.ReadAsStringAsync();
         return new(HttpStatusCode.OK);
     }
 

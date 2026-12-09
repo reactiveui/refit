@@ -83,7 +83,7 @@ internal static class RequestParameterParsingHelpers
     {
         foreach (var attributeData in methodSymbol.GetAttributes())
         {
-            if (attributeData.AttributeClass!.InheritsFromOrEquals(httpMethodAttribute))
+            if (attributeData.AttributeClass is { } attributeClass && attributeClass.InheritsFromOrEquals(httpMethodAttribute))
             {
                 return attributeData;
             }

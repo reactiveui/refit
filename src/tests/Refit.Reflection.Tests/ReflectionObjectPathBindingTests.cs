@@ -45,7 +45,7 @@ public sealed class ReflectionObjectPathBindingTests
         var second = await new RequestBuilderImplementation<IReflectionObjectPathApi>()
             .BuildRequestFactoryForMethod(nameof(IReflectionObjectPathApi.Detail))([request]);
 
-        await Assert.That(first.RequestUri!.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
-        await Assert.That(second.RequestUri!.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
+        await Assert.That(first.RequestUri?.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
+        await Assert.That(second.RequestUri?.PathAndQuery).IsEqualTo(ExpectedPathAndQuery);
     }
 }

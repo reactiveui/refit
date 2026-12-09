@@ -56,4 +56,21 @@ public class PageContinuationTests
             await Assert.That(continuation).IsEqualTo(PageContinuation<object?>.End);
         }
     }
+
+    /// <summary>Verifies only a continuation with a following page hands out a token.</summary>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [Test]
+    public async Task TryGetNext_ReturnsTheTokenOnlyWhenAPageFollows()
+    {
+        var hasNext = PageContinuation.To("page-2").TryGetNext(out var token);
+        var endHasNext = PageContinuation<string>.End.TryGetNext(out var endToken);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(hasNext).IsTrue();
+            await Assert.That(token).IsEqualTo("page-2");
+            await Assert.That(endHasNext).IsFalse();
+            await Assert.That(endToken).IsNull();
+        }
+    }
 }

@@ -2,8 +2,10 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Refit.Generator;
 
@@ -39,10 +41,10 @@ internal static class RequestBodyParsing
         HashSet<string> seen = [with(StringComparer.Ordinal)];
 
         // type is a concrete class/struct here (interfaces and the like are excluded upstream), so its base
-        // chain always reaches System.Object; the loop stops there and never dereferences a null BaseType.
-        for (var current = type;
-             current.SpecialType != SpecialType.System_Object;
-             current = current.BaseType!)
+        // chain reaches System.Object, where the loop stops.
+        for (ITypeSymbol? current = type;
+             current is not null && current.SpecialType != SpecialType.System_Object;
+             current = current.BaseType)
         {
             foreach (var member in current.GetMembers())
             {
@@ -50,6 +52,13 @@ internal static class RequestBodyParsing
                 if (member is not IPropertySymbol property || !IsReadableFormProperty(property) || !seen.Add(property.Name))
                 {
                     continue;
+                }
+
+                // The generated code reads each property by name, so a metadata name that is not a C# identifier sends
+                // the body to the run-time form map rather than into generated syntax.
+                if (!SyntaxFacts.IsValidIdentifier(property.Name))
+                {
+                    return null;
                 }
 
                 if (TryBuildFormFieldModel(property, path, context) is not { } field)
@@ -95,8 +104,8 @@ internal static class RequestBodyParsing
 
         if (TryGetFormDictionaryTypes(underlying, out var keyType, out var valueType))
         {
-            return RequestParameterKindParsing.IsSimpleType(keyType!, formattable)
-                   && TryBuildFormValueNode(valueType!, null, path, context) is { } valueNode
+            return RequestParameterKindParsing.IsSimpleType(keyType, formattable)
+                   && TryBuildFormValueNode(valueType, null, path, context) is { } valueNode
                 ? new(FormValueKind.Dictionary, canBeNull, isNullableValueType, null, false, valueNode, null)
                 : null;
         }
@@ -190,8 +199,8 @@ internal static class RequestBodyParsing
     /// <returns><see langword="true"/> for the generic dictionary interface or a type that also implements the non-generic <c>IDictionary</c>.</returns>
     internal static bool TryGetFormDictionaryTypes(
         ITypeSymbol type,
-        out ITypeSymbol? keyType,
-        out ITypeSymbol? valueType)
+        [NotNullWhen(true)] out ITypeSymbol? keyType,
+        [NotNullWhen(true)] out ITypeSymbol? valueType)
     {
         if (!QueryObjectPropertyParsing.TryGetDictionaryTypes(type, out keyType, out valueType))
         {
@@ -220,7 +229,7 @@ internal static class RequestBodyParsing
     /// <returns><see langword="true"/> when the type is an enumerable the run-time form map would join or repeat.</returns>
     internal static bool TryGetFormCollectionElementType(
         ITypeSymbol type,
-        out ITypeSymbol? elementType)
+        [NotNullWhen(true)] out ITypeSymbol? elementType)
     {
         if (QueryParameterParsing.TryGetEnumerableElementType(type, out elementType))
         {
@@ -335,7 +344,7 @@ internal static class RequestBodyParsing
 
         foreach (var attribute in property.GetAttributes())
         {
-            switch (attribute.AttributeClass!.ToDisplayString())
+            switch (attribute.AttributeClass?.ToDisplayString())
             {
                 case "Refit.AliasAsAttribute":
                 {
@@ -445,9 +454,9 @@ internal static class RequestBodyParsing
         foreach (var argument in attribute.ConstructorArguments)
         {
             // The only enum-typed constructor argument a [Query] attribute accepts is CollectionFormat.
-            if (argument.Kind == TypedConstantKind.Enum)
+            if (argument is { Kind: TypedConstantKind.Enum, Value: int enumValue })
             {
-                collectionFormatValue = (int)argument.Value!;
+                collectionFormatValue = enumValue;
             }
             else if (argument.Value is string stringValue)
             {
@@ -489,17 +498,17 @@ internal static class RequestBodyParsing
             {
                 data = data with { Format = formatValue };
             }
-            else if (named.Key == "CollectionFormat")
+            else if (named is { Key: "CollectionFormat", Value.Value: int collectionFormat })
             {
-                data = data with { CollectionFormatValue = (int)named.Value.Value! };
+                data = data with { CollectionFormatValue = collectionFormat };
             }
-            else if (named.Key == "SerializeNull")
+            else if (named is { Key: "SerializeNull", Value.Value: bool serializeNull })
             {
-                data = data with { SerializeNull = (bool)named.Value.Value! };
+                data = data with { SerializeNull = serializeNull };
             }
-            else if (named.Key == "TreatAsString")
+            else if (named is { Key: "TreatAsString", Value.Value: bool treatAsString })
             {
-                data = data with { TreatAsString = (bool)named.Value.Value! };
+                data = data with { TreatAsString = treatAsString };
             }
         }
 
@@ -541,13 +550,13 @@ internal static class RequestBodyParsing
                 continue;
             }
 
-            if (named.Key == "Compression")
+            if (named is { Key: "Compression", Value.Value: int compressionValue })
             {
-                compression = RequestParameterParsingHelpers.GetRequestCompressionName((int)named.Value.Value!);
+                compression = RequestParameterParsingHelpers.GetRequestCompressionName(compressionValue);
             }
-            else if (named.Key == "CompressionLevel")
+            else if (named is { Key: "CompressionLevel", Value.Value: int levelValue })
             {
-                compressionLevel = RequestParameterParsingHelpers.GetCompressionLevelName((int)named.Value.Value!);
+                compressionLevel = RequestParameterParsingHelpers.GetCompressionLevelName(levelValue);
             }
         }
 
@@ -570,9 +579,9 @@ internal static class RequestBodyParsing
         out string methodName)
     {
         // The only enum-typed constructor argument a [Body] attribute accepts is BodySerializationMethod.
-        if (argument.Kind == TypedConstantKind.Enum)
+        if (argument is { Kind: TypedConstantKind.Enum, Value: int enumValue })
         {
-            methodName = RequestParameterParsingHelpers.GetBodySerializationMethodName((int)argument.Value!);
+            methodName = RequestParameterParsingHelpers.GetBodySerializationMethodName(enumValue);
             return true;
         }
 

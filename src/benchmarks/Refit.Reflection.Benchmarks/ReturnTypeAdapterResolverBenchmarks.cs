@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -35,15 +36,15 @@ public class ReturnTypeAdapterResolverBenchmarks
     private readonly Type _genericAdapterDefinition = typeof(ReflectionResultAdapter<>);
 
     /// <summary>The adapter's declared open-constructed wrapper return type.</summary>
-    private Type _templateReturn = null!;
+    private Type? _templateReturn;
 
     /// <summary>Resolves the adapter's template return type before the benchmarks run.</summary>
     [GlobalSetup]
     public void Setup()
     {
-        var adapterInterface = Array.Find(
+        var adapterInterface = GlobalSetupState.Require(Array.Find(
             _genericAdapterDefinition.GetInterfaces(),
-            static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IReturnTypeAdapter<,>))!;
+            static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IReturnTypeAdapter<,>)));
         _templateReturn = adapterInterface.GetGenericArguments()[0];
     }
 
@@ -87,5 +88,5 @@ public class ReturnTypeAdapterResolverBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public bool TryMapTypeArguments() =>
-        ReturnTypeAdapterResolver.TryMapTypeArguments(_templateReturn, _matchingReturnType, out _);
+        ReturnTypeAdapterResolver.TryMapTypeArguments(GlobalSetupState.Require(_templateReturn), _matchingReturnType, out _);
 }

@@ -60,13 +60,13 @@ public class RequestPathBuildingBenchmarks
     private readonly int[] _ids = [1, 2, 3, 4, 5, 6, 7, 8];
 
     /// <summary>Settings using the pristine default formatters.</summary>
-    private RefitSettings _settings = null!;
+    private RefitSettings? _settings;
 
     /// <summary>Settings using a snake_case key formatter, forcing the formatted query-key path.</summary>
-    private RefitSettings _snakeSettings = null!;
+    private RefitSettings? _snakeSettings;
 
     /// <summary>The HTTP client whose base address relative URIs are assembled against.</summary>
-    private HttpClient _client = null!;
+    private HttpClient? _client;
 
     /// <summary>The computed placeholder range for the span template.</summary>
     private (int StartIdx, int EndIdx) _spanRange;
@@ -92,7 +92,7 @@ public class RequestPathBuildingBenchmarks
     /// <summary>Disposes the HTTP client.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [GlobalCleanup]
-    public void Cleanup() => _client.Dispose();
+    public void Cleanup() => _client?.Dispose();
 
     /// <summary>Substitutes a single escaped placeholder through the span overload.</summary>
     /// <returns>The built path length.</returns>
@@ -124,7 +124,7 @@ public class RequestPathBuildingBenchmarks
     [Benchmark]
     [BenchmarkCategory("Path")]
     public int RoundTripEscapePath() =>
-        GeneratedRequestRunner.RoundTripEscapePath(_catchAllValue, _settings, GeneratedParameterAttributeProvider.Empty, typeof(string)).Length;
+        GeneratedRequestRunner.RoundTripEscapePath(_catchAllValue, GlobalSetupState.Require(_settings), GeneratedParameterAttributeProvider.Empty, typeof(string)).Length;
 
     /// <summary>Assembles a relative URI under RFC 3986 resolution.</summary>
     /// <returns>The relative URI string length.</returns>
@@ -132,7 +132,7 @@ public class RequestPathBuildingBenchmarks
     [Benchmark]
     [BenchmarkCategory("Uri")]
     public int BuildRelativeUriRfc() =>
-        GeneratedRequestRunner.BuildRelativeUri(_client, "/users/42", UrlResolutionMode.Rfc3986).OriginalString.Length;
+        GeneratedRequestRunner.BuildRelativeUri(GlobalSetupState.Require(_client), "/users/42", UrlResolutionMode.Rfc3986).OriginalString.Length;
 
     /// <summary>Assembles a relative URI under legacy base-address merging.</summary>
     /// <returns>The relative URI string length.</returns>
@@ -140,21 +140,21 @@ public class RequestPathBuildingBenchmarks
     [Benchmark]
     [BenchmarkCategory("Uri")]
     public int BuildRelativeUriLegacy() =>
-        GeneratedRequestRunner.BuildRelativeUri(_client, "/users/42", UrlResolutionMode.RefitLegacy).OriginalString.Length;
+        GeneratedRequestRunner.BuildRelativeUri(GlobalSetupState.Require(_client), "/users/42", UrlResolutionMode.RefitLegacy).OriginalString.Length;
 
     /// <summary>Composes a query key through the pristine default (no key formatter) fast path.</summary>
     /// <returns>The composed key length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Key")]
-    public int BuildQueryKeyDefault() => GeneratedRequestRunner.BuildQueryKey(_settings, "FirstName", null, null).Length;
+    public int BuildQueryKeyDefault() => GeneratedRequestRunner.BuildQueryKey(GlobalSetupState.Require(_settings), "FirstName", null, null).Length;
 
     /// <summary>Composes a query key through the snake_case key formatter.</summary>
     /// <returns>The composed key length.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     [BenchmarkCategory("Key")]
-    public int BuildQueryKeyFormatted() => GeneratedRequestRunner.BuildQueryKey(_snakeSettings, "FirstName", null, null).Length;
+    public int BuildQueryKeyFormatted() => GeneratedRequestRunner.BuildQueryKey(GlobalSetupState.Require(_snakeSettings), "FirstName", null, null).Length;
 
     /// <summary>Formats an integer value with the invariant culture, without boxing.</summary>
     /// <returns>The formatted value length.</returns>
@@ -186,7 +186,7 @@ public class RequestPathBuildingBenchmarks
         var builder = new GeneratedQueryStringBuilder("/search");
         GeneratedRequestRunner.AddFormattedCollectionProperty(
             ref builder,
-            _settings,
+            GlobalSetupState.Require(_settings),
             _ids,
             "ids",
             CollectionFormat.Csv,
@@ -204,7 +204,7 @@ public class RequestPathBuildingBenchmarks
         var builder = new GeneratedQueryStringBuilder("/search");
         GeneratedRequestRunner.AddFormattedCollectionProperty(
             ref builder,
-            _settings,
+            GlobalSetupState.Require(_settings),
             _ids,
             "ids",
             CollectionFormat.Multi,

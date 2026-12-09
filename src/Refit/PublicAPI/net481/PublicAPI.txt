@@ -371,7 +371,7 @@ public sealed class HeaderCollectionAttribute : System.Attribute
 [System.Diagnostics.DebuggerDisplay("{Headers}")]
 public sealed class HeadersAttribute : System.Attribute
 {
-    public HeadersAttribute(params string[] headers) { }
+    public HeadersAttribute(params string[]? headers) { }
     public string[] Headers { get; }
 }
 [System.Diagnostics.DebuggerDisplay("{Method}")]
@@ -619,7 +619,7 @@ public sealed class PagedAttribute : System.Attribute
 public static class PagedEnumerable
 {
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static Refit.PagedEnumerable<TPage, TItem> Create<TPage, TItem, TToken>(System.Func<TToken, System.Threading.CancellationToken, System.Threading.Tasks.Task<TPage>> fetch, System.Func<TPage, System.Collections.Generic.IEnumerable<TItem>?> items, System.Func<TPage, TToken, Refit.PageContinuation<TToken>> next) { }
+    public static Refit.PagedEnumerable<TPage, TItem> Create<TPage, TItem, TToken>(System.Func<TToken?, System.Threading.CancellationToken, System.Threading.Tasks.Task<TPage>> fetch, System.Func<TPage, System.Collections.Generic.IEnumerable<TItem>?> items, System.Func<TPage, TToken?, Refit.PageContinuation<TToken?>> next) { }
     public static Refit.PagedEnumerable<TPage, TItem> Create<TPage, TItem, TToken>(TToken first, System.Func<TToken, System.Threading.CancellationToken, System.Threading.Tasks.Task<TPage>> fetch, System.Func<TPage, System.Collections.Generic.IEnumerable<TItem>?> items, System.Func<TPage, TToken, Refit.PageContinuation<TToken>> next) { }
     public static Refit.PagedEnumerable<TPage, TItem> FromCursor<TPage, TItem>(System.Func<string?, System.Threading.CancellationToken, System.Threading.Tasks.Task<TPage>> fetch, System.Func<TPage, System.Collections.Generic.IEnumerable<TItem>?> items, System.Func<TPage, string?> nextCursor) { }
     public static Refit.PagedEnumerable<TPage, TItem> FromLinks<TPage, TItem>(Refit.NextLinkOriginPolicy originPolicy, System.Func<System.Uri?, System.Threading.CancellationToken, System.Threading.Tasks.Task<TPage>> fetch, System.Func<TPage, System.Collections.Generic.IEnumerable<TItem>?> items, System.Func<TPage, System.Uri?> nextLink) { }
@@ -701,11 +701,11 @@ public sealed class QueryAttribute : System.Attribute
 {
     public QueryAttribute() { }
     public QueryAttribute(Refit.CollectionFormat collectionFormat) { }
-    public QueryAttribute(string delimiter) { }
+    public QueryAttribute(string? delimiter) { }
     public QueryAttribute(string delimiter, string prefix) { }
     public QueryAttribute(string delimiter, string prefix, string format) { }
     public Refit.CollectionFormat CollectionFormat { get; set; }
-    public string Delimiter { get; }
+    public string? Delimiter { get; }
     public string? Format { get; set; }
     public bool IsCollectionFormatSpecified { get; }
     public string? Name { get; set; }
@@ -797,6 +797,7 @@ public class RefitSettings
     public Refit.RequestCompression RequestCompression { get; set; }
     public System.IO.Compression.CompressionLevel RequestCompressionLevel { get; set; }
     public Refit.RefitRequestsSettings Requests { get; }
+    public System.TimeSpan? ResponseBodyTimeout { get; set; }
     public System.Collections.Generic.IList<System.Type> ReturnTypeAdapters { get; }
     public Refit.RefitSerializationSettings Serialization { get; }
     public System.Func<System.Net.Http.HttpRequestMessage, System.Exception, System.Threading.CancellationToken, System.Exception> TransportExceptionFactory { get; set; }

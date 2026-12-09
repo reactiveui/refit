@@ -56,7 +56,7 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<InvalidOperationException>();
 
-        await Assert.That(exception!.Message).IsEqualTo("BaseAddress must be set on the HttpClient instance");
+        await Assert.That(exception?.Message).IsEqualTo("BaseAddress must be set on the HttpClient instance");
     }
 
     /// <summary>Verifies that generated response handling uses the configured exception factory for non-wrapper results.</summary>
@@ -107,9 +107,10 @@ public partial class GeneratedRequestRunnerTests
             bufferBody: false,
             CancellationToken.None);
 
-        await Assert.That(result!.IsReceived).IsFalse();
-        await Assert.That(result.HasRequestError(out var error)).IsTrue();
-        await Assert.That(error!.InnerException).IsTypeOf<HttpRequestException>();
+        var response = await Assert.That(result).IsNotNull();
+        await Assert.That(response.IsReceived).IsFalse();
+        await Assert.That(response.HasRequestError(out var error)).IsTrue();
+        await Assert.That(error?.InnerException).IsTypeOf<HttpRequestException>();
     }
 
     /// <summary>Verifies that generated response handling throws transport failures for non-wrapper results.</summary>
@@ -134,7 +135,7 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<ApiRequestException>();
 
-        await Assert.That(exception!.InnerException).IsTypeOf<HttpRequestException>();
+        await Assert.That(exception?.InnerException).IsTypeOf<HttpRequestException>();
     }
 
     /// <summary>Verifies that API response results carry response factory errors without deserializing.</summary>
@@ -159,9 +160,10 @@ public partial class GeneratedRequestRunnerTests
             bufferBody: false,
             CancellationToken.None);
 
-        await Assert.That(result!.IsSuccessStatusCode).IsFalse();
-        await Assert.That(result.HasResponseError(out var error)).IsTrue();
-        await Assert.That(error!.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        var response = await Assert.That(result).IsNotNull();
+        await Assert.That(response.IsSuccessStatusCode).IsFalse();
+        await Assert.That(response.HasResponseError(out var error)).IsTrue();
+        await Assert.That(error?.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(serializer.DeserializeCallCount).IsEqualTo(0);
     }
 
@@ -188,9 +190,9 @@ public partial class GeneratedRequestRunnerTests
             bufferBody: false,
             CancellationToken.None);
 
-        await Assert.That(result!.IsSuccessful).IsTrue();
-        await Assert.That(result.Content).IsNull();
-        await Assert.That(result.Error).IsNull();
+        await Assert.That(result?.IsSuccessful).IsTrue();
+        await Assert.That(result?.Content).IsNull();
+        await Assert.That(result?.Error).IsNull();
     }
 
     /// <summary>Verifies that non-wrapper deserialization exceptions can be replaced by the configured factory.</summary>
@@ -247,8 +249,8 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<ApiException>();
 
-        await Assert.That(thrown!.Message).IsEqualTo("An error occured deserializing the response.");
-        await Assert.That(thrown.InnerException).IsTypeOf<FormatException>();
+        await Assert.That(thrown?.Message).IsEqualTo("An error occured deserializing the response.");
+        await Assert.That(thrown?.InnerException).IsTypeOf<FormatException>();
     }
 
     /// <summary>Verifies cancellation-triggered deserialization exceptions are rethrown directly.</summary>
@@ -359,7 +361,7 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<InvalidOperationException>();
 
-        await Assert.That(exception!.Message).IsEqualTo("BaseAddress must be set on the HttpClient instance");
+        await Assert.That(exception?.Message).IsEqualTo("BaseAddress must be set on the HttpClient instance");
     }
 
     /// <summary>Verifies that when response buffering fails on a single-read stream and the serializer
@@ -389,8 +391,8 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<ApiException>();
 
-        await Assert.That(thrown!.InnerException).IsTypeOf<HttpRequestException>();
-        await Assert.That(thrown.InnerException!.InnerException).IsSameReferenceAs(transportFailure);
+        await Assert.That(thrown?.InnerException).IsTypeOf<HttpRequestException>();
+        await Assert.That(thrown?.InnerException?.InnerException).IsSameReferenceAs(transportFailure);
     }
 
     /// <summary>Verifies that with the response size limit turned off, a failed best-effort buffer is surfaced when
@@ -419,8 +421,8 @@ public partial class GeneratedRequestRunnerTests
                     CancellationToken.None))
             .ThrowsExactly<ApiException>();
 
-        await Assert.That(thrown!.InnerException).IsTypeOf<HttpRequestException>();
-        await Assert.That(thrown.InnerException!.InnerException).IsSameReferenceAs(transportFailure);
+        await Assert.That(thrown?.InnerException).IsTypeOf<HttpRequestException>();
+        await Assert.That(thrown?.InnerException?.InnerException).IsSameReferenceAs(transportFailure);
     }
 
     /// <summary>Verifies that when response buffering fails on a single-read stream for an
@@ -447,9 +449,9 @@ public partial class GeneratedRequestRunnerTests
             bufferBody: false,
             CancellationToken.None);
 
-        await Assert.That(result!.Error).IsNotNull();
-        await Assert.That(result.Error!.InnerException).IsTypeOf<HttpRequestException>();
-        await Assert.That(result.Error.InnerException!.InnerException).IsSameReferenceAs(transportFailure);
+        await Assert.That(result?.Error).IsNotNull();
+        await Assert.That(result?.Error?.InnerException).IsTypeOf<HttpRequestException>();
+        await Assert.That(result?.Error?.InnerException?.InnerException).IsSameReferenceAs(transportFailure);
     }
 
     /// <summary>Verifies that if best-effort buffering fails and caller cancellation then occurs during deserialization,

@@ -35,7 +35,7 @@ public class SystemTextJsonContentSerializerTypeInfoTests
         using var content = Serializer.ToHttpContent(Item, ItemInfo);
 
         await Assert.That(await content.ReadAsStringAsync()).IsEqualTo(ItemJson);
-        await Assert.That(content.Headers.ContentType!.MediaType).IsEqualTo("application/json");
+        await Assert.That(content.Headers.ContentType?.MediaType).IsEqualTo("application/json");
     }
 
     /// <summary>Verifies the buffered writer produces UTF-8 JSON held in a byte array.</summary>
@@ -46,7 +46,7 @@ public class SystemTextJsonContentSerializerTypeInfoTests
         using var content = Serializer.ToHttpContentSynchronous(Item, ItemInfo);
 
         await Assert.That(content).IsTypeOf<ByteArrayContent>();
-        await Assert.That(content.Headers.ContentType!.CharSet).IsEqualTo("utf-8");
+        await Assert.That(content.Headers.ContentType?.CharSet).IsEqualTo("utf-8");
         await Assert.That(await content.ReadAsStringAsync()).IsEqualTo(ItemJson);
     }
 
@@ -57,7 +57,7 @@ public class SystemTextJsonContentSerializerTypeInfoTests
     {
         using var content = Serializer.ToStreamingHttpContent(Item, ItemInfo);
 
-        await Assert.That(content.Headers.ContentType!.CharSet).IsEqualTo("utf-8");
+        await Assert.That(content.Headers.ContentType?.CharSet).IsEqualTo("utf-8");
         await Assert.That(await content.ReadAsStringAsync()).IsEqualTo(ItemJson);
     }
 
@@ -94,7 +94,8 @@ public class SystemTextJsonContentSerializerTypeInfoTests
 
         await foreach (var item in Serializer.DeserializeStreamAsync(stream, format, ItemInfo, CancellationToken.None))
         {
-            read.Add(item!);
+            var item2 = await Assert.That(item).IsNotNull();
+            read.Add(item2);
         }
 
         await Assert.That(read).IsEquivalentTo([Item, SecondItem]);
@@ -109,15 +110,15 @@ public class SystemTextJsonContentSerializerTypeInfoTests
         using var content = new StringContent(ItemJson);
         await using var stream = new MemoryStream();
 
-        await Assert.That(() => serializer.ToHttpContent(Item, null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.ToHttpContentSynchronous(Item, null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.ToStreamingHttpContent(Item, null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.DeserializeFromString<InventoryItem>(ItemJson, null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.DeserializeFromString(null!, ItemInfo)).Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.FromHttpContentAsync<InventoryItem>(content, null!, CancellationToken.None))
+        await Assert.That(() => serializer.ToHttpContent(Item, NullArgument.Of<JsonTypeInfo<InventoryItem>>())).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.ToHttpContentSynchronous(Item, NullArgument.Of<JsonTypeInfo<InventoryItem>>())).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.ToStreamingHttpContent(Item, NullArgument.Of<JsonTypeInfo<InventoryItem>>())).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.DeserializeFromString(ItemJson, NullArgument.Of<JsonTypeInfo<InventoryItem>>())).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.DeserializeFromString(NullArgument.Of<string>(), ItemInfo)).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.FromHttpContentAsync(content, NullArgument.Of<JsonTypeInfo<InventoryItem>>(), CancellationToken.None))
             .Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.FromHttpContentAsync(null!, ItemInfo, CancellationToken.None)).Throws<ArgumentNullException>();
-        await Assert.That(() => serializer.DeserializeStreamAsync<InventoryItem>(stream, StreamingContentFormat.JsonArray, null!, CancellationToken.None))
+        await Assert.That(() => serializer.FromHttpContentAsync(NullArgument.Of<HttpContent>(), ItemInfo, CancellationToken.None)).Throws<ArgumentNullException>();
+        await Assert.That(() => serializer.DeserializeStreamAsync(stream, StreamingContentFormat.JsonArray, NullArgument.Of<JsonTypeInfo<InventoryItem>>(), CancellationToken.None))
             .Throws<ArgumentNullException>();
     }
 }

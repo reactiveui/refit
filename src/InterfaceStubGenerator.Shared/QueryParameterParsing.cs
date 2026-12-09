@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Refit.Generator;
 
@@ -86,7 +87,7 @@ internal static class QueryParameterParsing
     /// <param name="attributeClass">The attribute class symbol.</param>
     /// <param name="attributeMetadataName">The attribute's metadata name inside the <c>Refit</c> namespace.</param>
     /// <returns><see langword="true"/> when the attribute matches.</returns>
-    internal static bool IsRefitAttribute(INamedTypeSymbol? attributeClass, string attributeMetadataName) =>
+    internal static bool IsRefitAttribute([NotNullWhen(true)] INamedTypeSymbol? attributeClass, string attributeMetadataName) =>
         attributeClass is not null
         && attributeClass.Name == attributeMetadataName
         && attributeClass.ContainingNamespace is { Name: "Refit", ContainingNamespace.IsGlobalNamespace: true };
@@ -156,7 +157,7 @@ internal static class QueryParameterParsing
         string urlName,
         INamedTypeSymbol? formattableSymbol,
         in InterfaceGenerationContext context,
-        out QueryParameterModel? query)
+        [NotNullWhen(true)] out QueryParameterModel? query)
     {
         var data = ParseParameterQueryData(parameter);
         if (data.Name is not null && FindParameterAttribute(parameter, AliasAsAttributeDisplayName) is null)
@@ -282,12 +283,12 @@ internal static class QueryParameterParsing
         INamedTypeSymbol? formattableSymbol,
         in InterfaceGenerationContext context) =>
         TryGetEnumerableElementType(type, out var elementType) && RequestParameterKindParsing.IsSimpleType(
-            elementType!,
+            elementType,
             formattableSymbol)
             ? new(
                 urlName,
                 QueryParameterShape.Collection,
-                new QueryValueRenderingModel(false, preEncoded, data.CollectionFormatValue, CanElementBeNull(elementType!), BuildValueFormat(elementType!, format, formattableSymbol, context)),
+                new QueryValueRenderingModel(false, preEncoded, data.CollectionFormatValue, CanElementBeNull(elementType), BuildValueFormat(elementType, format, formattableSymbol, context)),
                 null,
                 null,
                 null,
@@ -312,7 +313,7 @@ internal static class QueryParameterParsing
         {
             if (member is IFieldSymbol { HasConstantValue: true, Name: IndexedMemberName } field)
             {
-                return (int)field.ConstantValue!;
+                return (int)field.ConstantValue;
             }
         }
 
@@ -347,17 +348,17 @@ internal static class QueryParameterParsing
         if (!TryGetEnumerableElementType(
                 parameter.Type,
                 out var elementType)
-            || RequestParameterKindParsing.IsSimpleType(elementType!, formattableSymbol))
+            || RequestParameterKindParsing.IsSimpleType(elementType, formattableSymbol))
         {
             return null;
         }
 
-        return QueryObjectPropertyParsing.TryBuildQueryObjectProperties(elementType!, null, formattableSymbol, context) is not { } elementProperties
+        return QueryObjectPropertyParsing.TryBuildQueryObjectProperties(elementType, null, formattableSymbol, context) is not { } elementProperties
             ? null
             : new(
                 urlName,
                 QueryParameterShape.IndexedCollection,
-                new QueryValueRenderingModel(false, preEncoded, data.CollectionFormatValue, CanElementBeNull(elementType!), BuildValueFormat(elementType!, format, formattableSymbol, context)),
+                new QueryValueRenderingModel(false, preEncoded, data.CollectionFormatValue, CanElementBeNull(elementType), BuildValueFormat(elementType, format, formattableSymbol, context)),
                 elementProperties,
                 null,
                 null,
@@ -442,22 +443,22 @@ internal static class QueryParameterParsing
                 type,
                 out var keyType,
                 out var valueType)
-            || !RequestParameterKindParsing.IsSimpleType(keyType!, formattableSymbol))
+            || !RequestParameterKindParsing.IsSimpleType(keyType, formattableSymbol))
         {
             return null;
         }
 
-        var valueProperties = QueryObjectPropertyParsing.ResolveDictionaryValueProperties(valueType!, format, formattableSymbol, context, out var valueInlineable);
+        var valueProperties = QueryObjectPropertyParsing.ResolveDictionaryValueProperties(valueType, format, formattableSymbol, context, out var valueInlineable);
         return valueInlineable
             ? new(
                 urlName,
                 QueryParameterShape.Dictionary,
-                new QueryValueRenderingModel(false, preEncoded, null, false, BuildValueFormat(valueType!, format, formattableSymbol, context)),
+                new QueryValueRenderingModel(false, preEncoded, null, false, BuildValueFormat(valueType, format, formattableSymbol, context)),
                 null,
                 new(
-                    AssemblyAliasQualification.QualifyType(keyType!, context),
-                    BuildValueFormat(keyType!, null, formattableSymbol, context),
-                    CanElementBeNull(valueType!),
+                    AssemblyAliasQualification.QualifyType(keyType, context),
+                    BuildValueFormat(keyType, null, formattableSymbol, context),
+                    CanElementBeNull(valueType),
                     parameterPrefixSegment,
                     valueProperties),
                 null,
@@ -487,7 +488,7 @@ internal static class QueryParameterParsing
             ? new(
                 string.Empty,
                 QueryParameterShape.FlagCollection,
-                new QueryValueRenderingModel(false, preEncoded, null, CanElementBeNull(elementType!), BuildValueFormat(elementType!, format, formattableSymbol, context)),
+                new QueryValueRenderingModel(false, preEncoded, null, CanElementBeNull(elementType), BuildValueFormat(elementType, format, formattableSymbol, context)),
                 null,
                 null,
                 null,
@@ -653,12 +654,17 @@ internal static class QueryParameterParsing
 
         foreach (var member in enumType.GetMembers())
         {
-            if (member is not IFieldSymbol { HasConstantValue: true } field || !seenValues.Add(field.ConstantValue!))
+            if (member is not IFieldSymbol { HasConstantValue: true, ConstantValue: { } constant } field || !seenValues.Add(constant))
             {
                 continue;
             }
 
-            members.Add(new(field.Name, GetEnumMemberOverride(field)));
+            // A field read from another assembly's metadata can carry a name that is not a C# identifier. Its case label
+            // is then written as a cast of the constant, so the name never becomes generated syntax.
+            var constantLiteral = SyntaxFacts.IsValidIdentifier(field.Name)
+                ? null
+                : SymbolDisplay.FormatPrimitive(constant, false, false);
+            members.Add(new(field.Name, GetEnumMemberOverride(field), constantLiteral));
         }
 
         return [.. members];
@@ -672,7 +678,7 @@ internal static class QueryParameterParsing
     {
         foreach (var attribute in field.GetAttributes())
         {
-            if (attribute.AttributeClass!.ToDisplayString() != EnumMemberAttributeDisplayName)
+            if (attribute.AttributeClass?.ToDisplayString() != EnumMemberAttributeDisplayName)
             {
                 continue;
             }
@@ -705,7 +711,7 @@ internal static class QueryParameterParsing
     /// <returns><see langword="true"/> when exactly one generic enumerable element type is implemented.</returns>
     internal static bool TryGetEnumerableElementType(
         ITypeSymbol type,
-        out ITypeSymbol? elementType)
+        [NotNullWhen(true)] out ITypeSymbol? elementType)
     {
         if (type is IArrayTypeSymbol { Rank: 1 } array)
         {

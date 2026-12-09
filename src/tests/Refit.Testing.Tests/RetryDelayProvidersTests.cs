@@ -212,7 +212,13 @@ public partial class RetryDelayProvidersTests
         using var response = new HttpResponseMessage();
         using (Assert.Multiple())
         {
-            await Assert.That(static () => RetryDelayProviders.ReadHeader(null!, "X", RetryHeaderFormat.Seconds, DateTimeOffset.UnixEpoch, CancellationToken.None)).Throws<ArgumentNullException>();
+            await Assert.That(static () => RetryDelayProviders.ReadHeader(
+                    NullArgument.Of<HttpResponseMessage>(),
+                    "X",
+                    RetryHeaderFormat.Seconds,
+                    DateTimeOffset.UnixEpoch,
+                    CancellationToken.None))
+                .Throws<ArgumentNullException>();
             await Assert.That(() => RetryDelayProviders.ReadHeader(response, string.Empty, RetryHeaderFormat.Seconds, DateTimeOffset.UnixEpoch, CancellationToken.None)).Throws<ArgumentException>();
             await Assert.That(() => RetryDelayProviders.ReadHeader(response, "X", (RetryHeaderFormat)(-1), DateTimeOffset.UnixEpoch, CancellationToken.None)).Throws<ArgumentOutOfRangeException>();
             await Assert.That(() => RetryDelayProviders.ReadHeader(response, "X", RetryHeaderFormat.Seconds, DateTimeOffset.UnixEpoch, new(true))).Throws<OperationCanceledException>();

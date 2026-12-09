@@ -5,6 +5,7 @@
 using System.Security.Cryptography;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Diagnosers;
+using Refit.Benchmarks;
 
 namespace Refit.Reflection.Benchmarks;
 
@@ -32,34 +33,34 @@ public class ReflectionHeaderAssemblyBenchmarks
     private const int CredentialBytes = 5;
 
     /// <summary>The parsed header method.</summary>
-    private RestMethodInfoInternal _headerMethod = null!;
+    private RestMethodInfoInternal? _headerMethod;
 
     /// <summary>The request builder used by the request-property benchmark.</summary>
-    private RequestBuilderImplementation _builder = null!;
+    private RequestBuilderImplementation? _builder;
 
     /// <summary>The parsed request-property method.</summary>
-    private RestMethodInfoInternal _propertyMethod = null!;
+    private RestMethodInfoInternal? _propertyMethod;
 
     /// <summary>The boxed header-parameter value.</summary>
-    private object _apiKeyValue = null!;
+    private object? _apiKeyValue;
 
     /// <summary>The boxed header-collection value.</summary>
-    private object _headerCollectionValue = null!;
+    private object? _headerCollectionValue;
 
     /// <summary>The boxed authorization-parameter value.</summary>
-    private object _tokenValue = null!;
+    private object? _tokenValue;
 
     /// <summary>A prebuilt header map applied to a request.</summary>
-    private Dictionary<string, string?> _prebuiltHeaders = null!;
+    private Dictionary<string, string?>? _prebuiltHeaders;
 
     /// <summary>The request-property method arguments.</summary>
-    private object[] _propertyArgs = null!;
+    private object[]? _propertyArgs;
 
     /// <summary>The name of the header set by the single-header benchmark.</summary>
-    private string _customHeaderName = null!;
+    private string? _customHeaderName;
 
     /// <summary>The value of the header set by the single-header benchmark.</summary>
-    private string _customHeaderValue = null!;
+    private string? _customHeaderValue;
 
     /// <summary>Prepares the parsed methods, values and header map before the benchmarks run.</summary>
     [GlobalSetup]
@@ -85,7 +86,7 @@ public class ReflectionHeaderAssemblyBenchmarks
     public bool MapHeaderParameterSingle()
     {
         Dictionary<string, string?>? headers = null;
-        return RequestBuilderImplementation.MapHeaderParameters(_headerMethod, HeaderParameterIndex, _apiKeyValue, ref headers);
+        return RequestBuilderImplementation.MapHeaderParameters(GlobalSetupState.Require(_headerMethod), HeaderParameterIndex, GlobalSetupState.Require(_apiKeyValue), ref headers);
     }
 
     /// <summary>Maps a header-collection parameter into the pending headers.</summary>
@@ -94,7 +95,7 @@ public class ReflectionHeaderAssemblyBenchmarks
     public bool MapHeaderParameterCollection()
     {
         Dictionary<string, string?>? headers = null;
-        return RequestBuilderImplementation.MapHeaderParameters(_headerMethod, HeaderCollectionParameterIndex, _headerCollectionValue, ref headers);
+        return RequestBuilderImplementation.MapHeaderParameters(GlobalSetupState.Require(_headerMethod), HeaderCollectionParameterIndex, GlobalSetupState.Require(_headerCollectionValue), ref headers);
     }
 
     /// <summary>Maps an authorization parameter into the pending headers.</summary>
@@ -103,7 +104,7 @@ public class ReflectionHeaderAssemblyBenchmarks
     public bool MapHeaderParameterAuthorize()
     {
         Dictionary<string, string?>? headers = null;
-        return RequestBuilderImplementation.MapHeaderParameters(_headerMethod, AuthorizeParameterIndex, _tokenValue, ref headers);
+        return RequestBuilderImplementation.MapHeaderParameters(GlobalSetupState.Require(_headerMethod), AuthorizeParameterIndex, GlobalSetupState.Require(_tokenValue), ref headers);
     }
 
     /// <summary>Expands a header-collection argument into the pending headers.</summary>
@@ -112,7 +113,7 @@ public class ReflectionHeaderAssemblyBenchmarks
     public int AddHeaderCollection()
     {
         Dictionary<string, string?>? headers = null;
-        RequestBuilderImplementation.AddHeaderCollection(_headerCollectionValue, ref headers);
+        RequestBuilderImplementation.AddHeaderCollection(GlobalSetupState.Require(_headerCollectionValue), ref headers);
         return headers?.Count ?? 0;
     }
 
@@ -122,7 +123,7 @@ public class ReflectionHeaderAssemblyBenchmarks
     public HttpRequestMessage AddHeadersToRequest()
     {
         var request = new HttpRequestMessage { Method = HttpMethod.Get };
-        RequestBuilderImplementation.AddHeadersToRequest(_prebuiltHeaders, request, true);
+        RequestBuilderImplementation.AddHeadersToRequest(GlobalSetupState.Require(_prebuiltHeaders), request, true);
         return request;
     }
 
@@ -132,7 +133,7 @@ public class ReflectionHeaderAssemblyBenchmarks
     public HttpRequestMessage SetHeader()
     {
         var request = new HttpRequestMessage { Method = HttpMethod.Get };
-        RequestBuilderImplementation.SetHeader(request, _customHeaderName, _customHeaderValue, true);
+        RequestBuilderImplementation.SetHeader(request, GlobalSetupState.Require(_customHeaderName), GlobalSetupState.Require(_customHeaderValue), true);
         return request;
     }
 
@@ -142,7 +143,7 @@ public class ReflectionHeaderAssemblyBenchmarks
     public HttpRequestMessage AddPropertiesToRequest()
     {
         var request = new HttpRequestMessage { Method = HttpMethod.Get };
-        _builder.AddPropertiesToRequest(_propertyMethod, request, _propertyArgs, _propertyArgs);
+        GlobalSetupState.Require(_builder).AddPropertiesToRequest(GlobalSetupState.Require(_propertyMethod), request, GlobalSetupState.Require(_propertyArgs), GlobalSetupState.Require(_propertyArgs));
         return request;
     }
 }

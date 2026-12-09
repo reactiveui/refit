@@ -112,11 +112,13 @@ public partial class HttpRetryHandlerTests
         var stub = new StubHttp { RequestCapture = RequestCapture.None };
         var reply = Reply.From(async (request, token) =>
         {
-            bodies.Add(await request.Content!.ReadAsStringAsync(token));
+            var content = await Assert.That(request.Content).IsNotNull();
+            bodies.Add(await content.ReadAsStringAsync(token));
+            var content2 = await Assert.That(request.Content).IsNotNull();
             metadata.Add(request.Version == HttpVersion.Version20
                          && request.VersionPolicy == HttpVersionPolicy.RequestVersionOrLower
                          && request.Headers.Contains("X-Request")
-                         && request.Content.Headers.Contains("X-Content")
+                         && content2.Headers.Contains("X-Content")
                          && request.Options.TryGetValue(optionKey, out var value) && value == "metadata");
             return new HttpResponseMessage(bodies.Count == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK);
         });

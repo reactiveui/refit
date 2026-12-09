@@ -11,14 +11,14 @@ internal static class MetadataSample
     /// <summary>Checks metadata constructors, mutable properties, record members, and generated client names.</summary>
     internal static void Run()
     {
-        MethodInfo method = typeof(IHelperApi).GetMethod(nameof(IHelperApi.GetAsync))!;
+        MethodInfo method = Found(typeof(IHelperApi).GetMethod(nameof(IHelperApi.GetAsync)), nameof(IHelperApi.GetAsync));
         RestMethodInfo info = new(method.Name, typeof(IHelperApi), method, "/items/{id}", method.ReturnType);
         RestMethodInfo alternate = info with { RelativePath = "/other/{id}" };
         (string name, Type hostingType, MethodInfo reflected, string relativePath, Type returnType) = info;
         ParameterInfo parameter = method.GetParameters()[0];
         RestMethodParameterInfo named = new("id", parameter) { Type = ParameterType.Normal };
         RestMethodParameterInfo objectParameter = new(true, parameter) { Name = "body", Type = ParameterType.RoundTripping };
-        PropertyInfo count = typeof(FormBody).GetProperty(nameof(FormBody.Count))!;
+        PropertyInfo count = Found(typeof(FormBody).GetProperty(nameof(FormBody.Count)), nameof(FormBody.Count));
         RestMethodParameterProperty direct = new(nameof(count), count);
         RestMethodParameterProperty chained = new("body.count", new[] { count });
         objectParameter.ParameterProperties.Add(chained);
@@ -44,8 +44,8 @@ internal static class MetadataSample
         Check.Require(objectParameter.Type == ParameterType.RoundTripping, "The parameter type can be assigned.");
         Check.Require(objectParameter.ParameterProperties.Count == 1, "The navigation list is mutable.");
         named.Name = "changed";
-        ParameterInfo otherParameter = typeof(GeneratedRequestRunner).GetMethod(nameof(GeneratedRequestRunner.RequireAbsoluteUrl))!.GetParameters()[0];
-        PropertyInfo note = typeof(FormBody).GetProperty(nameof(FormBody.Note))!;
+        ParameterInfo otherParameter = FindRequireAbsoluteUrl().GetParameters()[0];
+        PropertyInfo note = Found(typeof(FormBody).GetProperty(nameof(FormBody.Note)), nameof(FormBody.Note));
         named.ParameterInfo = otherParameter;
         named.IsObjectPropertyParameter = true;
         direct.Name = "changed";
@@ -63,7 +63,7 @@ internal static class MetadataSample
         Check.Require(initialized.ParameterProperties.Count == 1, "The navigation list supports initialization.");
         Check.Require(ReferenceEquals(initialized.ParameterProperties[0], direct), "Initialized navigation lists retain the supplied descriptor.");
 
-        CheckGeneratedNames(method.DeclaringType!);
+        CheckGeneratedNames(typeof(IHelperApi));
         CheckRecordInitialization(info);
         CheckNestedChain(note);
     }
@@ -91,7 +91,7 @@ internal static class MetadataSample
     /// <param name="original">The original interface method descriptor.</param>
     private static void CheckRecordInitialization(RestMethodInfo original)
     {
-        MethodInfo replacementMethod = typeof(GeneratedRequestRunner).GetMethod(nameof(GeneratedRequestRunner.RequireAbsoluteUrl))!;
+        MethodInfo replacementMethod = FindRequireAbsoluteUrl();
         RestMethodInfo replacement = original with
         {
             Name = replacementMethod.Name,
@@ -111,10 +111,27 @@ internal static class MetadataSample
     /// <param name="note">The first link in the two-property navigation.</param>
     private static void CheckNestedChain(PropertyInfo note)
     {
-        PropertyInfo length = typeof(string).GetProperty(nameof(string.Length))!;
+        PropertyInfo length = Found(typeof(string).GetProperty(nameof(string.Length)), nameof(string.Length));
         PropertyInfo[] navigation = [note, length];
         RestMethodParameterProperty nested = new("body.note.length", navigation);
         Check.Require(ReferenceEquals(nested.PropertyChain, navigation), "Nested chain construction retains the supplied list.");
         Check.Require(nested.PropertyInfo == length, "Nested chain construction selects the final property, rather than the first.");
     }
+
+    /// <summary>Finds <see cref="GeneratedRequestRunner.RequireAbsoluteUrl"/> through reflection.</summary>
+    /// <returns>The reflected method.</returns>
+    private static MethodInfo FindRequireAbsoluteUrl() =>
+        Found(
+            typeof(GeneratedRequestRunner).GetMethod(nameof(GeneratedRequestRunner.RequireAbsoluteUrl)),
+            nameof(GeneratedRequestRunner.RequireAbsoluteUrl));
+
+    /// <summary>Returns a member that reflection found.</summary>
+    /// <typeparam name="T">The member type.</typeparam>
+    /// <param name="member">The member reflection returned.</param>
+    /// <param name="name">The member's name.</param>
+    /// <returns>The member.</returns>
+    /// <exception cref="InvalidOperationException">Reflection did not find the member.</exception>
+    private static T Found<T>(T? member, string name)
+        where T : MemberInfo =>
+        member ?? throw new InvalidOperationException($"The sample expects a member named '{name}'.");
 }
