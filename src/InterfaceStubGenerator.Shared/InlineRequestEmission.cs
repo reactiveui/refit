@@ -707,7 +707,7 @@ internal static class InlineRequestEmission
         }
 
         return stringBuilder.AppendLine()
-            .Append(SpanBufferEmission.Indent(Emitter.HttpAdditionalBuildRelativeUriIndentation + Emitter.MethodBodyIndentation + methodAdditionalIndent - 1))
+            .Append(SpanBufferEmission.Indent(Emitter.MethodBodyIndentation + methodAdditionalIndent + 1))
             .Append(')').ToString();
     }
 
