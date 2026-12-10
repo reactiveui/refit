@@ -738,11 +738,14 @@ internal static class QueryObjectEmission
         var keyLocal = $"{emission.QueryValueLocal}_key";
         var itemIndent = foreachIndent;
 
-        // The key comes from [Query] metadata, possibly in a referenced assembly, so it is emitted as an escaped
-        // string literal rather than inside an interpolated string where a quote or brace would become C# syntax.
+        var interpolatedString = new Emitter.InterpolatedStringBuilder()
+            .AppendLiteral(query.Key)
+            .AppendLiteral("[")
+            .AppendExpression($"{idxLocal}.ToString(global::System.Globalization.CultureInfo.InvariantCulture)")
+            .AppendLiteral("]");
+
         _ = sb.Append(itemIndent).Append("var ").Append(keyLocal).Append(" = ")
-            .Append(Emitter.ToCSharpStringLiteral($"{query.Key}[")).Append(" + ").Append(idxLocal)
-            .Append(".ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \"]\"").AppendLine(";");
+            .Append(interpolatedString.Build()).AppendLine(";");
 
         if (query.Rendering.ElementCanBeNull)
         {

@@ -53,7 +53,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         "/users",
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::RefitGeneratorTest.IGeneratedClient));
                 global::Refit.GeneratedRequestRunner.AddRequestProperty<string>(refitRequest, global::Refit.HttpRequestMessageOptions.MethodName, "Get");

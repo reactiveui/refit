@@ -53,7 +53,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         "/docs",
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "x-ms-continuation", @continuation?.ToString(), refitSettings.ValidateHeaders);
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::RefitGeneratorTest.IGeneratedClient));

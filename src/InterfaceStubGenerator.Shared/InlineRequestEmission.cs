@@ -706,7 +706,9 @@ internal static class InlineRequestEmission
             _ = stringBuilder.AppendLine(",").Append(bodyAndExtraIndent).Append("(global::System.UriFormat)").Append(queryUriFormat);
         }
 
-        return stringBuilder.Append(')').ToString();
+        return stringBuilder.AppendLine()
+            .Append(SpanBufferEmission.Indent(Emitter.HttpAdditionalBuildRelativeUriIndentation + Emitter.MethodBodyIndentation + methodAdditionalIndent - 1))
+            .Append(')').ToString();
     }
 
     /// <summary>Finds the first request parameter of the given kind.</summary>

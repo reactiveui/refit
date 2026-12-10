@@ -82,7 +82,7 @@ public sealed class IndexedCollectionGenerationTests
         """;
 
     /// <summary>The expected query key prefix for an Indexed collection parameter: the escaped name joined to the element index.</summary>
-    private const string ExpectedItemsQueryKeyPrefix = "\"items[\" + refitQueryValue_idx.ToString(";
+    private const string ExpectedItemsQueryKeyPrefix = "items[{refitQueryValue_idx.ToString(";
 
     /// <summary>Source where the element type has a nested object property - should fall back to reflection
     /// because the nested type is complex and the reflection builder walks runtime types.</summary>

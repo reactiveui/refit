@@ -57,7 +57,8 @@ namespace Refit.Implementation
                             "/shipments/{carrier}",
                             refitSettings.AllowUnmatchedRouteParameters,
                             [((11, 20), refitUseDefaultFormatting ? (@carrier) : global::Refit.GeneratedRequestRunner.FormatUrlParameter(refitSettings, @carrier, global::Refit.GeneratedParameterAttributeProvider.Empty, typeof(string)))]),
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 refitRequest.Content = global::Refit.GeneratedRequestRunner.CreateBodyContent<global::RefitGeneratorTest.IGeneratedClient.Shipment>(
                     refitSettings,
