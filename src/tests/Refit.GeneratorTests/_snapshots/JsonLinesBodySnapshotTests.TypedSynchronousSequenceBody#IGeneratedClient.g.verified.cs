@@ -53,7 +53,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         "/logs",
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 refitRequest.Content = global::Refit.GeneratedRequestRunner.CreateTypedJsonLinesBodyContent<global::RefitGeneratorTest.IGeneratedClient.LogEntry>(
                     refitSettings,

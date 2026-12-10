@@ -57,7 +57,8 @@ namespace Refit.Implementation
                             "/orgs/{org}/repos",
                             refitSettings.AllowUnmatchedRouteParameters,
                             [((6, 11), refitUseDefaultFormatting ? (@org) : global::Refit.GeneratedRequestRunner.FormatUrlParameter(refitSettings, @org, global::Refit.GeneratedParameterAttributeProvider.Empty, typeof(string)))]),
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::RefitGeneratorTest.IGeneratedClient));
                 global::Refit.GeneratedRequestRunner.AddRequestProperty<string>(refitRequest, global::Refit.HttpRequestMessageOptions.MethodName, "Repos");

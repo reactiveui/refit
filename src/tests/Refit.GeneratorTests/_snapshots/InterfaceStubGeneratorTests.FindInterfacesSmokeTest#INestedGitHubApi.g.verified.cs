@@ -57,7 +57,8 @@ namespace Refit.Implementation
                             "/users/{username}",
                             refitSettings.AllowUnmatchedRouteParameters,
                             [((7, 17), refitUseDefaultFormatting ? (@userName) : global::Refit.GeneratedRequestRunner.FormatUrlParameter(refitSettings, @userName, global::Refit.GeneratedParameterAttributeProvider.Empty, typeof(string)))]),
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));
@@ -89,7 +90,8 @@ namespace Refit.Implementation
                                 "/users/{username}",
                                 refitSettings.AllowUnmatchedRouteParameters,
                                 [((7, 17), refitUseDefaultFormatting ? (@userName) : global::Refit.GeneratedRequestRunner.FormatUrlParameter(refitSettings, @userName, global::Refit.GeneratedParameterAttributeProvider.Empty, typeof(string)))]),
-                            refitSettings.UrlResolution)
+                            refitSettings.UrlResolution
+                        )
                     );
                     global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                     global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));
@@ -123,7 +125,8 @@ namespace Refit.Implementation
                                 "/users/{userName}",
                                 refitSettings.AllowUnmatchedRouteParameters,
                                 [((7, 17), refitUseDefaultFormatting ? (@userName) : global::Refit.GeneratedRequestRunner.FormatUrlParameter(refitSettings, @userName, global::Refit.GeneratedParameterAttributeProvider.Empty, typeof(string)))]),
-                            refitSettings.UrlResolution)
+                            refitSettings.UrlResolution
+                        )
                     );
                     global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                     global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));
@@ -155,7 +158,8 @@ namespace Refit.Implementation
                             "/orgs/{orgname}/members",
                             refitSettings.AllowUnmatchedRouteParameters,
                             [((6, 15), refitUseDefaultFormatting ? (@orgName) : global::Refit.GeneratedRequestRunner.FormatUrlParameter(refitSettings, @orgName, global::Refit.GeneratedParameterAttributeProvider.Empty, typeof(string)))]),
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));
@@ -187,7 +191,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         refitQueryBuilder.Build(),
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));
@@ -213,7 +218,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         "/",
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));
@@ -241,7 +247,8 @@ namespace Refit.Implementation
                         global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                             this.Client,
                             "/",
-                            refitSettings.UrlResolution)
+                            refitSettings.UrlResolution
+                        )
                     );
                     global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                     global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));
@@ -269,7 +276,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         "/give-me-some-404-action",
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.SetHeader(refitRequest, "User-Agent", "Refit Integration Tests", refitSettings.ValidateHeaders);
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::Refit.Tests.TestNested.INestedGitHubApi));

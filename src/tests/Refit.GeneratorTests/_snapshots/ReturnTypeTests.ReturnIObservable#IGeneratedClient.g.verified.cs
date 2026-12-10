@@ -59,7 +59,8 @@ namespace Refit.Implementation
                                 "/users/{user}",
                                 refitSettings.AllowUnmatchedRouteParameters,
                                 [((7, 13), refitUseDefaultFormatting ? (@user) : global::Refit.GeneratedRequestRunner.FormatUrlParameter(refitSettings, @user, global::Refit.GeneratedParameterAttributeProvider.Empty, typeof(string)))]),
-                            refitSettings.UrlResolution)
+                            refitSettings.UrlResolution
+                        )
                     );
                     global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::RefitGeneratorTest.IGeneratedClient));
                     global::Refit.GeneratedRequestRunner.AddRequestProperty<string>(refitRequest, global::Refit.HttpRequestMessageOptions.MethodName, "GetUser");

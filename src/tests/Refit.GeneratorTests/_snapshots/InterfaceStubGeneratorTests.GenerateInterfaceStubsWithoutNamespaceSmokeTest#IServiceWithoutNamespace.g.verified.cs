@@ -53,7 +53,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         "/",
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::IServiceWithoutNamespace));
                 global::Refit.GeneratedRequestRunner.AddRequestProperty<string>(refitRequest, global::Refit.HttpRequestMessageOptions.MethodName, "GetRoot");
@@ -76,7 +77,8 @@ namespace Refit.Implementation
                     global::Refit.GeneratedRequestRunner.BuildRelativeUri(
                         this.Client,
                         "/",
-                        refitSettings.UrlResolution)
+                        refitSettings.UrlResolution
+                    )
                 );
                 global::Refit.GeneratedRequestRunner.AddConfiguredRequestOptions(refitRequest, refitSettings, typeof(global::IServiceWithoutNamespace));
                 global::Refit.GeneratedRequestRunner.AddRequestProperty<string>(refitRequest, global::Refit.HttpRequestMessageOptions.MethodName, "PostRoot");
