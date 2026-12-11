@@ -179,19 +179,30 @@ public partial class GeneratedRequestRunnerTests
 
     /// <summary>Verifies that both builders reject navigation segments in path parameters.</summary>
     /// <param name="resolution">The URL resolution mode.</param>
+    /// <param name="isCatchAll">Whether the value goes to a <c>{**path}</c> parameter instead of a single-segment one.</param>
+    /// <param name="value">The parameter value.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(UrlResolutionMode.RefitLegacy)]
-    [Arguments(UrlResolutionMode.Rfc3986)]
-    public async Task PathParameters_RejectDotSegments(UrlResolutionMode resolution)
+    [Arguments(UrlResolutionMode.RefitLegacy, false, ".")]
+    [Arguments(UrlResolutionMode.Rfc3986, false, ".")]
+    [Arguments(UrlResolutionMode.RefitLegacy, false, "..")]
+    [Arguments(UrlResolutionMode.Rfc3986, false, "..")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, ".")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, ".")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, "..")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, "..")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, "x/../../admin/secret")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, "x/../../admin/secret")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, "a/.")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, "a/.")]
+    public async Task PathParameters_RejectDotSegments(UrlResolutionMode resolution, bool isCatchAll, string value)
     {
-        ParityCall scalar = new(nameof(IGeneratedParityApi.ById), ["."], static api => api.ById("."));
-        ParityCall catchAll = new(nameof(IGeneratedParityApi.CatchAll), [".."], static api => api.CatchAll(".."));
+        ParityCall call = isCatchAll
+            ? new(nameof(IGeneratedParityApi.CatchAll), [value], api => api.CatchAll(value))
+            : new(nameof(IGeneratedParityApi.ById), [value], api => api.ById(value));
 
-        await Assert.That(() => SendGeneratedAsync(scalar, new() { UrlResolution = resolution })).Throws<ArgumentException>();
-        await Assert.That(() => SendReflectedAsync(scalar, new() { UrlResolution = resolution })).Throws<ArgumentException>();
-        await Assert.That(() => SendGeneratedAsync(catchAll, new() { UrlResolution = resolution })).Throws<ArgumentException>();
-        await Assert.That(() => SendReflectedAsync(catchAll, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+        await Assert.That(() => SendGeneratedAsync(call, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+        await Assert.That(() => SendReflectedAsync(call, new() { UrlResolution = resolution })).Throws<ArgumentException>();
     }
 
     /// <summary>Samples calls and settings and asserts both builders send the same request.</summary>
