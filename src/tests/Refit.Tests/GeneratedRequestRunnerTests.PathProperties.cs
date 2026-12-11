@@ -27,12 +27,12 @@ public partial class GeneratedRequestRunnerTests
     private static Gen<string> PreEncodedValueGen { get; } =
         Gen.OneOf("a%2Fb", "x%20y", "plain", "%E2%82%AC", "a/b");
 
-    /// <summary>Gets a generator of path templates mixing literal segments with required and optional placeholders and their values.</summary>
+    /// <summary>Gets path templates mixing literal segments with required and optional placeholders and valid values.</summary>
     private static Gen<List<PathSegment>> SegmentsGen { get; } = Gen.Select(
         Gen.Bool,
         WordGen,
         Gen.Bool,
-        Gen.Select(Gen.Bool, PathValueGen, static (isNull, text) => isNull ? null : text),
+        Gen.Select(Gen.Bool, PathValueGen.Where(static value => value is not ("." or "..")), static (isNull, text) => isNull ? null : text),
         Gen.Bool,
         PreEncodedValueGen,
         static (isPlaceholder, word, optional, value, preEncoded, encodedValue) =>
@@ -132,18 +132,30 @@ public partial class GeneratedRequestRunnerTests
             }
         });
 
-    /// <summary>Verifies a catch-all value keeps its separators and escapes each section, so decoding the sections gives back the original.</summary>
+    /// <summary>Verifies catch-all values reject navigation segments and otherwise preserve and escape every section.</summary>
     /// <returns>A task that represents the asynchronous operation.</returns>
     [Test]
-    public Task RoundTripEscapePath_AnyValue_EscapesEachSectionAndKeepsSeparators() =>
-        Gen.Select(Gen.Bool, PathValueGen).SampleAsync(static async (isNull, value) =>
+    public Task RoundTripEscapePath_ValidatesAndEscapesEachSection() =>
+        Gen.Select(Gen.Bool, Gen.OneOf(PathValueGen, Gen.OneOf(".", ".."))).SampleAsync(static async (isNull, value) =>
         {
-            var result = GeneratedRequestRunner.RoundTripEscapePath(isNull ? null : value, new(), GeneratedParameterAttributeProvider.Empty, typeof(string));
+            string Escape() => GeneratedRequestRunner.RoundTripEscapePath(
+                isNull ? null : value,
+                new(),
+                GeneratedParameterAttributeProvider.Empty,
+                typeof(string));
 
+            var sections = isNull ? [string.Empty] : value.Split('/');
+            if (Array.Exists(sections, static section => section is "." or ".."))
+            {
+                await Assert.That(Escape).Throws<ArgumentException>();
+                return;
+            }
+
+            var result = Escape();
             using (Assert.Multiple())
             {
-                await Assert.That(result).IsEqualTo(isNull ? string.Empty : string.Join('/', value.Split('/').Select(Uri.EscapeDataString)));
-                await Assert.That(result.Split('/').Select(Uri.UnescapeDataString).SequenceEqual(isNull ? [string.Empty] : value.Split('/'))).IsTrue();
+                await Assert.That(result).IsEqualTo(string.Join('/', sections.Select(Uri.EscapeDataString)));
+                await Assert.That(result.Split('/').Select(Uri.UnescapeDataString).SequenceEqual(sections)).IsTrue();
             }
         });
 

@@ -177,21 +177,22 @@ public partial class GeneratedRequestRunnerTests
         await Assert.That(reflected).IsEqualTo(generated);
     }
 
-    /// <summary>Verifies that dot segments resolve to the same HTTP path even when URI source text differs.</summary>
+    /// <summary>Verifies that both builders reject navigation segments in path parameters.</summary>
+    /// <param name="resolution">The URL resolution mode.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public Task CatchAll_DotSegments_ResolvesToIdenticalPath() =>
-        Gen.Select(SettingsGen, Gen.OneOf("./a", "x/../a", "x/.././a")).SampleAsync(static async (settings, path) =>
-        {
-            var call = new ParityCall(nameof(IGeneratedParityApi.CatchAll), [path], api => api.CatchAll(path));
-            var generatedSettings = settings();
-            var generated = await SendGeneratedAsync(call, generatedSettings);
-            var reflected = await SendReflectedAsync(call, settings());
-            var expected = generatedSettings.UrlResolution == UrlResolutionMode.RefitLegacy ? "/v1/files/a" : "/files/a";
+    [Arguments(UrlResolutionMode.RefitLegacy)]
+    [Arguments(UrlResolutionMode.Rfc3986)]
+    public async Task PathParameters_RejectDotSegments(UrlResolutionMode resolution)
+    {
+        ParityCall scalar = new(nameof(IGeneratedParityApi.ById), ["."], static api => api.ById("."));
+        ParityCall catchAll = new(nameof(IGeneratedParityApi.CatchAll), [".."], static api => api.CatchAll(".."));
 
-            await Assert.That(new Uri(generated.Uri).AbsolutePath).IsEqualTo(expected);
-            await Assert.That(new Uri(reflected.Uri).AbsolutePath).IsEqualTo(expected);
-        });
+        await Assert.That(() => SendGeneratedAsync(scalar, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+        await Assert.That(() => SendReflectedAsync(scalar, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+        await Assert.That(() => SendGeneratedAsync(catchAll, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+        await Assert.That(() => SendReflectedAsync(catchAll, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+    }
 
     /// <summary>Samples calls and settings and asserts both builders send the same request.</summary>
     /// <param name="calls">The generator of calls.</param>

@@ -16,6 +16,30 @@ internal static class RelativeRequestUri
     internal static Uri Create(string relativePath) =>
         new(PreventNetworkPathReference(relativePath), UriKind.Relative);
 
+    /// <summary>Escapes a route parameter as path data.</summary>
+    /// <param name="value">The formatted parameter or one section of a catch-all parameter.</param>
+    /// <param name="prefix">The expanded route before this parameter, when it can include a query.</param>
+    /// <returns>The escaped value.</returns>
+    internal static string EscapePathParameter(string value, ReadOnlySpan<char> prefix = default)
+    {
+        ThrowIfDotSegment(value.AsSpan(), prefix);
+        return StringHelpers.EscapeDataString(value);
+    }
+
+    /// <summary>Rejects path navigation in a formatted route parameter.</summary>
+    /// <param name="value">The formatted value.</param>
+    /// <param name="prefix">The expanded route before this parameter.</param>
+    /// <exception cref="ArgumentException">The value is a dot segment.</exception>
+    internal static void ThrowIfDotSegment(ReadOnlySpan<char> value, ReadOnlySpan<char> prefix)
+    {
+        // URI escaping leaves dots unchanged, so the HTTP client would normalize them as path navigation.
+        if (((value.Length == 1 && value[0] == '.') || (value.Length == 2 && value[0] == '.' && value[1] == '.'))
+            && prefix.IndexOf('?') < 0)
+        {
+            throw new ArgumentException("Route parameter values cannot contain a dot segment.", nameof(value));
+        }
+    }
+
     /// <summary>Rewrites a path that starts with two separators so it can't be read as a network-path reference.</summary>
     /// <param name="relativePath">The expanded path and query.</param>
     /// <returns><paramref name="relativePath"/>, prefixed with <c>/.</c> when its first two characters are each <c>/</c> or <c>\</c>.</returns>
