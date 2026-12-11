@@ -177,21 +177,33 @@ public partial class GeneratedRequestRunnerTests
         await Assert.That(reflected).IsEqualTo(generated);
     }
 
-    /// <summary>Verifies that dot segments resolve to the same HTTP path even when URI source text differs.</summary>
+    /// <summary>Verifies that both builders reject navigation segments in path parameters.</summary>
+    /// <param name="resolution">The URL resolution mode.</param>
+    /// <param name="isCatchAll">Whether the value goes to a <c>{**path}</c> parameter instead of a single-segment one.</param>
+    /// <param name="value">The parameter value.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public Task CatchAll_DotSegments_ResolvesToIdenticalPath() =>
-        Gen.Select(SettingsGen, Gen.OneOf("./a", "x/../a", "x/.././a")).SampleAsync(static async (settings, path) =>
-        {
-            var call = new ParityCall(nameof(IGeneratedParityApi.CatchAll), [path], api => api.CatchAll(path));
-            var generatedSettings = settings();
-            var generated = await SendGeneratedAsync(call, generatedSettings);
-            var reflected = await SendReflectedAsync(call, settings());
-            var expected = generatedSettings.UrlResolution == UrlResolutionMode.RefitLegacy ? "/v1/files/a" : "/files/a";
+    [Arguments(UrlResolutionMode.RefitLegacy, false, ".")]
+    [Arguments(UrlResolutionMode.Rfc3986, false, ".")]
+    [Arguments(UrlResolutionMode.RefitLegacy, false, "..")]
+    [Arguments(UrlResolutionMode.Rfc3986, false, "..")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, ".")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, ".")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, "..")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, "..")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, "x/../../admin/secret")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, "x/../../admin/secret")]
+    [Arguments(UrlResolutionMode.RefitLegacy, true, "a/.")]
+    [Arguments(UrlResolutionMode.Rfc3986, true, "a/.")]
+    public async Task PathParameters_RejectDotSegments(UrlResolutionMode resolution, bool isCatchAll, string value)
+    {
+        ParityCall call = isCatchAll
+            ? new(nameof(IGeneratedParityApi.CatchAll), [value], api => api.CatchAll(value))
+            : new(nameof(IGeneratedParityApi.ById), [value], api => api.ById(value));
 
-            await Assert.That(new Uri(generated.Uri).AbsolutePath).IsEqualTo(expected);
-            await Assert.That(new Uri(reflected.Uri).AbsolutePath).IsEqualTo(expected);
-        });
+        await Assert.That(() => SendGeneratedAsync(call, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+        await Assert.That(() => SendReflectedAsync(call, new() { UrlResolution = resolution })).Throws<ArgumentException>();
+    }
 
     /// <summary>Samples calls and settings and asserts both builders send the same request.</summary>
     /// <param name="calls">The generator of calls.</param>

@@ -86,7 +86,7 @@ public static partial class GeneratedRequestRunner
     /// <param name="uriParams">The replacement uri parameters, ordered by template position.</param>
     /// <returns>A path with all the placeholder parameters in the path template replaced.</returns>
     /// <exception cref="ArgumentException">
-    /// A URI template parameter is not available in the provided parameter span and unmatched URL parameters aren't allowed.
+    /// A path parameter is a dot segment, or a required template parameter is missing.
     /// </exception>
     /// <remarks>Generated call sites pass the replacements as a collection expression. On C# 12 and a runtime with inline
     /// array support (net8.0+) that materializes on the stack, so any number of path parameters is expanded without a heap
@@ -111,7 +111,7 @@ public static partial class GeneratedRequestRunner
                 sb.Append(pathSpan[pos..startIdx]);
                 if (value is not null)
                 {
-                    sb.Append(StringHelpers.EscapeDataString(value));
+                    sb.Append(RelativeRequestUri.EscapePathParameter(value, sb.AsSpan()));
                 }
                 else
                 {
@@ -156,11 +156,14 @@ public static partial class GeneratedRequestRunner
         Span<char> buffer = stackalloc char[32];
         if (value.TryFormat(buffer, out var written, default, System.Globalization.CultureInfo.InvariantCulture))
         {
+            RelativeRequestUri.ThrowIfDotSegment(buffer[..written], sb.AsSpan());
             sb.Append(buffer[..written]);
         }
         else
         {
-            sb.Append(StringHelpers.EscapeDataString(value.ToString(null, System.Globalization.CultureInfo.InvariantCulture)));
+            sb.Append(RelativeRequestUri.EscapePathParameter(
+                value.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+                sb.AsSpan()));
         }
 
         sb.Append(pathSpan[range.EndIdx..]);
@@ -178,6 +181,7 @@ public static partial class GeneratedRequestRunner
     /// <param name="value">The value to render.</param>
     /// <param name="format">The compile-time format from <c>[Query(Format = ...)]</c>, or null.</param>
     /// <returns>A path with the placeholder replaced.</returns>
+    /// <exception cref="ArgumentException">The formatted path parameter is a dot segment, or a required parameter is missing.</exception>
     public static string BuildRequestPath<T>(
         string relativePathTemplate,
         bool allowUnmatchedParameter,
@@ -195,11 +199,14 @@ public static partial class GeneratedRequestRunner
             Span<char> buffer = stackalloc char[128];
             if (value.TryFormat(buffer, out var written, format.AsSpan(), System.Globalization.CultureInfo.InvariantCulture))
             {
+                RelativeRequestUri.ThrowIfDotSegment(buffer[..written], sb.AsSpan());
                 StringHelpers.AppendUriDataEscaped(ref sb, buffer[..written]);
             }
             else
             {
-                sb.Append(StringHelpers.EscapeDataString(value.ToString(format, System.Globalization.CultureInfo.InvariantCulture)));
+                sb.Append(RelativeRequestUri.EscapePathParameter(
+                    value.ToString(format, System.Globalization.CultureInfo.InvariantCulture),
+                    sb.AsSpan()));
             }
 
             sb.Append(pathSpan[range.EndIdx..]);
@@ -229,7 +236,7 @@ public static partial class GeneratedRequestRunner
     /// <param name="uriParams">The replacement uri parameters, ordered by template position; a <c>preEncoded</c> value is appended verbatim.</param>
     /// <returns>A path with all the placeholder parameters in the path template replaced.</returns>
     /// <exception cref="ArgumentException">
-    /// A URI template parameter is not available in the provided parameter span and unmatched URL parameters aren't allowed.
+    /// A non-pre-encoded path parameter is a dot segment, or a required template parameter is missing.
     /// </exception>
     /// <remarks>Generated call sites pass the replacements as a collection expression, stack-allocated on C# 12 with a
     /// net8.0+ runtime and passed as a small array otherwise.</remarks>
@@ -253,7 +260,7 @@ public static partial class GeneratedRequestRunner
                 sb.Append(pathSpan[pos..startIdx]);
                 if (value is not null)
                 {
-                    sb.Append(preEncoded ? value : StringHelpers.EscapeDataString(value));
+                    sb.Append(preEncoded ? value : RelativeRequestUri.EscapePathParameter(value, sb.AsSpan()));
                 }
                 else
                 {
@@ -279,6 +286,7 @@ public static partial class GeneratedRequestRunner
     /// <param name="attributeProvider">The parameter's attribute provider passed to the formatter.</param>
     /// <param name="type">The parameter's declared type passed to the formatter.</param>
     /// <returns>The round-trip-escaped path fragment, ready to append verbatim.</returns>
+    /// <exception cref="ArgumentException">A formatted section is a dot segment.</exception>
     public static string RoundTripEscapePath(
         string? value,
         RefitSettings settings,
@@ -287,7 +295,7 @@ public static partial class GeneratedRequestRunner
     {
         if (value is null)
         {
-            return StringHelpers.EscapeDataString(FormatUrlParameter(settings, null, attributeProvider, type) ?? string.Empty);
+            return RelativeRequestUri.EscapePathParameter(FormatUrlParameter(settings, null, attributeProvider, type) ?? string.Empty);
         }
 
 #if NET8_0_OR_GREATER
@@ -297,35 +305,44 @@ public static partial class GeneratedRequestRunner
         var escapeInline = UsesDefaultUrlParameterFormatting(settings);
 #endif
         var sb = new ValueStringBuilder(stackalloc char[256]);
-        var sectionStart = 0;
-        for (var i = 0; i <= value.Length; i++)
+        try
         {
-            if (i != value.Length && value[i] != '/')
+            var sectionStart = 0;
+            for (var i = 0; i <= value.Length; i++)
             {
-                continue;
-            }
+                if (i != value.Length && value[i] != '/')
+                {
+                    continue;
+                }
 
-            if (sectionStart > 0)
-            {
-                sb.Append('/');
-            }
+                if (sectionStart > 0)
+                {
+                    sb.Append('/');
+                }
 
 #if NET8_0_OR_GREATER
-            if (escapeInline)
-            {
-                StringHelpers.AppendUriDataEscaped(ref sb, value.AsSpan(sectionStart, i - sectionStart));
-            }
-            else
-            {
-                AppendFormattedSection(ref sb, value[sectionStart..i], settings, attributeProvider, type);
-            }
+                if (escapeInline)
+                {
+                    var section = value.AsSpan(sectionStart, i - sectionStart);
+                    RelativeRequestUri.ThrowIfDotSegment(section, default);
+                    StringHelpers.AppendUriDataEscaped(ref sb, section);
+                }
+                else
+                {
+                    AppendFormattedSection(ref sb, value[sectionStart..i], settings, attributeProvider, type);
+                }
 #else
-            AppendFormattedSection(ref sb, value[sectionStart..i], settings, attributeProvider, type);
+                AppendFormattedSection(ref sb, value[sectionStart..i], settings, attributeProvider, type);
 #endif
-            sectionStart = i + 1;
-        }
+                sectionStart = i + 1;
+            }
 
-        return sb.ToString();
+            return sb.ToString();
+        }
+        finally
+        {
+            sb.Dispose();
+        }
     }
 
     /// <summary>Resolves the <see cref="IUrlParameterFormatter"/> for a value, consulting the per-type registry on the
@@ -814,5 +831,5 @@ public static partial class GeneratedRequestRunner
         RefitSettings settings,
         IParameterAttributeProvider attributeProvider,
         Type type) =>
-        sb.Append(StringHelpers.EscapeDataString(FormatUrlParameter(settings, section, attributeProvider, type) ?? string.Empty));
+        sb.Append(RelativeRequestUri.EscapePathParameter(FormatUrlParameter(settings, section, attributeProvider, type) ?? string.Empty));
 }

@@ -587,17 +587,22 @@ internal partial class RequestBuilderImplementation
             return onlyFragment;
         }
 
-        // ValueStringBuilder disposes itself in ToString(), so CA2000 does not apply.
         var vsb = new ValueStringBuilder(stackalloc char[StackallocThreshold]);
-        vsb.Append(basePath);
-
-        for (var i = 0; i < pathFragments.Count; i++)
+        try
         {
-            var fragment = pathFragments[i];
-            AppendPathFragmentValue(ref vsb, restMethod, paramList, fragment);
-        }
+            vsb.Append(basePath);
+            for (var i = 0; i < pathFragments.Count; i++)
+            {
+                var fragment = pathFragments[i];
+                AppendPathFragmentValue(ref vsb, restMethod, paramList, fragment);
+            }
 
-        return vsb.ToString();
+            return vsb.ToString();
+        }
+        finally
+        {
+            vsb.Dispose();
+        }
     }
 
     /// <summary>Appends a single resolved path fragment to the path builder.</summary>
@@ -672,7 +677,7 @@ internal partial class RequestBuilderImplementation
             return;
         }
 
-        vsb.Append(StringHelpers.EscapeDataString(formatted ?? string.Empty));
+        vsb.Append(RelativeRequestUri.EscapePathParameter(formatted ?? string.Empty, vsb.AsSpan()));
     }
 
     /// <summary>Appends a dynamic-route path fragment, round-tripping segments when required.</summary>
@@ -705,7 +710,7 @@ internal partial class RequestBuilderImplementation
         if (paramValue is null)
         {
             vsb.Append(
-                StringHelpers.EscapeDataString(
+                RelativeRequestUri.EscapePathParameter(
                     GeneratedRequestRunner.FormatUrlParameter(
                         _settings,
                         paramValue,
@@ -729,7 +734,7 @@ internal partial class RequestBuilderImplementation
 
             var section = paramValue.Substring(sectionStart, i - sectionStart);
             vsb.Append(
-                StringHelpers.EscapeDataString(
+                RelativeRequestUri.EscapePathParameter(
                     GeneratedRequestRunner.FormatUrlParameter(
                         _settings,
                         section,
@@ -760,6 +765,6 @@ internal partial class RequestBuilderImplementation
             return;
         }
 
-        vsb.Append(StringHelpers.EscapeDataString(formatted ?? string.Empty));
+        vsb.Append(RelativeRequestUri.EscapePathParameter(formatted ?? string.Empty, vsb.AsSpan()));
     }
 }

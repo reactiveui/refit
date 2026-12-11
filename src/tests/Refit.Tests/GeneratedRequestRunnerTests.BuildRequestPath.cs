@@ -213,6 +213,7 @@ public partial class GeneratedRequestRunnerTests
 
             // In a query position there is no preceding slash to trim, so a null value collapses to an empty value.
             yield return new(("/foo?bar=", queryOptional, false, Bind(queryOptional, (string?)null)));
+            yield return new(("/foo?bar=.", queryOptional, false, Bind(queryOptional, ".")));
         }
 
         /// <summary>Builds parameter locations by scanning the template for <c>{placeholder}</c> spans.</summary>
