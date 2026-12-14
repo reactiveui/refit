@@ -46,13 +46,16 @@ internal static class InterfaceSemanticParsing
         CancellationToken cancellationToken)
     {
         var attribute = semanticModel.Compilation.GetTypeByMetadataName("Refit.HttpMethodAttribute");
+        if (attribute is null)
+        {
+            return [];
+        }
 
-        // Reject a candidate without Refit methods before the whole-tree scans below: a tree with many unrelated
-        // interfaces, such as a large generated client, would otherwise be scanned once per interface.
-        if (attribute is null
-            || semanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not { } declared
-            || !HasRefitMethods(declared, attribute)
-            || FindFirstRefitMethod(semanticModel, attribute, cancellationToken) is not null)
+        // An interface declaration in the model's own syntax tree always has a declared symbol.
+        var declared = semanticModel.GetDeclaredSymbol(declaration, cancellationToken)!;
+
+        // Checked first, so a tree of unrelated interfaces is not scanned once per interface.
+        if (!HasRefitMethods(declared, attribute) || FindFirstRefitMethod(semanticModel, attribute, cancellationToken) is not null)
         {
             return [];
         }
