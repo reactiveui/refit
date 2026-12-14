@@ -111,6 +111,39 @@ public static partial class GeneratorComponentTests
             await Assert.That(result).IsEmpty();
         }
 
+        /// <summary>Verifies an unrelated candidate yields nothing, even ahead of a derived Refit interface in its tree.</summary>
+        /// <param name="cancellationToken">The test cancellation token.</param>
+        /// <returns>A task representing the asynchronous test.</returns>
+        [Test]
+        public async Task ParseInheritedInterface_UnrelatedCandidateInRefitTree_ReturnsEmpty(CancellationToken cancellationToken)
+        {
+            var parentTree = CSharpSyntaxTree.ParseText(
+                """
+                using System.Threading.Tasks;
+                using Refit;
+                public interface IParent
+                {
+                    [Get("/items")]
+                    Task<string> Get();
+                }
+                """,
+                cancellationToken: cancellationToken);
+            var derivedTree = CSharpSyntaxTree.ParseText(
+                """
+                public interface IUnrelated : System.IDisposable { }
+                public interface IFirst : IParent { }
+                """,
+                cancellationToken: cancellationToken);
+            var compilation = Fixture.CreateLibrary(parentTree, derivedTree);
+            var model = compilation.GetSemanticModel(derivedTree);
+            var declarations = (await derivedTree.GetRootAsync(cancellationToken)).DescendantNodes().OfType<InterfaceDeclarationSyntax>().ToArray();
+            var (unrelated, first) = (declarations[0], declarations[1]);
+
+            await Assert.That(InterfaceSemanticParsing.ParseInheritedInterface(model, unrelated, cancellationToken)).IsEmpty();
+            await Assert.That(InterfaceSemanticParsing.ParseInheritedInterface(model, first, cancellationToken).Select(static item => item.FileName))
+                .IsCollectionEqualTo([FirstHintName]);
+        }
+
         /// <summary>Verifies directly inspecting an ordinary interface method produces no generation candidates.</summary>
         /// <param name="cancellationToken">The test cancellation token.</param>
         /// <returns>A task representing the asynchronous test.</returns>
