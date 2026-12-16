@@ -81,6 +81,7 @@ public static partial class GeneratorComponentTests
             var declarations = (await derivedTree.GetRootAsync(cancellationToken)).DescendantNodes().OfType<InterfaceDeclarationSyntax>().ToArray();
             var first = declarations.Single(static declaration => declaration.Identifier.ValueText == "IFirst");
             var second = declarations.Single(static declaration => declaration.Identifier.ValueText == "ISecond");
+            var unrelated = declarations.Single(static declaration => declaration.Identifier.ValueText == "IUnrelated");
 
             var result = InterfaceSemanticParsing.ParseInheritedInterface(model, first, cancellationToken);
 
@@ -88,6 +89,7 @@ public static partial class GeneratorComponentTests
             await Assert.That(result.Select(static item => item.FileName)).IsCollectionEqualTo([FirstHintName, SecondHintName]);
             await Assert.That(Array.TrueForAll(result, static item => item.Members.DerivedRefitMethods.Length == 1)).IsTrue();
             await Assert.That(InterfaceSemanticParsing.ParseInheritedInterface(model, second, cancellationToken)).IsEmpty();
+            await Assert.That(InterfaceSemanticParsing.ParseInheritedInterface(model, unrelated, cancellationToken)).IsEmpty();
 
             var reflection = InterfaceSemanticParsing.ApplyGeneratorOptions(result, new(null, false, false, false), "Consumer", cancellationToken);
             await Assert.That(reflection.Interfaces.SelectMany(static item => item.Members.DerivedRefitMethods)
