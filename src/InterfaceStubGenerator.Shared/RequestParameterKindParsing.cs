@@ -674,6 +674,9 @@ internal static class RequestParameterKindParsing
             { IsNull: false, Kind: TypedConstantKind.Enum, Type: { } enumType } => $"({AssemblyAliasQualification.QualifyType(enumType, context)}){argument.Value}",
             { Kind: TypedConstantKind.Type, Value: ITypeSymbol typeValue } => $"typeof({AssemblyAliasQualification.QualifyType(typeValue, context)})",
             { IsNull: false, Kind: TypedConstantKind.Array } => RenderConstantArray(argument, context),
+
+            // Reading Value on an array constant throws, so a null array must not reach the primitive arm.
+            { Kind: TypedConstantKind.Array } => string.Empty,
             { Value: { } primitive } => SymbolDisplay.FormatPrimitive(primitive, true, false),
             _ => string.Empty
         };
