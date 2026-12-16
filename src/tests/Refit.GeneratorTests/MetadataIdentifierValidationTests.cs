@@ -50,6 +50,25 @@ public sealed class MetadataIdentifierValidationTests
               {
                   public string? {{Marker}} { get; set; }
               }
+
+              public class Filter
+              {
+                  public string? {{Marker}} { get; set; }
+
+                  public int Count { get; set; }
+              }
+
+              public enum Level
+              {
+                  {{Marker}} = 1,
+                  Other = 2,
+              }
+
+              public interface IGeneric<{{Marker}}>
+              {
+                  [Refit.Get("/items")]
+                  System.Threading.Tasks.Task<{{Marker}}> Get();
+              }
           }
           """;
 
@@ -180,6 +199,63 @@ public sealed class MetadataIdentifierValidationTests
         await Assert.That(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)).IsEmpty();
         await Assert.That(result.GeneratedSources.ContainsKey(ClientHint)).IsTrue();
         await Assert.That(result.GeneratedSources.Values.Any(static source => source.Contains(InvalidMarker, StringComparison.Ordinal))).IsFalse();
+    }
+
+    /// <summary>Verifies a query object property with an invalid metadata name sends the parameter through the run-time path.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task QueryObjectInvalidPropertyUsesRuntimePath(CancellationToken cancellationToken)
+    {
+        var consumer = CompileAgainstContract(
+            DataContractSource,
+            BuildClientSource("[Get(\"/q\")] Task<string> Find([Query] Contracts.Filter filter);"),
+            rewrite: true);
+        var result = Fixture.RunGenerator(consumer, true, false, null);
+        var diagnostics = await Fixture.AnalyzeAsync(result, true, false, cancellationToken);
+
+        await Assert.That(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)).IsEmpty();
+        await Assert.That(result.GeneratedSources.ContainsKey(ClientHint)).IsTrue();
+        await Assert.That(result.GeneratedSources.Values.Any(static source => source.Contains(InvalidMarker, StringComparison.Ordinal))).IsFalse();
+    }
+
+    /// <summary>Verifies an enum member with an invalid metadata name is written as a cast of its constant, never as its name.</summary>
+    /// <param name="cancellationToken">The test token.</param>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task EnumMemberInvalidNameIsCastConstant(CancellationToken cancellationToken)
+    {
+        var consumer = CompileAgainstContract(
+            DataContractSource,
+            BuildClientSource("[Get(\"/q\")] Task<string> Find([Query] Contracts.Level level);"),
+            rewrite: true);
+        var result = Fixture.RunGenerator(consumer, true, false, null);
+        var diagnostics = await Fixture.AnalyzeAsync(result, true, false, cancellationToken);
+
+        await Assert.That(diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)).IsEmpty();
+        var client = result.GeneratedSources[ClientHint];
+        await Assert.That(client).Contains("case (global::Contracts.Level)(1):");
+        await Assert.That(client).Contains("case global::Contracts.Level.@Other:");
+
+        // The member's name is only ever a quoted URL value, never code.
+        await Assert.That(client).Contains($"return \"{InvalidMarker}\";");
+        await Assert.That(client.Replace($"\"{InvalidMarker}\"", string.Empty, StringComparison.Ordinal)).DoesNotContain(InvalidMarker);
+        await Assert.That(result.CompilationErrors).IsEmpty();
+    }
+
+    /// <summary>Verifies the validator finds the invalid name of a generic interface's own type parameter.</summary>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task InvalidTypeParameterNameIsFound()
+    {
+        var invalid = CompileAgainstContract(DataContractSource, ConsumerSource, rewrite: true);
+        var valid = CompileAgainstContract(DataContractSource, ConsumerSource, rewrite: false);
+
+        var invalidSymbol = invalid.GetTypeByMetadataName("Contracts.IGeneric`1");
+        var validSymbol = valid.GetTypeByMetadataName("Contracts.IGeneric`1");
+
+        await Assert.That(MetadataIdentifierValidation.FindInvalidIdentifier(invalidSymbol!)).IsEqualTo(InvalidMarker);
+        await Assert.That(MetadataIdentifierValidation.FindInvalidIdentifier(validSymbol!)).IsNull();
     }
 
     /// <summary>Builds a consumer that declares its own Refit interface.</summary>
