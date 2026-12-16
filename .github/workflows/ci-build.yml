@@ -16,7 +16,7 @@ jobs:
       actions: write # delete the per-OS coverage artifacts after the merge
       pull-requests: write # post the Snyk summary comment
       security-events: write # upload the CodeQL results
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@63cc2ba8b1e57fdcfc39cea5c5abc708ab9ca100 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@7b6d4d8e912a0f5a1af799a0faeff0fe578e0b67 # main
     with:
       configuration: Release
       srcFolder: src
