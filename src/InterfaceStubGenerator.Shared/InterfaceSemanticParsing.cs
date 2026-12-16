@@ -60,22 +60,10 @@ internal static class InterfaceSemanticParsing
             return [];
         }
 
-        foreach (var node in semanticModel.SyntaxTree.GetRoot(cancellationToken).DescendantNodes())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (node is not InterfaceDeclarationSyntax { BaseList: not null } candidate
-                || semanticModel.GetDeclaredSymbol(candidate, cancellationToken) is not { } symbol
-                || !HasRefitMethods(symbol, attribute))
-            {
-                continue;
-            }
-
-            return candidate.Span == declaration.Span
-                ? ParseSyntaxTree(semanticModel, attribute, cancellationToken)
-                : [];
-        }
-
-        return [];
+        return FindFirstInheritedCandidate(semanticModel, attribute, cancellationToken) is { } candidate
+            && candidate.Span == declaration.Span
+            ? ParseSyntaxTree(semanticModel, attribute, cancellationToken)
+            : [];
     }
 
     /// <summary>Combines parsed candidates, excluding nulls and duplicate interface declarations.</summary>
@@ -169,6 +157,73 @@ internal static class InterfaceSemanticParsing
     /// <param name="cancellationToken">The operation cancellation token.</param>
     /// <returns>The first Refit method, or null if the tree declares none.</returns>
     private static MethodDeclarationSyntax? FindFirstRefitMethod(
+        SemanticModel semanticModel,
+        INamedTypeSymbol attribute,
+        CancellationToken cancellationToken)
+    {
+        // Every Refit method and every inherited candidate in the tree asks this, so the scan runs once per model.
+        var memo = SyntaxTreeScanMemo.For(semanticModel);
+        if (memo.TryGetFirstRefitMethod(out var first))
+        {
+            return first;
+        }
+
+        first = ScanForFirstRefitMethod(semanticModel, attribute, cancellationToken);
+        memo.SetFirstRefitMethod(first);
+        return first;
+    }
+
+    /// <summary>Finds the first interface with a base list and Refit methods in a syntax tree.</summary>
+    /// <param name="semanticModel">The syntax transform's semantic model.</param>
+    /// <param name="attribute">The Refit HTTP method base attribute.</param>
+    /// <param name="cancellationToken">The operation cancellation token.</param>
+    /// <returns>The first such interface, or null if the tree declares none.</returns>
+    private static InterfaceDeclarationSyntax? FindFirstInheritedCandidate(
+        SemanticModel semanticModel,
+        INamedTypeSymbol attribute,
+        CancellationToken cancellationToken)
+    {
+        var memo = SyntaxTreeScanMemo.For(semanticModel);
+        if (memo.TryGetFirstInheritedCandidate(out var first))
+        {
+            return first;
+        }
+
+        first = ScanForFirstInheritedCandidate(semanticModel, attribute, cancellationToken);
+        memo.SetFirstInheritedCandidate(first);
+        return first;
+    }
+
+    /// <summary>Scans a syntax tree for its first interface with a base list and Refit methods.</summary>
+    /// <param name="semanticModel">The syntax transform's semantic model.</param>
+    /// <param name="attribute">The Refit HTTP method base attribute.</param>
+    /// <param name="cancellationToken">The operation cancellation token.</param>
+    /// <returns>The first such interface, or null if the tree declares none.</returns>
+    private static InterfaceDeclarationSyntax? ScanForFirstInheritedCandidate(
+        SemanticModel semanticModel,
+        INamedTypeSymbol attribute,
+        CancellationToken cancellationToken)
+    {
+        foreach (var node in semanticModel.SyntaxTree.GetRoot(cancellationToken).DescendantNodes())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (node is InterfaceDeclarationSyntax { BaseList: not null } candidate
+                && semanticModel.GetDeclaredSymbol(candidate, cancellationToken) is { } symbol
+                && HasRefitMethods(symbol, attribute))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Scans a syntax tree for its first directly declared Refit method.</summary>
+    /// <param name="semanticModel">The syntax transform's semantic model.</param>
+    /// <param name="attribute">The Refit HTTP method base attribute.</param>
+    /// <param name="cancellationToken">The operation cancellation token.</param>
+    /// <returns>The first Refit method, or null if the tree declares none.</returns>
+    private static MethodDeclarationSyntax? ScanForFirstRefitMethod(
         SemanticModel semanticModel,
         INamedTypeSymbol attribute,
         CancellationToken cancellationToken)
