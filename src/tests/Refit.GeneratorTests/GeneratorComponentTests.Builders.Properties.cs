@@ -75,5 +75,21 @@ public static partial class GeneratorComponentTests
 
                 await Assert.That(builder.ToString()).IsEqualTo(model.ToString());
             });
+
+        /// <summary>Verifies appending a null or empty string adds nothing and returns the same builder.</summary>
+        /// <returns>A task representing the asynchronous test.</returns>
+        [Test]
+        public async Task AppendNullOrEmptyAddsNothing()
+        {
+            var builder = new PooledStringBuilder().Append("ab");
+
+            var afterNull = builder.Append((string?)null);
+            var afterEmpty = builder.Append(string.Empty);
+
+            await Assert.That(afterNull).IsSameReferenceAs(builder);
+            await Assert.That(afterEmpty).IsSameReferenceAs(builder);
+            await Assert.That(builder.Length).IsEqualTo("ab".Length);
+            await Assert.That(builder.ToString()).IsEqualTo("ab");
+        }
     }
 }
