@@ -65,7 +65,7 @@
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2"/>
     <PackageVersion Include="OpenTelemetry" Version="1.22.0"/>
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.22.0"/>
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0"/>
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0"/>
   </ItemGroup>
 
   <!-- Legacy System.* compatibility packages, scoped to the net4*/netstandard targets.
