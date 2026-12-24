@@ -43,6 +43,8 @@ jobs:
     release:
         permissions:
             contents: read # check out the code to build and pack
+            id-token: write # request the certificate that signs the package attestations
+            attestations: write # store the package attestations in the repository
         uses: reactiveui/actions-common/.github/workflows/workflow-common-release.yml@3846d410960797c0421f092f13c38c7e3fa8343b # main
         with:
             srcFolder: "./src"
@@ -88,6 +90,8 @@ jobs:
     create-release:
         permissions:
             contents: write
+            id-token: write # request the certificate that signs the package attestations
+            attestations: write # store the package attestations in the repository
         needs: [ release, publish-nuget ]
         uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@3846d410960797c0421f092f13c38c7e3fa8343b # main
         with:
