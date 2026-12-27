@@ -80,10 +80,10 @@ internal static class LinkHeaderParser
     /// <param name="value">The header line.</param>
     /// <param name="position">The read position, moved past the parameters.</param>
     /// <param name="relation">The relation type to look for.</param>
-    /// <returns><see langword="true"/> when a <c>rel</c> parameter names the relation.</returns>
+    /// <returns><see langword="true"/> when the first <c>rel</c> parameter names the relation.</returns>
     private static bool ReadParameters(string value, ref int position, string relation)
     {
-        var hasRelation = false;
+        bool? hasRelation = null;
         while (position < value.Length)
         {
             var current = value[position];
@@ -93,21 +93,25 @@ internal static class LinkHeaderParser
                 break;
             }
 
-            if (current == ';' && ReadParameter(value, ref position, relation))
+            if (current != ';')
             {
-                hasRelation = true;
+                continue;
             }
+
+            // Only the first rel parameter of a link counts (RFC 8288, section 3.3).
+            var namesRelation = ReadParameter(value, ref position, relation);
+            hasRelation ??= namesRelation;
         }
 
-        return hasRelation;
+        return hasRelation == true;
     }
 
     /// <summary>Reads one <c>name=value</c> parameter.</summary>
     /// <param name="value">The header line.</param>
     /// <param name="position">The read position, moved past the parameter.</param>
     /// <param name="relation">The relation type to look for.</param>
-    /// <returns><see langword="true"/> when the parameter is <c>rel</c> and names the relation.</returns>
-    private static bool ReadParameter(string value, ref int position, string relation)
+    /// <returns>Whether a <c>rel</c> parameter names the relation, or <see langword="null"/> when the parameter is not <c>rel</c>.</returns>
+    private static bool? ReadParameter(string value, ref int position, string relation)
     {
         var nameStart = position;
         while (position < value.Length && value[position] is not ('=' or ';' or ','))
@@ -117,13 +121,18 @@ internal static class LinkHeaderParser
 
         if (position >= value.Length || value[position] != '=')
         {
-            return false;
+            return null;
         }
 
         var name = value.Substring(nameStart, position - nameStart).Trim();
         position++;
+        while (position < value.Length && char.IsWhiteSpace(value[position]))
+        {
+            position++;
+        }
+
         var parameterValue = ReadParameterValue(value, ref position);
-        return string.Equals(name, "rel", StringComparison.OrdinalIgnoreCase) && NamesRelation(parameterValue, relation);
+        return string.Equals(name, "rel", StringComparison.OrdinalIgnoreCase) ? NamesRelation(parameterValue, relation) : null;
     }
 
     /// <summary>Reads a parameter value, which is either a quoted string or a token.</summary>

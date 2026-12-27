@@ -45,6 +45,15 @@ public partial class LinkHeaderParserTests
         ("<https://a.example/x>; rel=next ; foo", Next, ExampleTarget),
         ("<https://a.example/x>; rel=next; title=\"t\"", Next, ExampleTarget),
         ("<https://a.example/y>; rel=prev, <https://a.example/x>; rel=next", Next, ExampleTarget),
+        ("<https://a.example/x>; rel = \"next\"", Next, ExampleTarget),
+        ("<https://a.example/x>; rel=\t\"prev next\"", Next, ExampleTarget),
+        ("<https://a.example/x> ; rel = next ; title = t", Next, ExampleTarget),
+        ("<https://a.example/x>; title = \"a, b; c\"; rel=\"next\"", Next, ExampleTarget),
+        ("<https://a.example/y>; title = \"see, <https://a.example/z>; rel=next\", <https://a.example/x>; rel=next", Next, ExampleTarget),
+        ("<https://a.example/x>; rel= ", Next, null),
+        ("<https://a.example/x>; rel= ; next", Next, null),
+        ("<https://a.example/y>; rel=prev; rel=next, <https://a.example/x>; rel=next", Next, ExampleTarget),
+        ("<https://a.example/x>; rel=next; rel=prev", Next, ExampleTarget),
         (string.Empty, Next, null),
     ];
 
