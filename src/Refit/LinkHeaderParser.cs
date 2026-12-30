@@ -2,13 +2,15 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace Refit;
 
 /// <summary>Reads the targets of a <c>Link</c> response header, as defined by RFC 8288.</summary>
 internal static class LinkHeaderParser
 {
-    /// <summary>The separators between relation types in a <c>rel</c> parameter.</summary>
-    private static readonly char[] RelationSeparators = [' ', '\t'];
+    /// <summary>HTTP whitespace is limited to space and horizontal tab (RFC 9110, section 5.6.3).</summary>
+    private static readonly char[] HttpWhitespace = [' ', '\t'];
 
     /// <summary>Finds the target of the first link that carries a relation.</summary>
     /// <param name="headerValues">The values of every <c>Link</c> header line; a line may hold several comma-separated links.</param>
@@ -55,7 +57,7 @@ internal static class LinkHeaderParser
     private static bool TryReadTarget(string value, ref int position, out string target)
     {
         target = string.Empty;
-        while (position < value.Length && (value[position] == ',' || char.IsWhiteSpace(value[position])))
+        while (position < value.Length && (value[position] == ',' || IsHttpWhitespace(value[position])))
         {
             position++;
         }
@@ -106,7 +108,7 @@ internal static class LinkHeaderParser
         return hasRelation == true;
     }
 
-    /// <summary>Reads one <c>name=value</c> parameter.</summary>
+    /// <summary>Reads one parameter, treating an omitted value as empty.</summary>
     /// <param name="value">The header line.</param>
     /// <param name="position">The read position, moved past the parameter.</param>
     /// <param name="relation">The relation type to look for.</param>
@@ -119,30 +121,32 @@ internal static class LinkHeaderParser
             position++;
         }
 
-        if (position >= value.Length || value[position] != '=')
-        {
-            return null;
-        }
-
-        var name = value.Substring(nameStart, position - nameStart).Trim();
-        position++;
-        while (position < value.Length && char.IsWhiteSpace(value[position]))
+        var name = value.AsSpan(nameStart, position - nameStart).Trim(HttpWhitespace);
+        var parameterValue = string.Empty;
+        if (position < value.Length && value[position] == '=')
         {
             position++;
+            parameterValue = ReadParameterValue(value, ref position);
         }
 
-        var parameterValue = ReadParameterValue(value, ref position);
-        return string.Equals(name, "rel", StringComparison.OrdinalIgnoreCase) ? NamesRelation(parameterValue, relation) : null;
+        return name.Equals("rel", StringComparison.OrdinalIgnoreCase) ? NamesRelation(parameterValue, relation) : null;
     }
 
     /// <summary>Reads a parameter value, which is either a quoted string or a token.</summary>
     /// <param name="value">The header line.</param>
     /// <param name="position">The read position, moved past the value.</param>
     /// <returns>The unquoted value.</returns>
-    private static string ReadParameterValue(string value, ref int position) =>
-        position < value.Length && value[position] == '"'
+    private static string ReadParameterValue(string value, ref int position)
+    {
+        while (position < value.Length && IsHttpWhitespace(value[position]))
+        {
+            position++;
+        }
+
+        return position < value.Length && value[position] == '"'
             ? ReadQuotedString(value, ref position)
             : ReadToken(value, ref position);
+    }
 
     /// <summary>Reads a quoted string, resolving backslash escapes.</summary>
     /// <param name="value">The header line.</param>
@@ -174,7 +178,7 @@ internal static class LinkHeaderParser
     private static string ReadToken(string value, ref int position)
     {
         var start = position;
-        while (position < value.Length && value[position] is not (';' or ',') && !char.IsWhiteSpace(value[position]))
+        while (position < value.Length && value[position] is not (';' or ',') && !IsHttpWhitespace(value[position]))
         {
             position++;
         }
@@ -188,7 +192,7 @@ internal static class LinkHeaderParser
     /// <returns><see langword="true"/> when one of the relation types equals <paramref name="relation"/>, without regard to case.</returns>
     private static bool NamesRelation(string relationTypes, string relation)
     {
-        foreach (var relationType in relationTypes.Split(RelationSeparators, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var relationType in relationTypes.Split(HttpWhitespace, StringSplitOptions.RemoveEmptyEntries))
         {
             if (string.Equals(relationType, relation, StringComparison.OrdinalIgnoreCase))
             {
@@ -198,4 +202,10 @@ internal static class LinkHeaderParser
 
         return false;
     }
+
+    /// <summary>Checks for whitespace between HTTP tokens.</summary>
+    /// <param name="character">The character to check.</param>
+    /// <returns>Whether the character is a space or horizontal tab.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsHttpWhitespace(char character) => character is ' ' or '\t';
 }
